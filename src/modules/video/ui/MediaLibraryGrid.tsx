@@ -311,11 +311,13 @@ export function MediaLibraryGrid({
     return () => io.disconnect();
   }, [load, loading, assets.length, total]);
 
-  // Reload from scratch when filter/search changes.
+  // Reload from scratch when filter/search/keyword changes. The keyword
+  // was missing here, so picking one in the keyword list left the old
+  // grid on screen.
   useEffect(() => {
     void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, debouncedQ, sort]);
+  }, [filter, debouncedQ, sort, tag]);
 
   // Thumbnails and tags arrive from the background worker minutes
   // after a scan, so the grid refreshes itself while work is in flight.
@@ -333,7 +335,7 @@ export function MediaLibraryGrid({
     const iv = setInterval(() => void load(true), 10000);
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pipelineBusy, pagedBeyondFirst, filter, debouncedQ, sort]);
+  }, [pipelineBusy, pagedBeyondFirst, filter, debouncedQ, sort, tag]);
 
   return (
     <Card className="p-4">
@@ -495,7 +497,20 @@ export function MediaLibraryGrid({
       {/* Keyword list. Collapsed, so it sits out of the way until
           somebody wants to browse rather than search. */}
       <div className="mb-3">
-        <TagBrowser dict={dict} activeTag={tag} onPick={setTag} />
+        <TagBrowser
+          dict={dict}
+          activeTag={tag}
+          onPick={(t) => {
+            // The server answers a typed search OR a keyword, not both, so
+            // picking a keyword clears the search box rather than being
+            // silently ignored behind it.
+            if (t) {
+              setQ('');
+              setDebouncedQ('');
+            }
+            setTag(t);
+          }}
+        />
       </div>
 
       {filter === 'archived' && (
