@@ -150,6 +150,7 @@ META_GRAPH_VERSION=         # defaults to v27.0
 META_ACCESS_TOKEN=          # overrides the token stored in marketing_secrets
 META_IG_USER_ID=            # overrides the stored Instagram account id
 CRON_SECRET=                # required for the nightly /api/cron/social-sync
+IG_DISCOVER_KEY=            # optional: key for POST /api/meta/discover (else marketing_secrets instagram/discover_key)
 ```
 
 ## Security Rules
