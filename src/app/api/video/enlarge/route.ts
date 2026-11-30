@@ -5,6 +5,7 @@ import { getActiveOrgId } from '@/lib/get-active-org';
 import { canManageVisuals } from '@/modules/video/auth';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getAccessTokenForConnection } from '@/modules/video/drive/token-refresh';
+import { downloadDropboxFile } from '@/modules/video/dropbox';
 
 export const maxDuration = 300;
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   const { data: parent } = await supabase
     .from('video_assets')
     .select(
-      'id, file_name, drive_file_id, drive_path, source_id, width, height, mime_type, aesthetic_score, detections, archetype_fit, color_temp, brightness, dominant_colors, captured_at',
+      'id, file_name, drive_file_id, drive_path, source_id, provider, width, height, mime_type, aesthetic_score, detections, archetype_fit, color_temp, brightness, dominant_colors, captured_at',
     )
     .eq('id', assetId)
     .eq('org_id', orgId)
@@ -71,21 +72,29 @@ export async function POST(req: Request) {
 
   const { data: src } = await supabase
     .from('video_drive_sources')
-    .select('connection_id')
+    .select('connection_id, shared_link')
     .eq('id', parent.source_id)
     .single();
   if (!src) return NextResponse.json({ error: 'source missing' }, { status: 404 });
 
   try {
-    const token = await getAccessTokenForConnection(orgId, src.connection_id);
-    const dl = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${parent.drive_file_id}?alt=media&supportsAllDrives=true`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (!dl.ok) {
-      return NextResponse.json({ error: `Drive download failed: ${dl.status}` }, { status: 502 });
+    let original: Buffer;
+    if (parent.provider === 'dropbox') {
+      if (!src.shared_link) throw new Error('Dropbox folder link missing');
+      original = Buffer.from(
+        await downloadDropboxFile(src.shared_link, parent.drive_path ?? parent.drive_file_id),
+      );
+    } else {
+      const token = await getAccessTokenForConnection(orgId, src.connection_id);
+      const dl = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${parent.drive_file_id}?alt=media&supportsAllDrives=true`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!dl.ok) {
+        return NextResponse.json({ error: `Drive download failed: ${dl.status}` }, { status: 502 });
+      }
+      original = Buffer.from(await dl.arrayBuffer());
     }
-    const original = Buffer.from(await dl.arrayBuffer());
 
     const meta = await sharp(original).metadata();
     const w = meta.width ?? parent.width ?? 0;

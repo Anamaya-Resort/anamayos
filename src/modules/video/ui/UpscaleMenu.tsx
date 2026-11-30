@@ -29,8 +29,9 @@ function t2(dict: TranslationKeys) {
 
 type Job =
   | { state: 'working'; factor: number; name: string }
+  | { state: 'downloading'; name: string }
   | { state: 'done'; name: string; size: string; existed: boolean }
-  | { state: 'error'; message: string };
+  | { state: 'error'; message: string; title?: string };
 
 export function UpscaleMenu({
   menu,
@@ -134,7 +135,7 @@ export function UpscaleMenu({
         className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4"
         onClick={(e) => {
           e.stopPropagation();
-          if (job.state !== 'working') {
+          if (job.state !== 'working' && job.state !== 'downloading') {
             setJob(null);
             onClose();
           }
@@ -156,6 +157,15 @@ export function UpscaleMenu({
               <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground">
                 {job.name}
               </p>
+            </>
+          )}
+          {job.state === 'downloading' && (
+            <>
+              <div className="mb-2 flex items-center gap-2 font-medium">
+                <Loader2 className="h-4 w-4 animate-spin text-brand-btn" />
+                {t2(dict).downloadingOriginal}
+              </div>
+              <p className="truncate font-mono text-[11px] text-muted-foreground">{job.name}</p>
             </>
           )}
           {job.state === 'done' && (
@@ -182,7 +192,7 @@ export function UpscaleMenu({
             <>
               <div className="mb-2 flex items-center gap-2 font-medium text-destructive">
                 <TriangleAlert className="h-4 w-4" />
-                {t2(dict).enlargeFailed}
+                {job.title ?? t2(dict).enlargeFailed}
               </div>
               <p className="text-sm text-muted-foreground">{job.message}</p>
               <button
@@ -206,9 +216,30 @@ export function UpscaleMenu({
   const isImage = asset.mime_type.startsWith('image/');
   const long = Math.max(asset.width ?? 0, asset.height ?? 0);
 
-  const downloadOriginal = () => {
-    window.location.href = `/api/video/original?id=${asset.id}`;
-    onClose();
+  // Ask for a short-lived link, then let the browser save it. Never
+  // navigates: a failure shows here instead of replacing the page, so
+  // the search and scroll position survive.
+  const downloadOriginal = async () => {
+    setJob({ state: 'downloading', name: asset.file_name });
+    try {
+      const res = await fetch(`/api/video/original?id=${asset.id}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) {
+        setJob({ state: 'error', title: t.downloadFailed, message: json.error ?? `Failed (${res.status})` });
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = json.url;
+      a.download = asset.file_name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setJob(null);
+      onClose();
+    } catch (err) {
+      setJob({ state: 'error', title: t.downloadFailed, message: err instanceof Error ? err.message : String(err) });
+    }
   };
 
   // Keep the menu on screen near the right or bottom edge.

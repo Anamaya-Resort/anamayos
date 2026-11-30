@@ -612,6 +612,8 @@ const es: TranslationKeys = {
       removeYes: 'Quitar',
       removeGeneric: 'Quitar',
       downloadOriginal: 'Descargar original',
+      downloadingOriginal: 'Obteniendo el original…',
+      downloadFailed: 'No se pudo descargar el original',
       enlargeHeading: 'Ampliar desde el original',
       enlargeNote: 'Remuestreo Lanczos: más píxeles, la misma imagen. No puede añadir detalle que la cámara nunca capturó.',
       enlargeTooBig: 'Superaría el límite de 8000px',

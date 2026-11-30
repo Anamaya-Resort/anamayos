@@ -13,6 +13,7 @@
 import sharp from 'sharp';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getAccessTokenForConnection } from '@/modules/video/drive/token-refresh';
+import { downloadDropboxFile } from '@/modules/video/dropbox';
 
 const BUCKET = 'video-proxies';
 
@@ -47,9 +48,10 @@ export const PARENT_FIELDS =
  * The best pixels available for an asset.
  *
  * Drive can hand back the untouched original, which is several times
- * the stored preview, so it is tried first. Everything else - Dropbox
- * especially, which needs a credential this app does not hold, and
- * images we generated ourselves - falls back to what is in storage.
+ * the stored preview, so it is tried first; so is a Dropbox original
+ * (credential in video_secrets). Everything else - images we generated
+ * ourselves, or a source that can't be reached - falls back to what is
+ * in storage.
  *
  * The fallback is why this exists as a function. The enlarge route
  * only ever spoke to Drive, so every one of the 2,478 Dropbox images
@@ -82,6 +84,22 @@ export async function fetchSourceBytes(
     } catch {
       // fall through to what we hold - a Drive hiccup should degrade
       // to a smaller source, not fail the edit outright
+    }
+  }
+
+  if (a.provider === 'dropbox' && !a.original_path) {
+    try {
+      const { data: src } = await supabase
+        .from('video_drive_sources')
+        .select('shared_link')
+        .eq('id', a.source_id)
+        .single();
+      if (src?.shared_link) {
+        const bytes = await downloadDropboxFile(src.shared_link, a.drive_path ?? a.drive_file_id);
+        return { bytes: Buffer.from(bytes), from: 'drive' };
+      }
+    } catch {
+      // same as Drive: fall back to the stored preview
     }
   }
 

@@ -618,6 +618,8 @@ const en = {
       removeYes: 'Remove',
       removeGeneric: 'Remove',
       downloadOriginal: 'Download original',
+      downloadingOriginal: 'Getting the original…',
+      downloadFailed: 'Could not download the original',
       enlargeHeading: 'Enlarge from original',
       enlargeNote: 'Lanczos resampling: more pixels, same picture. It cannot add detail the camera never captured.',
       enlargeTooBig: 'Would exceed the 8000px limit',
