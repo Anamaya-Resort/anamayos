@@ -43,6 +43,8 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
   // Rooms come in the saved room order (the team sheet's order).
   const sorted = rooms;
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
+  // Meaning of the sheet's occupancy codes, where known (T, DO, SD so far).
+  const occLabel = (c: string) => t[`occType_${c}` as keyof typeof t] as string | undefined;
   const groupLabel = (g: string) => (t[`group_${g}` as keyof typeof t] as string | undefined) ?? g;
 
   return (
@@ -62,6 +64,7 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
                 <th rowSpan={2} className="pb-2 pr-4 pl-2 font-medium align-bottom">{t.listGroup}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.room}</th>
                 <th colSpan={2} className="pr-4 font-medium text-center">{t.occupancy}</th>
+                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedNames}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedType}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedCodes}</th>
@@ -80,10 +83,17 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
                     <td className="py-2 pr-4 pl-2 whitespace-nowrap text-muted-foreground">{groupLabel(r.roomGroup)}</td>
                     <td className="py-2 pr-4 whitespace-nowrap">
                       <span className="font-medium">{r.name}</span>
-                      {r.sheetType && <span className="ml-2 font-mono text-xs text-muted-foreground">{r.sheetType}</span>}
                     </td>
                     <td className="py-2 pr-4 text-center tabular-nums">{r.regularOccupancy}</td>
                     <td className="py-2 pr-4 text-center tabular-nums">{r.maxOccupancy}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {r.sheetType ? (
+                        <>
+                          <span className="font-mono text-xs">{r.sheetType}</span>
+                          {occLabel(r.sheetType) && <span className="ml-1.5 text-muted-foreground">{occLabel(r.sheetType)}</span>}
+                        </>
+                      ) : '—'}
+                    </td>
                     {editing ? (
                       <>
                         <td className="py-2 pr-4 space-y-1">{r.beds.map((b) => (

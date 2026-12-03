@@ -4,7 +4,7 @@
 drop index if exists beds_code_unique;
 create unique index if not exists beds_room_code_unique on beds (room_id, code) where code is not null;
 
--- The sheet's room type code (SB, SD, D, T, DO).
+-- The sheet's occupancy type code (T = Triple, DO = Double Occupancy, SD = Single Deluxe; SB and D not yet defined).
 alter table rooms add column if not exists sheet_type text;
 
 update rooms set sort_order = v.ord, sheet_type = v.typ from (values
