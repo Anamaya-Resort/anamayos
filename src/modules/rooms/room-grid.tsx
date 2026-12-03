@@ -10,9 +10,11 @@ interface RoomGridProps {
   /** Map of roomId → available bed count (for select mode) */
   availability?: Map<string, number>;
   onSelect?: (roomId: string) => void;
+  /** Bigger Upper/Lower Rooms headings (the staff Rooms page). */
+  largeLabels?: boolean;
 }
 
-export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect }: RoomGridProps) {
+export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, largeLabels }: RoomGridProps) {
   const upper = rooms.filter((r) => r.roomGroup === 'upper');
   const lower = rooms.filter((r) => r.roomGroup === 'lower');
   const other = rooms.filter((r) => r.roomGroup !== 'upper' && r.roomGroup !== 'lower');
@@ -21,7 +23,7 @@ export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect }
     if (groupRooms.length === 0) return null;
     return (
       <>
-        <div className="bf-subsection-label" style={{ margin: '12px 0 8px' }}>{label}</div>
+        <div className={`bf-subsection-label${largeLabels ? ' bf-subsection-label--large' : ''}`} style={{ margin: '12px 0 8px' }}>{label}</div>
         <div className="bf-room-grid">
           {groupRooms.map((room) => (
             <RoomCard

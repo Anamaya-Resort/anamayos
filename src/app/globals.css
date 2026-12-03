@@ -1133,6 +1133,10 @@
   letter-spacing: 0.03em;
   margin: 8px 0 4px;
 }
+/* Twice as tall and wide: the staff Rooms page group headings. */
+.bf-subsection-label--large {
+  font-size: 20px;
+}
 
 /* Field grid — 2 columns */
 .bf-field-grid {

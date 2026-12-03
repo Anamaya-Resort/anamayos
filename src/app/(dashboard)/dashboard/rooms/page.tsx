@@ -1,4 +1,4 @@
-import { RoomGrid, fetchRoomData } from '@/modules/rooms';
+import { RoomGrid, RoomsMasterTable, fetchRoomData } from '@/modules/rooms';
 import { PageHeader } from '@/components/shared';
 import { getDictionary } from '@/i18n';
 import { getSessionLocale } from '@/lib/session';
@@ -17,7 +17,8 @@ export default async function RoomsPage() {
         title={dict.rooms.title}
         description={`${rooms.length} ${dict.rooms.title.toLowerCase()}`}
       />
-      <RoomGrid rooms={rooms} mode="display" />
+      <RoomsMasterTable rooms={rooms} dict={dict} />
+      <RoomGrid rooms={rooms} mode="display" largeLabels />
     </div>
   );
 }
