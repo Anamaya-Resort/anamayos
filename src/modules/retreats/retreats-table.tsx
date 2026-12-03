@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
 import { formatDateLong } from '@/lib/format-date';
+import { availableSlots } from './retreat-slots';
 import { retreatClass, isLong, orderByDate, CLASS_TAGS, teacherNames, bookedCount, roomsAvail } from './retreat-class';
 import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
@@ -18,6 +19,7 @@ interface Props {
 const statusColors: Record<string, string> = {
   confirmed: 'text-status-success',
   draft: 'text-status-info',
+  tentative: 'text-status-warning',
   cancelled: 'text-status-destructive',
   completed: 'text-muted-foreground',
 };
@@ -29,7 +31,7 @@ const statusColors: Record<string, string> = {
  */
 export function RetreatsTable({ retreats, dict, locale, today }: Props) {
   const router = useRouter();
-  const rows = orderByDate(retreats, today);
+  const rows = orderByDate([...retreats, ...availableSlots(retreats, today)], today);
 
   return (
     <div className="overflow-x-auto">
@@ -46,6 +48,23 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
         </thead>
         <tbody>
           {rows.map(({ r, groupStart, groupEnd, firstPast }) => {
+            const slot = r.__slot as 'upper' | 'lower' | 'whole' | undefined;
+            const edge = `${groupStart ? 'border-t-4 border-double' : ''} ${groupEnd ? 'border-b-4 border-double' : 'border-b'} border-border`;
+            if (slot) {
+              return (
+                <tr key={r.id as string} className={edge}>
+                  <td className="py-3 pr-4 pl-2 w-36 whitespace-nowrap align-top text-muted-foreground">
+                    <div>{formatDateLong(r.start_date as string, locale)}</div>
+                    <div>{formatDateLong(r.end_date as string, locale)}</div>
+                  </td>
+                  <td className="py-3 pr-4 w-80 align-top font-medium text-status-warning">{dict.retreats.available}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap align-top">{dict.retreats[`deck_${slot}`]}</td>
+                  <td className="py-3 pr-4 align-top">—</td>
+                  <td className="py-3 pr-4 text-right align-top">—</td>
+                  <td className="py-3 pr-2 text-right align-top">—</td>
+                </tr>
+              );
+            }
             const status = r.status as string;
             const statusLabel = (dict.retreats[`status_${status}` as keyof typeof dict.retreats] as string) ?? status;
             const cls = retreatClass(r);
@@ -55,10 +74,6 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
             const booked = bookedCount(r);
             const avail = roomsAvail(r);
             const rental = cls === 'private' || cls === 'independent';
-            const border = [
-              groupStart ? 'border-t-4 border-double' : '',
-              groupEnd ? 'border-b-4 border-double' : 'border-b',
-            ].join(' ');
 
             return [
               firstPast && (
@@ -69,7 +84,7 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
                 </tr>
               ),
               <tr key={r.id as string}
-                className={`${border} border-border last:border-b-0 cursor-pointer ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'hover:bg-muted/50'}`}
+                className={`${edge} last:border-b-0 cursor-pointer ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'hover:bg-muted/50'}`}
                 onClick={() => router.push(`/dashboard/retreats/${r.id}`)}>
                 <td className="py-3 pr-4 pl-2 w-36 whitespace-nowrap align-top text-muted-foreground">
                   <div>{formatDateLong(r.start_date as string | null, locale)}</div>
@@ -88,7 +103,12 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
                     </div>
                   )}
                 </td>
-                <td className="py-3 pr-4 whitespace-nowrap align-top">{dict.retreats[`class_${cls}` as keyof typeof dict.retreats] as string}</td>
+                <td className="py-3 pr-4 whitespace-nowrap align-top">
+                  {dict.retreats[`class_${cls}` as keyof typeof dict.retreats] as string}
+                  {r.resort_half ? (
+                    <div className="text-xs text-muted-foreground">{dict.retreats[`deck_${r.resort_half as 'upper' | 'lower' | 'whole'}`]}</div>
+                  ) : null}
+                </td>
                 <td className="py-3 pr-4 align-top">
                   {teachers.length ? teachers.map((n) => <div key={n}>{n}</div>) : '—'}
                 </td>
