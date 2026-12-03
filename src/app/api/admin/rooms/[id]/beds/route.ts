@@ -3,6 +3,17 @@ import { getSession } from '@/lib/session';
 import { createServiceClient } from '@/lib/supabase/server';
 import { dbError } from '@/lib/api-utils';
 
+/** Same sizes as the room builder's bed presets. */
+const BED_SIZES: Record<string, { capacity: number; width: number; length: number }> = {
+  single: { capacity: 1, width: 1.0, length: 1.9 },
+  single_long: { capacity: 1, width: 1.0, length: 2.0 },
+  bunk_bottom: { capacity: 1, width: 1.0, length: 1.9 },
+  bunk_top: { capacity: 1, width: 1.0, length: 1.9 },
+  double: { capacity: 2, width: 1.35, length: 2.0 },
+  queen: { capacity: 2, width: 1.52, length: 2.0 },
+  king: { capacity: 2, width: 2.0, length: 2.0 },
+};
+
 /**
  * POST /api/admin/rooms/[id]/beds — Add a bed to a room
  * DELETE /api/admin/rooms/[id]/beds?bedId=xxx — Remove a bed
@@ -63,7 +74,7 @@ export async function POST(
 }
 
 /**
- * PUT /api/admin/rooms/[id]/beds — Update a bed's label and/or type
+ * PUT /api/admin/rooms/[id]/beds — Update a bed's label, type and/or code
  */
 export async function PUT(
   request: Request,
@@ -83,21 +94,40 @@ export async function PUT(
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { bedId, label, bed_type } = body as Record<string, unknown>;
+  const { bedId, label, bed_type, code, is_extra } = body as Record<string, unknown>;
   if (!bedId || typeof bedId !== 'string') {
     return NextResponse.json({ error: 'bedId is required' }, { status: 400 });
   }
 
   const supabase = createServiceClient();
   const update: Record<string, unknown> = {};
-  if (label !== undefined) update.label = label;
-  if (bed_type !== undefined) update.bed_type = bed_type;
+  if (label !== undefined) {
+    if (typeof label !== 'string' || !label.trim()) return NextResponse.json({ error: 'label is required' }, { status: 400 });
+    update.label = label.trim();
+  }
+  if (bed_type !== undefined) {
+    const preset = BED_SIZES[bed_type as string];
+    if (!preset) return NextResponse.json({ error: 'unknown bed type' }, { status: 400 });
+    // Keep size and sleeps in step with the type, as the room builder does.
+    Object.assign(update, { bed_type, capacity: preset.capacity, width_m: preset.width, length_m: preset.length });
+  }
+  if (is_extra !== undefined) {
+    if (typeof is_extra !== 'boolean') return NextResponse.json({ error: 'is_extra must be true or false' }, { status: 400 });
+    update.is_extra = is_extra;
+  }
+  if (code !== undefined) {
+    // Codes are short, upper-case and unique across the resort (e.g. GA1). Empty clears it.
+    const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    if (c && !/^[A-Z0-9-]{1,12}$/.test(c)) return NextResponse.json({ error: 'invalid code' }, { status: 400 });
+    update.code = c || null;
+  }
 
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
   }
 
   const { error } = await supabase.from('beds').update(update).eq('id', bedId);
+  if (error?.code === '23505') return NextResponse.json({ error: 'code_taken' }, { status: 409 });
   if (error) return dbError(error);
 
   return NextResponse.json({ success: true });

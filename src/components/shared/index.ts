@@ -8,3 +8,4 @@ export type { LightboxItem } from './media-lightbox';
 export { CollapsiblePanel } from './collapsible-panel';
 export { HelpButton } from './help-button';
 export { Chip } from './chip';
+export { ToggleSwitch } from './toggle-switch';

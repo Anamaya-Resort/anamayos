@@ -17,7 +17,7 @@ export interface RoomData {
   features: string[];
   /** Short tags for the master list (Ocean View, Bathtub, AC...). */
   tags: string[];
-  beds: Array<{ id: string; code: string | null; label: string; bedType: string; capacity: number; widthM: number | null; lengthM: number | null }>;
+  beds: Array<{ id: string; code: string | null; isExtra: boolean; label: string; bedType: string; capacity: number; widthM: number | null; lengthM: number | null }>;
   layoutThumbnail?: string | null;
 }
 
