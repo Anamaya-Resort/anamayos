@@ -34,7 +34,7 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - **Spark Your Life (Dagmar), 2027-Jan-30:** not in the sheet, the room blocks or WeTravel. It's a leftover row in AnamayOS.
 - **Awakened Heart (Esther Hamar), 2026-Dec-05:** an Independent week.
 - **In-House weeks in the sheet that are missing from AnamayOS, Retreat Guru and WeTravel:**
-  - Karen Love, 2027-May-29
+  - (Karen Love, 2027-May-29: NOT happening, she won't run another retreat with us (Geoff, 2026-Dec-02). That week's In-House slot is open.)
   - Cristiane Machado, 2027-Jul-10 and 2027-Aug-14
   - Melissa Whited, 2027-Aug-07
   - Karen McKinnon, 2027-Nov-27 (WeTravel holds her security deposit)
