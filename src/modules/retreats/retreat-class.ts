@@ -106,15 +106,37 @@ export function teacherNames(r: Record<string, unknown>): string[] {
   return leader ? [leader] : [];
 }
 
-/** Confirmed bookings (guests) on the retreat. */
+/** Confirmed bookings (guests) on the retreat. The page query only embeds confirmed ones. */
 export function bookedCount(r: Record<string, unknown>): number {
-  const b = r.bookings as Array<{ count?: number }> | null;
-  return b?.[0]?.count ?? 0;
+  return ((r.bookings as Array<{ room_id: string | null }> | null) ?? []).length;
 }
 
-/** Rooms still open / rooms offered, from the live Retreat Guru check. Null when unknown. */
-export function roomsAvail(r: Record<string, unknown>): { open: number; total: number } | null {
-  const l = r.lodging_availability as Array<{ available?: boolean }> | null;
+export interface RoomOcc { id: string; name: string; regular_occupancy: number | null; max_occupancy: number | null }
+
+/**
+ * Guest spots still for sale at each room's REGULAR occupancy (Geoff,
+ * 2026-Dec-03), so it counts people like the Booked column does.
+ * Uses the live Retreat Guru check for which rooms are still open: an open
+ * room offers its regular occupancy minus guests already in it (Casita and
+ * Gaia sell by the bed); a room Retreat Guru shows as taken offers 0.
+ * Retreat Guru room names ("Casita, by the bed") are matched to ours by
+ * their first word, which is unique per room. Null when there's no live data.
+ */
+export function spotsLeft(r: Record<string, unknown>, rooms: RoomOcc[]): number | null {
+  const l = r.lodging_availability as Array<{ name?: string; available?: boolean }> | null;
   if (!Array.isArray(l) || l.length === 0) return null;
-  return { open: l.filter((x) => x.available).length, total: l.length };
+  const first = (s: string) => s.trim().split(/[\s,]+/)[0].toLowerCase();
+  const byWord = new Map(rooms.map((rm) => [first(rm.name), rm]));
+  const inRoom = new Map<string, number>();
+  for (const b of (r.bookings as Array<{ room_id: string | null }> | null) ?? []) {
+    if (b.room_id) inRoom.set(b.room_id, (inRoom.get(b.room_id) ?? 0) + 1);
+  }
+  let spots = 0;
+  for (const lodging of l) {
+    if (!lodging.available) continue;
+    const rm = byWord.get(first(lodging.name ?? ''));
+    const regular = rm?.regular_occupancy ?? rm?.max_occupancy ?? 1;
+    spots += Math.max(0, regular - (rm ? inRoom.get(rm.id) ?? 0 : 0));
+  }
+  return spots;
 }

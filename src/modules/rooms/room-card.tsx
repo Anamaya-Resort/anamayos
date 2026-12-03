@@ -114,7 +114,7 @@ export function RoomCard({ room, mode, isSelected, availableBeds, onSelect }: Ro
         <div style={{ display: 'flex', flexDirection: 'row', flex: 1 }}>
           <div className="bf-retreat-card-body" style={{ flex: 1, minWidth: 0 }}>
             <p className="bf-retreat-card-dates">
-              {room.category} · {room.maxOccupancy} {room.isShared ? 'beds' : 'guests'}
+              {room.category} · {room.regularOccupancy} {room.isShared ? 'beds' : 'guests'}{mode === 'display' && room.maxOccupancy > room.regularOccupancy ? ` (max ${room.maxOccupancy})` : ''}
             </p>
             {room.beds.length > 0 && (
               <div className="bf-retreat-card-tags">

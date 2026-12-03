@@ -5,12 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
 import { formatDateLong } from '@/lib/format-date';
 import { availableSlots } from './retreat-slots';
-import { retreatClass, isLong, orderByDate, CLASS_TAGS, teacherNames, bookedCount, roomsAvail } from './retreat-class';
+import { retreatClass, isLong, orderByDate, CLASS_TAGS, teacherNames, bookedCount, spotsLeft } from './retreat-class';
 import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
+import type { RoomOcc } from './retreat-class';
 
 interface Props {
   retreats: Array<Record<string, unknown>>;
+  rooms: RoomOcc[];
   dict: TranslationKeys;
   locale: Locale;
   today: string;
@@ -29,7 +31,7 @@ const statusColors: Record<string, string> = {
  * Retreats that share dates sit between double lines; teacher trainings
  * and anything longer than a week get a slightly darker row.
  */
-export function RetreatsTable({ retreats, dict, locale, today }: Props) {
+export function RetreatsTable({ retreats, rooms, dict, locale, today }: Props) {
   const router = useRouter();
   const rows = orderByDate([...retreats, ...availableSlots(retreats, today)], today);
 
@@ -72,7 +74,7 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
             const shaded = cls === 'ytt' || isLong(r);
             const teachers = teacherNames(r);
             const booked = bookedCount(r);
-            const avail = roomsAvail(r);
+            const avail = spotsLeft(r, rooms);
             const rental = cls === 'private' || cls === 'independent';
 
             return [
@@ -114,7 +116,7 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
                 </td>
                 <td className="py-3 pr-4 text-right align-top tabular-nums">{rental && booked === 0 ? '—' : booked}</td>
                 <td className="py-3 pr-2 text-right align-top whitespace-nowrap tabular-nums">
-                  {avail ? `${avail.open} ${dict.retreats.availOf} ${avail.total}` : '—'}
+                  {avail ?? '—'}
                 </td>
               </tr>,
             ];

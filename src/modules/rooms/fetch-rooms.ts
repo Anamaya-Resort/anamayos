@@ -11,7 +11,7 @@ export async function fetchRoomData(): Promise<RoomData[]> {
 
   const { data: roomsData } = await supabase
     .from('rooms')
-    .select('id, name, max_occupancy, is_shared, base_rate_per_night, currency, room_group, description, amenities, room_categories(name), beds(id, label, bed_type, capacity, width_m, length_m, is_active, sort_order)')
+    .select('id, name, max_occupancy, regular_occupancy, is_shared, base_rate_per_night, currency, room_group, description, amenities, room_categories(name), beds(id, label, bed_type, capacity, width_m, length_m, is_active, sort_order)')
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
 
@@ -63,6 +63,7 @@ export async function fetchRoomData(): Promise<RoomData[]> {
       id: r.id as string,
       name: r.name as string,
       maxOccupancy: (r.max_occupancy as number) ?? 2,
+      regularOccupancy: (r.regular_occupancy as number) ?? (r.max_occupancy as number) ?? 2,
       isShared: (r.is_shared as boolean) ?? false,
       ratePerNight: (r.base_rate_per_night as number) ?? null,
       currency: (r.currency as string) ?? 'USD',

@@ -49,7 +49,8 @@ export function RoomInfoEditor({ room, categories, beds, resolvedData }: RoomInf
 
   const [name, setName] = useState((room.name as string) ?? '');
   const [categoryId, setCategoryId] = useState((room.category_id as string) ?? '');
-  const [maxOccupancy, setMaxOccupancy] = useState((room.max_occupancy as number) ?? 2);
+  const [maxOccupancy, setMaxOccupancy] = useState(String((room.max_occupancy as number) ?? 2));
+  const [regularOccupancy, setRegularOccupancy] = useState(String((room.regular_occupancy as number) ?? (room.max_occupancy as number) ?? 2));
   const [isShared, setIsShared] = useState((room.is_shared as boolean) ?? false);
   const [roomGroup, setRoomGroup] = useState((room.room_group as string) ?? 'upper');
   const [features, setFeatures] = useState<string[]>(resolvedData.features);
@@ -71,7 +72,7 @@ export function RoomInfoEditor({ room, categories, beds, resolvedData }: RoomInf
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name, description, max_occupancy: maxOccupancy, is_shared: isShared,
+          name, description, max_occupancy: Math.max(1, parseInt(maxOccupancy) || 1), regular_occupancy: Math.max(1, parseInt(regularOccupancy) || 1), is_shared: isShared,
           room_group: roomGroup,
           category_id: categoryId || null,
           amenities: {
@@ -293,10 +294,13 @@ export function RoomInfoEditor({ room, categories, beds, resolvedData }: RoomInf
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Occupancy</label>
+                <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Occupancy (Regular / Max)</label>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <input type="number" value={maxOccupancy} onChange={(e) => setMaxOccupancy(parseInt(e.target.value) || 1)}
-                    className="w-16 rounded border px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary/50" />
+                  <input type="number" min={1} value={regularOccupancy} onChange={(e) => setRegularOccupancy(e.target.value)} aria-label="Regular occupancy"
+                    className="w-14 rounded border px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary/50" />
+                  <span className="text-xs text-muted-foreground">/</span>
+                  <input type="number" min={1} value={maxOccupancy} onChange={(e) => setMaxOccupancy(e.target.value)} aria-label="Max occupancy"
+                    className="w-14 rounded border px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-primary/50" />
                   <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={isShared} onChange={(e) => setIsShared(e.target.checked)} className="rounded accent-primary" />Shared</label>
                 </div>
               </div>

@@ -10,6 +10,7 @@ import { ActiveRetreatCard } from '@/components/shared/active-retreat-card';
 import type { ActiveRetreatData } from '@/components/shared/active-retreat-card';
 import { decodeHtml } from '@/lib/decode-html';
 import { RetreatsTable } from './retreats-table';
+import type { RoomOcc } from './retreat-class';
 import { formatDateRange } from '@/lib/format-date';
 import { Plus, ChevronDown, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -18,11 +19,12 @@ import type { Locale } from '@/config/app';
 
 interface Props {
   retreats: Array<Record<string, unknown>>;
+  rooms: RoomOcc[];
   dict: TranslationKeys;
   locale: Locale;
 }
 
-export function RetreatsListClient({ retreats, dict, locale }: Props) {
+export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
   const router = useRouter();
   const [showTrash, setShowTrash] = useState(false);
   const [permanentDeleteId, setPermanentDeleteId] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function RetreatsListClient({ retreats, dict, locale }: Props) {
       ) : regular.length > 0 && (
         <Card>
           <CardContent className="pt-6">
-            <RetreatsTable retreats={regular} dict={dict} locale={locale} today={now} />
+            <RetreatsTable retreats={regular} rooms={rooms} dict={dict} locale={locale} today={now} />
           </CardContent>
         </Card>
       )}

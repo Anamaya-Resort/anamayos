@@ -20,7 +20,7 @@ export async function GET(
 
   const { data, error } = await supabase
     .from('rooms')
-    .select('id, name, slug, description, max_occupancy, is_shared, base_rate_per_night, currency, room_group, amenities, category_id, sort_order, room_categories(name)')
+    .select('id, name, slug, description, max_occupancy, regular_occupancy, is_shared, base_rate_per_night, currency, room_group, amenities, category_id, sort_order, room_categories(name)')
     .eq('id', id)
     .single();
 
@@ -57,6 +57,7 @@ export async function PUT(
   if (b.name !== undefined) update.name = b.name;
   if (b.description !== undefined) update.description = b.description;
   if (b.max_occupancy !== undefined) update.max_occupancy = b.max_occupancy;
+  if (b.regular_occupancy !== undefined) update.regular_occupancy = b.regular_occupancy;
   if (b.is_shared !== undefined) update.is_shared = b.is_shared;
   if (b.base_rate_per_night !== undefined) update.base_rate_per_night = b.base_rate_per_night;
   if (b.currency !== undefined) update.currency = b.currency;

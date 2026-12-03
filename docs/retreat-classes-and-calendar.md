@@ -78,3 +78,9 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 ## Still to do (agent work, no info needed)
 - Some leader names on new weeks are the WeTravel payer's business name (Dana Fields shows "Meta Yoga LLC", Courtney and Lorin show "Simple Celiac Life", Out on a Limb shows "Andrew Zutell").
 - Merge leader duplicates (Colynn ×2, Karen Love ×2, Carolyn McMakin ×2, Joseph Mikrut ×4, Esther Hamar ×2). Each duplicate has its OWN live leader page on the new website (e.g. /retreat-leaders/karen-love/ and /karen-love-2/), so a merge needs website redirects plus moving `ao_person_id` on the website's page overrides. Not done yet for that reason.
+
+## Rooms: regular vs max occupancy, and the Avail column (2026-Dec-03)
+- Each room has **Regular** occupancy (how many we normally book) and **Max** (emergencies or families), e.g. Garuda 2 / 4. Starting Regular values = guest lines per room in the "AR - RES 2027" sheet. Edit them in Rooms > (room) > Edit.
+- Prana moved to the lower group (it's booked with the lower half everywhere).
+- Retreats list **Avail** = guest spots still for sale at Regular occupancy, so it counts people like **Booked**. Open rooms come from the live Retreat Guru check; Casita and Gaia sell by the bed.
+- Open slots: each week has an upper and a lower half (rooms + yoga deck). Empty halves show as **Available** rows. Retreats can carry `resort_half` (upper/lower/whole); status can be **tentative**.

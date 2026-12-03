@@ -3,6 +3,8 @@ export interface RoomData {
   id: string;
   name: string;
   maxOccupancy: number;
+  /** How many we normally book; maxOccupancy is the emergency/family limit. */
+  regularOccupancy: number;
   isShared: boolean;
   ratePerNight: number | null;
   currency: string;

@@ -17,7 +17,7 @@ export default async function RoomEditPage({ params }: { params: Promise<{ id: s
 
   const { data: room } = await supabase
     .from('rooms')
-    .select('id, name, slug, description, max_occupancy, is_shared, base_rate_per_night, currency, room_group, amenities, category_id, sort_order, room_categories(name)')
+    .select('id, name, slug, description, max_occupancy, regular_occupancy, is_shared, base_rate_per_night, currency, room_group, amenities, category_id, sort_order, room_categories(name)')
     .eq('id', roomId)
     .single();
 
