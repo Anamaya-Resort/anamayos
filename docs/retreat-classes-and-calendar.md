@@ -53,3 +53,18 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 3. **The 20% commission on any booking we make for a Private or Independent leader:** record the leader's price, the guests we booked and the amount owed, and track that we've been paid.
 4. **Fix WeTravel group size:** every trip says 18, a placeholder. Set the real maximum per retreat.
 5. **Remove the junk rows from the retreat list:** test entries, Cookbook Membership, old hotel weeks, and Spark Your Life 2027.
+
+## Done 2026-Dec-02 (data fixes, no code)
+
+- **Leader photos:** every leader profile now has one (65 of 65). The 23 missing photos were pulled from the live retreat pages through the WordPress backend host `anamaya.wpengine.com`; the public host blocks scripts. They're stored in the `retreat-leader-photos/leaders/` storage folder.
+- **New leader profiles, with photo and bio copied word for word from their anamaya.com pages:** Jill Foltz, Christa Negrete, Steve Johnson, Amara Charles, Shyena Venice, Peter Kaaberbøl Kristensen, Michelle LeHegarate, Danielle Hoguet, Marybeth Brady, Esther Hamar, KaytiBunny Roberts.
+- **Leader links:** every upcoming retreat now has its leader linked, and the retreat's own leader field is filled from the lead link.
+- **Two person records renamed to match their emails:** "Sundara Yoga LLC Negrete" became Christa Negrete, and "Marybeth's son Brady?" became Marybeth Brady.
+- **Temple room:** 7 professional photos attached (the Duarte shoot, already in the website image store). Temple is the leader's room ("Temple T2" in the sheet) and is not a Retreat Guru guest room.
+- **Which rooms an Independent week holds:** the 30 Retreat Guru Independent blocks always hold the same 8 rooms: Gaia (by the bed), Ganesh, Mantra, Prana, Shiva, Ananda, Dharma and Hanuman. Prana is marked "upper" in AnamayOS but is booked with the lower half.
+- **An upper-deck Independent** (Dr Sanaa Jaman) holds Casita, Bali, Garuda, Jungle, Lotus and Anahata.
+- **The 2026 team sheet** "AR - RES 2026" (1VpjayaNcCrBgjiINCq2si_V_faDlVBR6nlKffKv63Ak) has a year summary tab confirming every 2026 week. Colynn Cespedes and Colynn Vosburgh are the same person (Cespedes from 2026).
+- **Contacts for Private and Independent weeks:** taken from WeTravel payers. 21 of 29 upcoming weeks have one. The 8 without (Kate Hunt, Megan McAllister, Jill Foltz, Selena Magram, Megan Bettis, Jennifer Cueto, Carrie Gale, Pedro & Sumer Luna) are the same 8 with no WeTravel payment, and they appear in no other AnamayOS payment record.
+
+## Still to do (agent work, no info needed)
+- Merge leader duplicates (Colynn ×2, Karen Love ×2, Joseph Mikrut ×4, Esther Hamar ×2), after checking which website leader pages point at which record.
