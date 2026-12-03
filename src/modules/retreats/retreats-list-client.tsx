@@ -3,14 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { PageHeader, EmptyState } from '@/components/shared';
-import { RetreatCard } from '@/components/shared/retreat-card';
 import { ActiveRetreatCard } from '@/components/shared/active-retreat-card';
 import type { ActiveRetreatData } from '@/components/shared/active-retreat-card';
 import { decodeHtml } from '@/lib/decode-html';
+import { RetreatsTable } from './retreats-table';
 import { formatDateRange } from '@/lib/format-date';
 import { Plus, ChevronDown, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -44,13 +43,6 @@ export function RetreatsListClient({ retreats, dict, locale }: Props) {
   const today = new Date();
   const isSaturday = today.getDay() === 6;
 
-  const statusColors: Record<string, string> = {
-    confirmed: 'text-status-success',
-    draft: 'text-status-info',
-    cancelled: 'text-status-destructive',
-    completed: 'text-muted-foreground',
-    deleted: 'text-destructive',
-  };
 
   const handlePermanentDelete = async () => {
     if (!permanentDeleteId) return;
@@ -113,55 +105,7 @@ export function RetreatsListClient({ retreats, dict, locale }: Props) {
       ) : regular.length > 0 && (
         <Card>
           <CardContent className="pt-6">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="pb-3 pr-4 font-medium">{dict.retreats.name}</th>
-                    <th className="pb-3 pr-4 font-medium">{dict.retreats.dates}</th>
-                    <th className="pb-3 pr-4 font-medium">{dict.retreats.leader}</th>
-                    <th className="pb-3 pr-4 font-medium">{dict.retreats.status}</th>
-                    <th className="pb-3 font-medium">{dict.retreats.capacity}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {regular.map((r) => {
-                    const leader = r.persons as Record<string, unknown> | null;
-                    const status = r.status as string;
-                    const statusLabel = dict.retreats[`status_${status}` as keyof typeof dict.retreats] as string ?? status;
-
-                    return (
-                      <tr key={r.id as string}
-                        className="border-b last:border-0 hover:bg-muted/50 cursor-pointer"
-                        onClick={() => router.push(`/dashboard/retreats/${r.id}`)}>
-                        <td className="py-3 pr-4">
-                          <span className="font-medium text-primary">{decodeHtml(r.name as string)}</span>
-                          {(r.categories as string[])?.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {(r.categories as string[]).slice(0, 3).map((cat) => (
-                                <Badge key={cat} variant="outline" className="text-xs">{cat}</Badge>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 pr-4 text-muted-foreground">
-                          {formatDateRange(r.start_date as string | null, r.end_date as string | null, locale)}
-                        </td>
-                        <td className="py-3 pr-4">{(leader?.full_name as string) ?? '—'}</td>
-                        <td className="py-3 pr-4">
-                          <span className={statusColors[status] ?? ''}>{statusLabel}</span>
-                        </td>
-                        <td className="py-3">
-                          {r.max_capacity != null
-                            ? `${r.available_spaces ?? '?'}/${r.max_capacity}`
-                            : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <RetreatsTable retreats={regular} dict={dict} locale={locale} today={now} />
           </CardContent>
         </Card>
       )}
