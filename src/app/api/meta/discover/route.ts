@@ -11,7 +11,7 @@ export const maxDuration = 60;
  * Instagram Business Discovery for the Pizote Press panel's outreach Finder
  * (~/crjn-agent/app/outreach.py, "Instagram name check"): for each guessed
  * username, the public business/creator profile (name, website, followers,
- * posts) or null when no such business account exists. Uses Anamaya's
+ * posts, and the 12 newest posts' like and comment counts) or null when no such business account exists. Uses Anamaya's
  * Instagram connection, so the token never leaves this app.
  *
  * Protected by a shared key (Authorization: Bearer <key>): env IG_DISCOVER_KEY,
@@ -22,11 +22,15 @@ export const maxDuration = 60;
  */
 
 const USERNAME = /^[A-Za-z0-9._]{1,30}$/;
-const FIELDS = 'username,name,website,biography,followers_count,media_count';
+// The 12 newest posts with their like and comment counts, so the panel can work out typical interactions per post
+// (likes are left out by Meta when the account hides them). Still one lookup per username.
+const FIELDS = 'username,name,website,biography,followers_count,media_count,'
+  + 'media.limit(12){like_count,comments_count,timestamp,media_type}';
 
 interface Found {
   username: string; name?: string; website?: string; biography?: string;
   followers_count?: number; media_count?: number;
+  media?: { data?: { like_count?: number; comments_count?: number; timestamp?: string; media_type?: string }[] };
 }
 
 async function authorised(request: Request): Promise<boolean> {
