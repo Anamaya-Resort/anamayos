@@ -66,7 +66,7 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
                 </tr>
               ),
               <tr key={r.id as string}
-                className={`${border} border-border last:border-b-0 cursor-pointer ${shaded ? 'bg-muted/70 hover:bg-muted' : 'hover:bg-muted/50'}`}
+                className={`${border} border-border last:border-b-0 cursor-pointer ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'hover:bg-muted/50'}`}
                 onClick={() => router.push(`/dashboard/retreats/${r.id}`)}>
                 <td className="py-3 pr-4 pl-2 whitespace-nowrap text-muted-foreground">
                   {formatDateRange(r.start_date as string | null, r.end_date as string | null, locale)}
