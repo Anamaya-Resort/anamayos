@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
-import { formatDateRange } from '@/lib/format-date';
-import { retreatClass, isLong, orderByDate, CLASS_TAGS } from './retreat-class';
+import { formatDateLong } from '@/lib/format-date';
+import { retreatClass, isLong, orderByDate, CLASS_TAGS, teacherNames, bookedCount, roomsAvail } from './retreat-class';
 import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
 
@@ -36,22 +36,25 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.dates}</th>
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.name}</th>
+            <th className="pb-3 pr-4 pl-2 font-medium w-36">{dict.retreats.dates}</th>
+            <th className="pb-3 pr-4 font-medium w-80">{dict.retreats.name}</th>
             <th className="pb-3 pr-4 font-medium">{dict.retreats.retreatClass}</th>
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.leader}</th>
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.status}</th>
-            <th className="pb-3 font-medium">{dict.retreats.capacity}</th>
+            <th className="pb-3 pr-4 font-medium">{dict.retreats.teachers}</th>
+            <th className="pb-3 pr-4 font-medium text-right">{dict.retreats.booked}</th>
+            <th className="pb-3 pr-2 font-medium text-right">{dict.retreats.avail}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ r, groupStart, groupEnd, firstPast }) => {
-            const leader = r.persons as Record<string, unknown> | null;
             const status = r.status as string;
             const statusLabel = (dict.retreats[`status_${status}` as keyof typeof dict.retreats] as string) ?? status;
             const cls = retreatClass(r);
             const tags = ((r.categories as string[]) ?? []).filter((c) => !CLASS_TAGS.has(c.toLowerCase()));
             const shaded = cls === 'ytt' || isLong(r);
+            const teachers = teacherNames(r);
+            const booked = bookedCount(r);
+            const avail = roomsAvail(r);
+            const rental = cls === 'private' || cls === 'independent';
             const border = [
               groupStart ? 'border-t-4 border-double' : '',
               groupEnd ? 'border-b-4 border-double' : 'border-b',
@@ -68,11 +71,15 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
               <tr key={r.id as string}
                 className={`${border} border-border last:border-b-0 cursor-pointer ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'hover:bg-muted/50'}`}
                 onClick={() => router.push(`/dashboard/retreats/${r.id}`)}>
-                <td className="py-3 pr-4 pl-2 whitespace-nowrap text-muted-foreground">
-                  {formatDateRange(r.start_date as string | null, r.end_date as string | null, locale)}
+                <td className="py-3 pr-4 pl-2 w-36 whitespace-nowrap align-top text-muted-foreground">
+                  <div>{formatDateLong(r.start_date as string | null, locale)}</div>
+                  {r.end_date ? <div>{formatDateLong(r.end_date as string, locale)}</div> : null}
                 </td>
-                <td className="py-3 pr-4">
+                <td className="py-3 pr-4 w-80 align-top">
                   <span className="font-medium text-primary">{decodeHtml(r.name as string)}</span>
+                  {status !== 'confirmed' && (
+                    <div className={`text-xs ${statusColors[status] ?? 'text-muted-foreground'}`}>{statusLabel}</div>
+                  )}
                   {tags.length > 0 && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {tags.slice(0, 3).map((cat) => (
@@ -81,11 +88,13 @@ export function RetreatsTable({ retreats, dict, locale, today }: Props) {
                     </div>
                   )}
                 </td>
-                <td className="py-3 pr-4 whitespace-nowrap">{dict.retreats[`class_${cls}` as keyof typeof dict.retreats] as string}</td>
-                <td className="py-3 pr-4">{(leader?.full_name as string) ?? '—'}</td>
-                <td className="py-3 pr-4"><span className={statusColors[status] ?? ''}>{statusLabel}</span></td>
-                <td className="py-3">
-                  {r.max_capacity != null ? `${r.available_spaces ?? '?'}/${r.max_capacity}` : '—'}
+                <td className="py-3 pr-4 whitespace-nowrap align-top">{dict.retreats[`class_${cls}` as keyof typeof dict.retreats] as string}</td>
+                <td className="py-3 pr-4 align-top">
+                  {teachers.length ? teachers.map((n) => <div key={n}>{n}</div>) : '—'}
+                </td>
+                <td className="py-3 pr-4 text-right align-top tabular-nums">{rental && booked === 0 ? '—' : booked}</td>
+                <td className="py-3 pr-2 text-right align-top whitespace-nowrap tabular-nums">
+                  {avail ? `${avail.open} ${dict.retreats.availOf} ${avail.total}` : '—'}
                 </td>
               </tr>,
             ];

@@ -81,3 +81,40 @@ export function orderByDate(rows: Array<Record<string, unknown>>, today: string)
   if (pastRows.length) pastRows[0].firstPast = true;
   return [...mark(upcoming), ...pastRows, ...undated.map((r) => ({ r, groupStart: false, groupEnd: false, inGroup: false, firstPast: false }))];
 }
+
+/**
+ * Teacher names for the list, one per line. Linked teachers first (lead,
+ * then co-leaders in order). A Private or Independent week named
+ * "Private - Kate Hunt" shows the name(s) from its title, because the
+ * linked contact is often whoever paid in WeTravel (sometimes a company).
+ */
+export function teacherNames(r: Record<string, unknown>): string[] {
+  const cls = retreatClass(r);
+  const title = String(r.name ?? '');
+  const m = title.match(/^(private|independent)\s*-\s*(.+)$/i);
+  if ((cls === 'private' || cls === 'independent') && m) {
+    return m[2].split(/\s+&(?:amp;)?\s+|\s+and\s+/i).map((s) => s.trim()).filter(Boolean);
+  }
+  type T = { role?: string; sort_order?: number | null; persons?: { full_name?: string } | null };
+  const linked = ((r.retreat_teachers as T[] | null) ?? [])
+    .slice()
+    .sort((a, b) => (a.role === 'lead' ? 0 : 1) - (b.role === 'lead' ? 0 : 1) || (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((t) => t.persons?.full_name)
+    .filter((n): n is string => !!n);
+  if (linked.length) return Array.from(new Set(linked));
+  const leader = (r.persons as { full_name?: string } | null)?.full_name;
+  return leader ? [leader] : [];
+}
+
+/** Confirmed bookings (guests) on the retreat. */
+export function bookedCount(r: Record<string, unknown>): number {
+  const b = r.bookings as Array<{ count?: number }> | null;
+  return b?.[0]?.count ?? 0;
+}
+
+/** Rooms still open / rooms offered, from the live Retreat Guru check. Null when unknown. */
+export function roomsAvail(r: Record<string, unknown>): { open: number; total: number } | null {
+  const l = r.lodging_availability as Array<{ available?: boolean }> | null;
+  if (!Array.isArray(l) || l.length === 0) return null;
+  return { open: l.filter((x) => x.available).length, total: l.length };
+}

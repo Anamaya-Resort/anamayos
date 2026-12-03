@@ -43,3 +43,20 @@ export function formatDateRange(start: string | null | undefined, end: string | 
   }
   return `${formatDate(start, locale)} — ${formatDate(end, locale)}`;
 }
+
+const LONG_MONTHS: Record<Locale, string[]> = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+};
+
+/** Format as a written-out date, e.g. "November 26, 2026" / "26 de noviembre de 2026". */
+export function formatDateLong(input: string | null | undefined, locale: Locale = 'en'): string {
+  if (!input) return '—';
+  const m = input.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return input;
+  const [, y, mm, dd] = m;
+  const month = (LONG_MONTHS[locale] ?? LONG_MONTHS.en)[parseInt(mm, 10) - 1];
+  if (!month) return input;
+  const day = parseInt(dd, 10);
+  return locale === 'es' ? `${day} de ${month} de ${y}` : `${month} ${day}, ${y}`;
+}

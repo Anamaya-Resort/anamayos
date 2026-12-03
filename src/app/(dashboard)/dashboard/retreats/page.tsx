@@ -14,7 +14,8 @@ export default async function RetreatsPage() {
   // Fetch all retreats including deleted (for trash bin)
   const { data: retreats } = await supabase
     .from('retreats')
-    .select('*, persons!retreats_leader_person_id_fkey(full_name)')
+    .select('*, persons!retreats_leader_person_id_fkey(full_name), retreat_teachers(role, sort_order, persons(full_name)), bookings(count)')
+    .eq('bookings.status', 'confirmed')
     .order('start_date', { ascending: false })
     .limit(300);
 
