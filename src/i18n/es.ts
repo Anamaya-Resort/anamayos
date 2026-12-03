@@ -387,7 +387,7 @@ const es: TranslationKeys = {
     title: 'Habitaciones y Propiedad',
     editBeds: 'Editar camas',
     doneEditing: 'Listo',
-    codeTaken: 'Ese código ya lo usa otra cama',
+    codeTaken: 'Otra cama de esta habitación ya tiene ese código',
     saveFailed: 'No se pudo guardar',
     bedType_bunk_bottom: 'Litera abajo',
     bedType_bunk_top: 'Litera arriba',

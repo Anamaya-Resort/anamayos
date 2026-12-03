@@ -15,8 +15,6 @@ interface Props {
   dict: TranslationKeys;
 }
 
-const GROUP_ORDER: Record<string, number> = { upper: 0, lower: 1 };
-
 /**
  * Master list of every room (Geoff, 2026-Dec-03): half of the resort,
  * name, regular and max occupancy, each bed's name / type / code on its
@@ -42,8 +40,8 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
       return 'failed' as const;
     }
   };
-  const sorted = [...rooms].sort((a, b) =>
-    (GROUP_ORDER[a.roomGroup] ?? 2) - (GROUP_ORDER[b.roomGroup] ?? 2) || a.name.localeCompare(b.name));
+  // Rooms come in the saved room order (the team sheet's order).
+  const sorted = rooms;
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
   const groupLabel = (g: string) => (t[`group_${g}` as keyof typeof t] as string | undefined) ?? g;
 
@@ -76,12 +74,14 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((r, i) => {
-                const newGroup = i > 0 && sorted[i - 1].roomGroup !== r.roomGroup;
+              {sorted.map((r) => {
                 return (
-                  <tr key={r.id} className={`${newGroup ? 'border-t-4 border-double' : ''} border-b border-border last:border-b-0 align-top`}>
+                  <tr key={r.id} className="border-b border-border last:border-b-0 align-top">
                     <td className="py-2 pr-4 pl-2 whitespace-nowrap text-muted-foreground">{groupLabel(r.roomGroup)}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap font-medium">{r.name}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      <span className="font-medium">{r.name}</span>
+                      {r.sheetType && <span className="ml-2 font-mono text-xs text-muted-foreground">{r.sheetType}</span>}
+                    </td>
                     <td className="py-2 pr-4 text-center tabular-nums">{r.regularOccupancy}</td>
                     <td className="py-2 pr-4 text-center tabular-nums">{r.maxOccupancy}</td>
                     {editing ? (

@@ -23,7 +23,7 @@ export function BedTextField({ value, onSave, mono, errorTaken, errorFailed }: {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const commit = async () => {
-    const v = mono ? draft.trim().toUpperCase() : draft.trim();
+    const v = draft.trim();
     if (v === value) { setDraft(value); return; }
     const r = await onSave(v);
     if (r === 'ok') { setError(null); setDraft(v); }

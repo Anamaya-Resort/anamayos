@@ -393,7 +393,7 @@ const en = {
     title: 'Rooms & Property',
     editBeds: 'Edit beds',
     doneEditing: 'Done',
-    codeTaken: 'That code is already used by another bed',
+    codeTaken: 'Another bed in this room already has that code',
     saveFailed: 'Could not save',
     bedType_bunk_bottom: 'Bunk bottom',
     bedType_bunk_top: 'Bunk top',

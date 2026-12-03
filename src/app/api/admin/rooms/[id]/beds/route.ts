@@ -116,9 +116,9 @@ export async function PUT(
     update.is_extra = is_extra;
   }
   if (code !== undefined) {
-    // Codes are short, upper-case and unique across the resort (e.g. GA1). Empty clears it.
-    const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
-    if (c && !/^[A-Z0-9-]{1,12}$/.test(c)) return NextResponse.json({ error: 'invalid code' }, { status: 400 });
+    // Codes are short and unique within the room (the sheet's style: T1, Gn1, G4). Empty clears it.
+    const c = typeof code === 'string' ? code.trim() : '';
+    if (c && !/^[A-Za-z0-9-]{1,12}$/.test(c)) return NextResponse.json({ error: 'invalid code' }, { status: 400 });
     update.code = c || null;
   }
 
