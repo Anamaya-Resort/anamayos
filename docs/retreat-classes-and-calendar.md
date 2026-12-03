@@ -40,11 +40,11 @@ An Independent week normally runs alongside an In-House retreat in the other hal
   - Karen McKinnon, 2027-Nov-27 (WeTravel holds her security deposit)
   - Terri McDermott, 2027-Dec-11
   - Cristiane Machado Holiday Retreat, 2027-Dec-18
-- **Private and Independent weeks:** none are in AnamayOS yet. There are 21 upcoming Independent and 12 upcoming Private weeks. Four Private weeks in 2028 exist only in WeTravel.
+- **Private and Independent weeks:** imported 2026-Dec-02 (see Done below). 21 upcoming Independent and 12 upcoming Private weeks; four Private weeks in 2028 exist only in WeTravel.
 
 ## Follow-ups
 
-1. **Bring Private and Independent weeks into AnamayOS.** Give each a class, a leader, the rooms held and the WeTravel payments linked to it. Hide them from the public website and show them on the internal calendar.
+1. **Private and Independent weeks: DONE as data (2026-Dec-02).** Still to build: a real class field and filter on the retreats list (today the class is the retreat type "custom" plus a category tag), and showing the rooms held as a room grid instead of a note.
 2. **Inquiry flow for "we help them book" retreats (Geoff, 2026-Dec-02).**
    - Today INQUIRE HERE drops the guest on our basic form with nothing filled in, which creates friction and confusion.
    - Build an inquiry form that already shows the retreat's name (and its dates and leader).
@@ -66,5 +66,15 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - **The 2026 team sheet** "AR - RES 2026" (1VpjayaNcCrBgjiINCq2si_V_faDlVBR6nlKffKv63Ak) has a year summary tab confirming every 2026 week. Colynn Cespedes and Colynn Vosburgh are the same person (Cespedes from 2026).
 - **Contacts for Private and Independent weeks:** taken from WeTravel payers. 21 of 29 upcoming weeks have one. The 8 without (Kate Hunt, Megan McAllister, Jill Foltz, Selena Magram, Megan Bettis, Jennifer Cueto, Carrie Gale, Pedro & Sumer Luna) are the same 8 with no WeTravel payment, and they appear in no other AnamayOS payment record.
 
+## Done 2026-Dec-02, second pass (data fixes, no code)
+
+- **Private and Independent weeks imported:** 29 new retreat rows (Independent or Private), hidden from the public site (not public, marked private retreat, never pushed to Retreat Guru). Each carries the category tag Independent or Private, the leader where a WeTravel payer matched, and a note with the Retreat Guru block name, the rooms held, contacts and WeTravel total paid. The 4 "we help book" weeks (Awakened Heart, Awakening Awareness, Sundara, Mystic Rapture) already existed as public retreats, so they got the class note instead of a second row.
+- **WeTravel payments linked:** 70 rental payments now point at their week (the WeTravel re-import doesn't overwrite this link). Steve Johnson's in-house security deposit is linked to Sacred Resonance, not to Dana Fields' week.
+- **Hero images:** every upcoming public retreat now has one (9 filled from the live page or Retreat Guru; promo graphics with text on them were skipped).
+- **Website slug** filled for the 10 upcoming retreats that lacked one.
+- **Leaders on past retreats:** 33 links added where a leader profile already existed.
+- **Trash:** 14 rows moved to the Trash list (reversible): test programs, 3 hotel-discount weeks, Anamaya Hotel Bookings, Cookbook Membership, Spark Your Life 2027, and 4 hand-made copies of Retreat Guru retreats. Spark 2027 and the copies are also switched off so they can't reach the public retreat feed.
+
 ## Still to do (agent work, no info needed)
-- Merge leader duplicates (Colynn ×2, Karen Love ×2, Joseph Mikrut ×4, Esther Hamar ×2), after checking which website leader pages point at which record.
+- Some leader names on new weeks are the WeTravel payer's business name (Dana Fields shows "Meta Yoga LLC", Courtney and Lorin show "Simple Celiac Life", Out on a Limb shows "Andrew Zutell").
+- Merge leader duplicates (Colynn ×2, Karen Love ×2, Carolyn McMakin ×2, Joseph Mikrut ×4, Esther Hamar ×2). Each duplicate has its OWN live leader page on the new website (e.g. /retreat-leaders/karen-love/ and /karen-love-2/), so a merge needs website redirects plus moving `ao_person_id` on the website's page overrides. Not done yet for that reason.
