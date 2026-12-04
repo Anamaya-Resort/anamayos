@@ -1,12 +1,11 @@
 'use client';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/modules/auth';
-import { ToggleSwitch } from '@/components/shared';
-import { BedTextField, BedTypeField } from './bed-field-editors';
+import { RoomsMasterRow, type BedSave } from './rooms-master-row';
 import type { RoomData } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
@@ -15,37 +14,82 @@ interface Props {
   dict: TranslationKeys;
 }
 
+type Bed = RoomData['beds'][number];
+
 /**
- * Master list of every room (Geoff, 2026-Dec-03): half of the resort,
- * name, regular and max occupancy, each bed's name / type / code on its
- * own line, then the room's tags.
+ * Master list of every room (Geoff, 2026-Dec-03): grab handle to reorder,
+ * half of the resort, name, regular and max occupancy, occupancy type,
+ * each bed's name / type / code / Used-Extra on its own line, then tags.
+ * "Edit beds" turns the bed columns into fields and adds Add / Delete bed.
  */
-export function RoomsMasterTable({ rooms, dict }: Props) {
+export function RoomsMasterTable({ rooms: initial, dict }: Props) {
   const t = dict.rooms;
   const { accessLevel } = useAuth();
   const canEdit = accessLevel >= 5;
   const [editing, setEditing] = useState(false);
+  const [rooms, setRooms] = useState(initial);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<{ roomId: string; bed: Bed } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  // Save one field of one bed; the answer tells the field whether to keep the new value.
-  const saveBed = async (roomId: string, bedId: string, field: 'label' | 'bed_type' | 'code' | 'is_extra', value: string | boolean) => {
+  const saveBed: BedSave = async (roomId, bedId, field, value) => {
     try {
       const res = await fetch(`/api/admin/rooms/${roomId}/beds`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bedId, [field]: value }),
       });
-      if (res.ok) return 'ok' as const;
-      return res.status === 409 ? 'taken' as const : 'failed' as const;
+      if (res.ok) return 'ok';
+      return res.status === 409 ? 'taken' : 'failed';
     } catch {
-      return 'failed' as const;
+      return 'failed';
     }
   };
-  // Rooms come in the saved room order (the team sheet's order).
-  const sorted = rooms;
-  const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
-  // Meaning of the sheet's occupancy codes, where known (T, DO, SD so far).
-  const occLabel = (c: string) => t[`occType_${c}` as keyof typeof t] as string | undefined;
-  const groupLabel = (g: string) => (t[`group_${g}` as keyof typeof t] as string | undefined) ?? g;
+
+  const addBed = async (roomId: string) => {
+    const res = await fetch(`/api/admin/rooms/${roomId}/beds`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: t.newBed, bed_type: 'single', capacity: 1, width_m: 1.0, length_m: 1.9 }),
+    });
+    if (!res.ok) return;
+    const { bed } = (await res.json()) as { bed: { id: string; label: string; bed_type: string; capacity: number; width_m: number; length_m: number } };
+    const added: Bed = { id: bed.id, code: null, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
+    setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, beds: [...r.beds, added] } : r)));
+  };
+
+  const deleteBed = async () => {
+    if (!toDelete) return;
+    setBusy(true);
+    const res = await fetch(`/api/admin/rooms/${toDelete.roomId}/beds?bedId=${toDelete.bed.id}`, { method: 'DELETE' });
+    setBusy(false);
+    if (res.ok) {
+      setRooms((rs) => rs.map((r) => (r.id === toDelete.roomId ? { ...r, beds: r.beds.filter((b) => b.id !== toDelete.bed.id) } : r)));
+      setToDelete(null);
+    }
+  };
+
+  // Drag to reorder: rows move live while dragging; the order is saved on drop.
+  const moveOver = (overId: string) => {
+    if (!dragId || dragId === overId) return;
+    setRooms((rs) => {
+      const from = rs.findIndex((r) => r.id === dragId);
+      const to = rs.findIndex((r) => r.id === overId);
+      if (from < 0 || to < 0) return rs;
+      const next = [...rs];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  };
+  const saveOrder = async () => {
+    setDragId(null);
+    await fetch('/api/admin/rooms/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: rooms.map((r) => r.id) }),
+    });
+  };
 
   return (
     <Card>
@@ -61,7 +105,8 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left">
-                <th rowSpan={2} className="pb-2 pr-4 pl-2 font-medium align-bottom">{t.listGroup}</th>
+                {canEdit && <th rowSpan={2} className="w-6" />}
+                <th rowSpan={2} className="pb-2 pr-4 pl-1 font-medium align-bottom">{t.listGroup}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.room}</th>
                 <th colSpan={2} className="pr-4 font-medium text-center">{t.occupancy}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
@@ -77,75 +122,30 @@ export function RoomsMasterTable({ rooms, dict }: Props) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((r) => {
-                return (
-                  <tr key={r.id} className="border-b border-border last:border-b-0 align-top">
-                    <td className="py-2 pr-4 pl-2 whitespace-nowrap text-muted-foreground">{groupLabel(r.roomGroup)}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      <span className="font-medium">{r.name}</span>
-                    </td>
-                    <td className="py-2 pr-4 text-center tabular-nums">{r.regularOccupancy}</td>
-                    <td className="py-2 pr-4 text-center tabular-nums">{r.maxOccupancy}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      {r.sheetType ? (
-                        <>
-                          <span className="font-mono text-xs">{r.sheetType}</span>
-                          {occLabel(r.sheetType) && <span className="ml-1.5 text-muted-foreground">{occLabel(r.sheetType)}</span>}
-                        </>
-                      ) : '—'}
-                    </td>
-                    {editing ? (
-                      <>
-                        <td className="py-2 pr-4 space-y-1">{r.beds.map((b) => (
-                          <BedTextField key={b.id} value={b.label} errorTaken={t.codeTaken} errorFailed={t.saveFailed}
-                            onSave={(v) => saveBed(r.id, b.id, 'label', v)} />))}</td>
-                        <td className="py-2 pr-4 space-y-1">{r.beds.map((b) => (
-                          <div key={b.id}><BedTypeField value={b.bedType} label={typeLabel} onSave={(v) => saveBed(r.id, b.id, 'bed_type', v)} /></div>))}</td>
-                        <td className="py-2 pr-4 space-y-1">{r.beds.map((b) => (
-                          <BedTextField key={b.id} mono value={b.code ?? ''} errorTaken={t.codeTaken} errorFailed={t.saveFailed}
-                            onSave={(v) => saveBed(r.id, b.id, 'code', v)} />))}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="py-2 pr-4 whitespace-nowrap">{r.beds.length ? r.beds.map((b) => <div key={b.id}>{b.label}</div>) : '—'}</td>
-                        <td className="py-2 pr-4 whitespace-nowrap">{r.beds.length ? r.beds.map((b) => <div key={b.id}>{typeLabel(b.bedType)}</div>) : '—'}</td>
-                        <td className="py-2 pr-4 whitespace-nowrap font-mono text-xs leading-5">{r.beds.length ? r.beds.map((b) => <div key={b.id}>{b.code ?? '—'}</div>) : '—'}</td>
-                      </>
-                    )}
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      {r.beds.length ? r.beds.map((b) => (
-                        <div key={b.id} className={editing ? 'flex h-8 items-center' : ''}>
-                          {editing
-                            ? <ExtraSwitch initial={b.isExtra} usedLabel={t.bedUsed} extraLabel={t.bedExtra}
-                                onSave={(v) => saveBed(r.id, b.id, 'is_extra', v)} />
-                            : <span className={b.isExtra ? 'text-status-warning' : ''}>{b.isExtra ? t.bedExtra : t.bedUsed}</span>}
-                        </div>
-                      )) : '—'}
-                    </td>
-                    <td className="py-2 pr-2">
-                      <div className="flex flex-wrap gap-1">
-                        {r.tags.map((tag) => <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>)}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {rooms.map((r) => (
+                <RoomsMasterRow key={r.id} room={r} dict={dict} editing={editing} canDrag={canEdit}
+                  dragging={dragId === r.id}
+                  onDragStart={() => setDragId(r.id)} onDragOver={() => moveOver(r.id)} onDragEnd={saveOrder}
+                  saveBed={saveBed} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
+              ))}
             </tbody>
           </table>
         </div>
       </CardContent>
-    </Card>
-  );
-}
 
-/** Used / Extra switch for one bed; flips back if the save fails. */
-function ExtraSwitch({ initial, usedLabel, extraLabel, onSave }: {
-  initial: boolean; usedLabel: string; extraLabel: string;
-  onSave: (v: boolean) => Promise<'ok' | 'taken' | 'failed'>;
-}) {
-  const [on, setOn] = useState(initial);
-  return (
-    <ToggleSwitch checked={on} offLabel={usedLabel} onLabel={extraLabel}
-      onChange={async (next) => { setOn(next); if ((await onSave(next)) !== 'ok') setOn(!next); }} />
+      <Dialog open={!!toDelete} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader><DialogTitle>{t.deleteBedTitle}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {toDelete && `${rooms.find((r) => r.id === toDelete.roomId)?.name ?? ''}: ${toDelete.bed.label}${toDelete.bed.code ? ` (${toDelete.bed.code})` : ''}. `}
+            {t.deleteBedBody}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToDelete(null)}>{t.cancel}</Button>
+            <Button variant="destructive" onClick={deleteBed} disabled={busy}>{t.deleteBed}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
   );
 }
