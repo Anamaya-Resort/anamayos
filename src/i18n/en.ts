@@ -417,6 +417,8 @@ const en = {
     occType_double_king: 'Double King',
     occType_triple: 'Triple',
     chooseType: 'Choose type',
+    bedType_queen_half: 'Queen Half',
+    bedType_bali_sofa: 'Bali Sofa',
     listGroup: 'Upper / Lower',
     group_upper: 'Upper',
     group_lower: 'Lower',

@@ -164,6 +164,10 @@ export const BED_PRESETS: BedPreset[] = [
   { type: 'double',      label: 'Double',       width: 1.35, length: 2.00, capacity: 2, pillows: 2 },
   { type: 'queen',       label: 'Queen',        width: 1.52, length: 2.00, capacity: 2, pillows: 2 },
   { type: 'king',        label: 'King',         width: 2.00, length: 2.00, capacity: 2, pillows: 2 },
+  // One side of a queen, sold as one person's bed (Geoff, 2026-Dec-03). Size is a guess.
+  { type: 'queen_half',  label: 'Queen Half',   width: 0.76, length: 2.00, capacity: 1, pillows: 1 },
+  // Bali-style sofa daybed (Geoff, 2026-Dec-03). Size is a guess.
+  { type: 'bali_sofa',   label: 'Bali Sofa',    width: 0.90, length: 2.00, capacity: 1, pillows: 1 },
 ];
 
 // ============================================================

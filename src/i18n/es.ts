@@ -411,6 +411,8 @@ const es: TranslationKeys = {
     occType_double_king: 'Doble King',
     occType_triple: 'Triple',
     chooseType: 'Elegir tipo',
+    bedType_queen_half: 'Media Queen',
+    bedType_bali_sofa: 'Sofá Bali',
     listGroup: 'Superior / Inferior',
     group_upper: 'Superior',
     group_lower: 'Inferior',

@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /** Bed types the room builder knows (same list as its presets). */
-export const BED_TYPES = ['single', 'single_long', 'double', 'queen', 'king', 'bunk_bottom', 'bunk_top'] as const;
+export const BED_TYPES = ['single', 'single_long', 'double', 'queen', 'queen_half', 'king', 'bali_sofa', 'bunk_bottom', 'bunk_top'] as const;
 
 type SaveResult = 'ok' | 'taken' | 'failed';
 
