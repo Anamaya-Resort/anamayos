@@ -27,7 +27,7 @@ export type PersonRoleStatus = 'active' | 'suspended' | 'expired';
 
 export type EmploymentType = 'full_time' | 'part_time' | 'contract' | 'volunteer' | 'seasonal';
 
-export type BedType = 'single' | 'single_long' | 'double' | 'queen' | 'king' | 'bunk_top' | 'bunk_bottom';
+export type BedType = 'single' | 'single_long' | 'double' | 'queen' | 'queen_half' | 'king' | 'bali_sofa' | 'bunk_top' | 'bunk_bottom';
 
 export type BedAssignmentStatus = 'confirmed' | 'pending_approval' | 'declined';
 
