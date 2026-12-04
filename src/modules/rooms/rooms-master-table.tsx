@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/modules/auth';
 import { RoomsMasterRow, type BedSave } from './rooms-master-row';
+
 import type { RoomData } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
@@ -34,10 +35,12 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
 
   const saveBed: BedSave = async (roomId, bedId, field, value) => {
     try {
+      // The bed's name and code are the same thing, so "code" saves both.
+      const body = field === 'code' ? { bedId, label: value, code: value } : { bedId, [field]: value };
       const res = await fetch(`/api/admin/rooms/${roomId}/beds`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bedId, [field]: value }),
+        body: JSON.stringify(body),
       });
       if (res.ok) return 'ok';
       return res.status === 409 ? 'taken' : 'failed';
@@ -46,15 +49,33 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
     }
   };
 
+  const saveRoom = async (roomId: string, field: 'name' | 'regular_occupancy' | 'max_occupancy' | 'sheet_type', value: string) => {
+    const v = field === 'regular_occupancy' || field === 'max_occupancy' ? Number(value) : value;
+    try {
+      const res = await fetch(`/api/admin/rooms/${roomId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: v }),
+      });
+      return res.ok ? 'ok' as const : 'failed' as const;
+    } catch {
+      return 'failed' as const;
+    }
+  };
+
   const addBed = async (roomId: string) => {
+    // A unique starter name in this room ("New bed", "New bed 2"...), renamed afterwards.
+    const names = new Set(rooms.find((r) => r.id === roomId)?.beds.map((b) => b.label));
+    let label = t.newBed;
+    for (let n = 2; names.has(label); n++) label = `${t.newBed} ${n}`;
     const res = await fetch(`/api/admin/rooms/${roomId}/beds`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label: t.newBed, bed_type: 'single', capacity: 1, width_m: 1.0, length_m: 1.9 }),
+      body: JSON.stringify({ label, bed_type: 'single', capacity: 1, width_m: 1.0, length_m: 1.9 }),
     });
     if (!res.ok) return;
     const { bed } = (await res.json()) as { bed: { id: string; label: string; bed_type: string; capacity: number; width_m: number; length_m: number } };
-    const added: Bed = { id: bed.id, code: null, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
+    const added: Bed = { id: bed.id, code: bed.label, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
     setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, beds: [...r.beds, added] } : r)));
   };
 
@@ -110,9 +131,8 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.room}</th>
                 <th colSpan={2} className="pr-4 font-medium text-center">{t.occupancy}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
-                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedNames}</th>
+                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedCode}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedType}</th>
-                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedCodes}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.usedExtra}</th>
                 <th rowSpan={2} className="pb-2 pr-2 font-medium align-bottom">{t.tags}</th>
               </tr>
@@ -126,7 +146,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
                 <RoomsMasterRow key={r.id} room={r} dict={dict} editing={editing} canDrag={canEdit}
                   dragging={dragId === r.id}
                   onDragStart={() => setDragId(r.id)} onDragOver={() => moveOver(r.id)} onDragEnd={saveOrder}
-                  saveBed={saveBed} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
+                  saveBed={saveBed} saveRoom={saveRoom} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
               ))}
             </tbody>
           </table>

@@ -54,7 +54,20 @@ export async function PUT(
   const supabase = createServiceClient();
 
   const update: Record<string, unknown> = {};
-  if (b.name !== undefined) update.name = b.name;
+  if (b.name !== undefined) {
+    if (typeof b.name !== 'string' || !b.name.trim()) return NextResponse.json({ error: 'name is required' }, { status: 400 });
+    update.name = b.name.trim();
+  }
+  for (const k of ['max_occupancy', 'regular_occupancy'] as const) {
+    if (b[k] !== undefined && !(Number.isInteger(b[k]) && (b[k] as number) >= 1 && (b[k] as number) <= 20)) {
+      return NextResponse.json({ error: `${k} must be a whole number from 1 to 20` }, { status: 400 });
+    }
+  }
+  if (b.sheet_type !== undefined) {
+    const v = typeof b.sheet_type === 'string' ? b.sheet_type.trim().toUpperCase() : '';
+    if (v.length > 6) return NextResponse.json({ error: 'occupancy type is a short code' }, { status: 400 });
+    update.sheet_type = v || null;
+  }
   if (b.description !== undefined) update.description = b.description;
   if (b.max_occupancy !== undefined) update.max_occupancy = b.max_occupancy;
   if (b.regular_occupancy !== undefined) update.regular_occupancy = b.regular_occupancy;

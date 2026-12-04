@@ -9,6 +9,7 @@ import type { RoomData } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
 type SaveResult = 'ok' | 'taken' | 'failed';
+export type RoomSave = (roomId: string, field: 'name' | 'regular_occupancy' | 'max_occupancy' | 'sheet_type', value: string) => Promise<'ok' | 'failed'>;
 export type BedSave = (roomId: string, bedId: string, field: 'label' | 'bed_type' | 'code' | 'is_extra', value: string | boolean) => Promise<SaveResult>;
 type Bed = RoomData['beds'][number];
 
@@ -22,12 +23,13 @@ interface Props {
   onDragOver: () => void;
   onDragEnd: () => void;
   saveBed: BedSave;
+  saveRoom: RoomSave;
   onAddBed: () => void;
   onDeleteBed: (bed: Bed) => void;
 }
 
 /** One room in the master list. Drag only starts from the grab handle on the far left. */
-export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, onAddBed, onDeleteBed }: Props) {
+export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, saveRoom, onAddBed, onDeleteBed }: Props) {
   const t = dict.rooms;
   const [armed, setArmed] = useState(false);
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
@@ -57,11 +59,22 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         </td>
       )}
       <td className="py-2 pr-4 pl-1 whitespace-nowrap text-muted-foreground">{groupLabel(r.roomGroup)}</td>
-      <td className="py-2 pr-4 whitespace-nowrap font-medium">{r.name}</td>
-      <td className="py-2 pr-4 text-center tabular-nums">{r.regularOccupancy}</td>
-      <td className="py-2 pr-4 text-center tabular-nums">{r.maxOccupancy}</td>
+      <td className="py-2 pr-4 whitespace-nowrap font-medium">
+        {editing ? <BedTextField value={r.name} width="w-36" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'name', v)} /> : r.name}
+      </td>
+      <td className="py-2 pr-4 text-center tabular-nums">
+        {editing ? <BedTextField value={String(r.regularOccupancy)} width="w-12 text-center" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'regular_occupancy', v)} /> : r.regularOccupancy}
+      </td>
+      <td className="py-2 pr-4 text-center tabular-nums">
+        {editing ? <BedTextField value={String(r.maxOccupancy)} width="w-12 text-center" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'max_occupancy', v)} /> : r.maxOccupancy}
+      </td>
       <td className="py-2 pr-4 whitespace-nowrap">
-        {r.sheetType ? (
+        {editing ? (
+          <span className="inline-flex items-center gap-1.5">
+            <BedTextField mono value={r.sheetType ?? ''} width="w-14" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'sheet_type', v)} />
+            {r.sheetType && occLabel(r.sheetType) && <span className="text-muted-foreground">{occLabel(r.sheetType)}</span>}
+          </span>
+        ) : r.sheetType ? (
           <>
             <span className="font-mono text-xs">{r.sheetType}</span>
             {occLabel(r.sheetType) && <span className="ml-1.5 text-muted-foreground">{occLabel(r.sheetType)}</span>}
@@ -72,9 +85,9 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         {editing
           ? r.beds.map((b) => (
               <div key={b.id} className={line}>
-                <BedTextField value={b.label} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'label', v)} />
+                <BedTextField mono value={b.label} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'code', v)} />
               </div>))
-          : beds((b) => b.label)}
+          : beds((b) => <span className="font-mono text-xs">{b.label}</span>)}
         {editing && (
           <button type="button" onClick={onAddBed} className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
             <Plus className="h-3 w-3" /> {t.addBed}
@@ -85,11 +98,6 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         {editing
           ? beds((b) => <BedTypeField value={b.bedType} label={typeLabel} onSave={(v) => saveBed(r.id, b.id, 'bed_type', v)} />)
           : beds((b) => typeLabel(b.bedType))}
-      </td>
-      <td className="py-2 pr-4 whitespace-nowrap font-mono text-xs leading-5">
-        {editing
-          ? beds((b) => <BedTextField mono value={b.code ?? ''} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'code', v)} />)
-          : beds((b) => b.code ?? '—')}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
         {beds((b) => (editing ? (

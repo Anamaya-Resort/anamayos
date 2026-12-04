@@ -405,6 +405,7 @@ const es: TranslationKeys = {
     deleteBedBody: 'También desaparecerá del plano de la habitación. No se puede deshacer.',
     cancel: 'Cancelar',
     dragToReorder: 'Arrastra para reordenar',
+    bedCode: 'Código de cama',
     listGroup: 'Superior / Inferior',
     group_upper: 'Superior',
     group_lower: 'Inferior',

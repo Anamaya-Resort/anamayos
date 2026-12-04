@@ -411,6 +411,7 @@ const en = {
     deleteBedBody: 'It will also disappear from the room diagram. This cannot be undone.',
     cancel: 'Cancel',
     dragToReorder: 'Drag to reorder',
+    bedCode: 'Bed Code',
     listGroup: 'Upper / Lower',
     group_upper: 'Upper',
     group_lower: 'Lower',

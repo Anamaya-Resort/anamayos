@@ -13,8 +13,10 @@ export const BED_TYPES = ['single', 'single_long', 'double', 'queen', 'king', 'b
 type SaveResult = 'ok' | 'taken' | 'failed';
 
 /** Text box that saves when you leave it (or press Enter); reverts if the save fails. */
-export function BedTextField({ value, onSave, mono, errorTaken, errorFailed }: {
+export function BedTextField({ value, onSave, mono, width, errorTaken, errorFailed }: {
   value: string;
+  /** Tailwind width class; defaults by kind. */
+  width?: string;
   onSave: (v: string) => Promise<SaveResult>;
   mono?: boolean;
   errorTaken: string;
@@ -36,7 +38,7 @@ export function BedTextField({ value, onSave, mono, errorTaken, errorFailed }: {
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-        className={`h-7 text-xs ${mono ? 'font-mono w-20' : 'w-40'} ${error ? 'border-destructive' : ''}`}
+        className={`h-7 text-xs ${mono ? 'font-mono' : ''} ${width ?? (mono ? 'w-36' : 'w-40')} ${error ? 'border-destructive' : ''}`}
         aria-invalid={!!error}
       />
       {error && <div className="text-xs text-destructive">{error}</div>}

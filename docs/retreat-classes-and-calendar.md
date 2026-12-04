@@ -84,3 +84,9 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - Prana moved to the lower group (it's booked with the lower half everywhere).
 - Retreats list **Avail** = guest spots still for sale at Regular occupancy, so it counts people like **Booked**. Open rooms come from the live Retreat Guru check; Casita and Gaia sell by the bed.
 - Open slots: each week has an upper and a lower half (rooms + yoga deck). Empty halves show as **Available** rows. Retreats can carry `resort_half` (upper/lower/whole); status can be **tentative**.
+
+## Rooms master list (2026-Dec-03)
+- Top of /dashboard/rooms. Order = the team sheet's (drag the grab handle to change). Edit beds (admins) edits room name, Regular/Max, Occupancy Type, and each bed's Bed Code, type and Used/Extra; add or delete beds.
+- **Bed Code = the bed's name** (Geoff): written the sheet's way ("C1", "G4 (loft # 1)"), unique within a room (codes repeat across rooms, e.g. T2 in Temple and Garuda).
+- **Occupancy Type** (sheet code): T Triple, DO Double Occupancy, SD Single Deluxe; SB and D still to define.
+- **Extra** beds are not booked normally, only for emergencies or families. Beds on file beyond the sheet's lines were marked Extra, not deleted (room diagrams use them).
