@@ -64,8 +64,9 @@ export async function PUT(
     }
   }
   if (b.sheet_type !== undefined) {
-    const v = typeof b.sheet_type === 'string' ? b.sheet_type.trim().toUpperCase() : '';
-    if (v.length > 6) return NextResponse.json({ error: 'occupancy type is a short code' }, { status: 400 });
+    const v = typeof b.sheet_type === 'string' ? b.sheet_type.trim() : '';
+    const allowed = ['luxury_dorm', 'double', 'single_queen', 'single_king', 'double_queen', 'double_king', 'triple'];
+    if (v && !allowed.includes(v)) return NextResponse.json({ error: 'unknown occupancy type' }, { status: 400 });
     update.sheet_type = v || null;
   }
   if (b.description !== undefined) update.description = b.description;

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { EllipsisVertical, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ToggleSwitch } from '@/components/shared';
-import { BedTextField, BedTypeField } from './bed-field-editors';
+import { BedTextField, BedTypeField, OccTypeField, occTypeLabel } from './bed-field-editors';
 import type { RoomData } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
@@ -34,7 +34,6 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
   const [armed, setArmed] = useState(false);
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
   const groupLabel = (g: string) => (t[`group_${g}` as keyof typeof t] as string | undefined) ?? g;
-  const occLabel = (c: string) => t[`occType_${c}` as keyof typeof t] as string | undefined;
   const line = editing ? 'flex h-8 items-center' : '';
   const beds = (render: (b: Bed) => React.ReactNode) => (r.beds.length ? r.beds.map((b) => <div key={b.id} className={line}>{render(b)}</div>) : '—');
 
@@ -69,17 +68,9 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         {editing ? <BedTextField value={String(r.maxOccupancy)} width="w-12 text-center" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'max_occupancy', v)} /> : r.maxOccupancy}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
-        {editing ? (
-          <span className="inline-flex items-center gap-1.5">
-            <BedTextField mono value={r.sheetType ?? ''} width="w-14" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'sheet_type', v)} />
-            {r.sheetType && occLabel(r.sheetType) && <span className="text-muted-foreground">{occLabel(r.sheetType)}</span>}
-          </span>
-        ) : r.sheetType ? (
-          <>
-            <span className="font-mono text-xs">{r.sheetType}</span>
-            {occLabel(r.sheetType) && <span className="ml-1.5 text-muted-foreground">{occLabel(r.sheetType)}</span>}
-          </>
-        ) : '—'}
+        {editing
+          ? <OccTypeField value={r.sheetType ?? ''} label={(c) => occTypeLabel(t, c)} placeholder={t.chooseType} onSave={(v) => saveRoom(r.id, 'sheet_type', v)} />
+          : r.sheetType ? occTypeLabel(t, r.sheetType) : '—'}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
         {editing
@@ -108,7 +99,7 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
             </button>
           </span>
         ) : (
-          <span className={b.isExtra ? 'text-status-warning' : ''}>{b.isExtra ? t.bedExtra : t.bedUsed}</span>
+          <span className={b.isExtra ? 'text-status-warning' : 'text-status-success'}>{b.isExtra ? t.bedExtra : t.bedUsed}</span>
         )))}
       </td>
       <td className="py-2 pr-2">
@@ -127,7 +118,7 @@ function ExtraSwitch({ initial, usedLabel, extraLabel, onSave }: {
 }) {
   const [on, setOn] = useState(initial);
   return (
-    <ToggleSwitch checked={on} offLabel={usedLabel} onLabel={extraLabel}
+    <ToggleSwitch checked={on} offLabel={usedLabel} onLabel={extraLabel} offTone="success" onTone="warning"
       onChange={async (next) => { setOn(next); if ((await onSave(next)) !== 'ok') setOn(!next); }} />
   );
 }

@@ -73,3 +73,40 @@ export function BedTypeField({ value, label, onSave }: {
     </DropdownMenu>
   );
 }
+
+/** Occupancy types a room can be (Geoff, 2026-Dec-03). */
+export const OCC_TYPES = ['luxury_dorm', 'double', 'single_queen', 'single_king', 'double_queen', 'double_king', 'triple'] as const;
+
+/** Display name of an occupancy type; unknown values show as saved. */
+export function occTypeLabel(t: Record<string, unknown>, c: string): string {
+  return (t[`occType_${c}`] as string | undefined) ?? c;
+}
+
+/** Occupancy type picker using the shared dropdown. */
+export function OccTypeField({ value, label, placeholder, onSave }: {
+  value: string;
+  label: (c: string) => string;
+  placeholder: string;
+  onSave: (v: string) => Promise<'ok' | 'failed'>;
+}) {
+  const [current, setCurrent] = useState(value);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="inline-flex h-7 w-36 items-center justify-between rounded border bg-background px-2 text-xs">
+        {current ? label(current) : <span className="text-muted-foreground">{placeholder}</span>} <ChevronDown className="h-3 w-3 opacity-60" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="min-w-40">
+        <DropdownMenuRadioGroup
+          value={current}
+          onValueChange={async (v) => {
+            const next = String(v);
+            const prev = current;
+            setCurrent(next);
+            if ((await onSave(next)) !== 'ok') setCurrent(prev);
+          }}>
+          {OCC_TYPES.map((c) => <DropdownMenuRadioItem key={c} value={c}>{label(c)}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
