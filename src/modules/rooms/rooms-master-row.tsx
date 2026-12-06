@@ -76,14 +76,19 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         {editing
           ? r.beds.map((b) => (
               <div key={b.id} className={line}>
-                <BedTextField mono value={b.label} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'code', v)} />
+                <BedTextField value={b.label} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'label', v)} />
               </div>))
-          : beds((b) => <span className="font-mono text-xs">{b.label}</span>)}
+          : beds((b) => b.label)}
         {editing && (
           <button type="button" onClick={onAddBed} className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline">
             <Plus className="h-3 w-3" /> {t.addBed}
           </button>
         )}
+      </td>
+      <td className="py-2 pr-4 whitespace-nowrap">
+        {editing
+          ? beds((b) => <BedTextField mono width="w-20" value={b.code ?? ''} errorTaken={t.codeTaken} errorFailed={t.saveFailed} onSave={(v) => saveBed(r.id, b.id, 'code', v)} />)
+          : beds((b) => <span className="font-mono text-xs">{b.code ?? '—'}</span>)}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
         {editing

@@ -25,7 +25,7 @@ export function BedTextField({ value, onSave, mono, width, errorTaken, errorFail
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const commit = async () => {
-    const v = draft.trim();
+    const v = mono ? draft.trim().toUpperCase() : draft.trim();
     if (v === value) { setDraft(value); return; }
     const r = await onSave(v);
     if (r === 'ok') { setError(null); setDraft(v); }
@@ -38,7 +38,7 @@ export function BedTextField({ value, onSave, mono, width, errorTaken, errorFail
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-        className={`h-7 text-xs ${mono ? 'font-mono' : ''} ${width ?? (mono ? 'w-48' : 'w-40')} ${error ? 'border-destructive' : ''}`}
+        className={`h-7 text-xs ${mono ? 'font-mono' : ''} ${width ?? (mono ? 'w-20' : 'w-40')} ${error ? 'border-destructive' : ''}`}
         aria-invalid={!!error}
       />
       {error && <div className="text-xs text-destructive">{error}</div>}

@@ -35,8 +35,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
 
   const saveBed: BedSave = async (roomId, bedId, field, value) => {
     try {
-      // The bed's name and code are the same thing, so "code" saves both.
-      const body = field === 'code' ? { bedId, label: value, code: value } : { bedId, [field]: value };
+      const body = { bedId, [field]: value };
       const res = await fetch(`/api/admin/rooms/${roomId}/beds`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -75,7 +74,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
     });
     if (!res.ok) return;
     const { bed } = (await res.json()) as { bed: { id: string; label: string; bed_type: string; capacity: number; width_m: number; length_m: number } };
-    const added: Bed = { id: bed.id, code: bed.label, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
+    const added: Bed = { id: bed.id, code: null, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
     setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, beds: [...r.beds, added] } : r)));
   };
 
@@ -131,6 +130,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.room}</th>
                 <th colSpan={2} className="pr-4 font-medium text-center">{t.occupancy}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
+                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedName}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedCode}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedType}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.usedExtra}</th>

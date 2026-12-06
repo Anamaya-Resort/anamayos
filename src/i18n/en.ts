@@ -419,6 +419,7 @@ const en = {
     chooseType: 'Choose type',
     bedType_queen_half: 'Queen Half',
     bedType_bali_sofa: 'Bali Sofa',
+    bedName: 'Bed Name',
     listGroup: 'Upper / Lower',
     group_upper: 'Upper',
     group_lower: 'Lower',

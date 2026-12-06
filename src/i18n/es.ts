@@ -413,6 +413,7 @@ const es: TranslationKeys = {
     chooseType: 'Elegir tipo',
     bedType_queen_half: 'Media Queen',
     bedType_bali_sofa: 'Sofá Bali',
+    bedName: 'Nombre de cama',
     listGroup: 'Superior / Inferior',
     group_upper: 'Superior',
     group_lower: 'Inferior',

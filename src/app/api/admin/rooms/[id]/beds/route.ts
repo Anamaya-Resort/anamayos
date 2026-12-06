@@ -118,9 +118,9 @@ export async function PUT(
     update.is_extra = is_extra;
   }
   if (code !== undefined) {
-    // The code is the bed's name in the sheet's style (T1, Gn1, "G4 (loft # 1)"), unique within the room. Empty clears it.
-    const c = typeof code === 'string' ? code.trim() : '';
-    if (c.length > 40) return NextResponse.json({ error: 'invalid code' }, { status: 400 });
+    // Short code like J3 or GT1, unique within the room (Bed Name holds the words). Empty clears it.
+    const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    if (c && !/^[A-Z0-9-]{1,12}$/.test(c)) return NextResponse.json({ error: 'invalid code' }, { status: 400 });
     update.code = c || null;
   }
 

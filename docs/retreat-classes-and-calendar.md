@@ -87,7 +87,6 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 
 ## Rooms master list (2026-Dec-03)
 - Top of /dashboard/rooms. Order = the team sheet's (drag the grab handle to change). Edit beds (admins) edits room name, Regular/Max, Occupancy Type, and each bed's Bed Code, type and Used/Extra; add or delete beds.
-- **Bed Code = the bed's name** (Geoff): written the sheet's way ("C1", "G4 (loft # 1)"), unique within a room (codes repeat across rooms, e.g. T2 in Temple and Garuda).
+- **Bed Name and Bed Code are separate columns** (Geoff, 2026-Dec-06): name = words ("Jungle Loft"), code = short token ("J3"), unique within a room.
 - **Occupancy Type**: dropdown of Luxury Dorm, Double, Single Queen, Single King, Double Queen, Double King, Triple (Geoff). First guess from the sheet codes: SB Single King, SD Single Queen, D Double, T Triple, DO Luxury Dorm.
-- **Bed Codes** are written as the sheet does, room name + code: "Bali B1", "Casita C2", "Garuda Tower T1".
 - **Extra** beds are not booked normally, only for emergencies or families. Beds on file beyond the sheet's lines were marked Extra, not deleted (room diagrams use them).
