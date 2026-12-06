@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Group, Rect, Line, Circle, Transformer, Shape } from 'react-konva';
 import type Konva from 'konva';
-import { parseWallCurve, traceShapePath, traceInnerPath, traceInnerPathStandalone, traceRemovedWalls } from './path-utils';
+import { parseWallCurve, traceShapePath, traceInnerPath, traceInnerPathStandalone, traceRemovedWalls, geoKey } from './path-utils';
 import {
   BED_PRESETS, M_TO_FT,
   type LayoutShape, type LayoutBedPlacement, type LayoutUnit,
@@ -110,9 +110,9 @@ export function RoomShape({
         {/* Fill + grid clipped to inner wall path */}
         <Group ref={gridGroupRef} clipFunc={(ctx) => {
           const wallPx = (shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M) * scale;
-          traceInnerPathStandalone(ctx, sw, sh, shape.wallCurves, scale, wallPx, shape.geometry);
+          traceInnerPathStandalone(ctx, sw, sh, shape.wallCurves, scale, wallPx, geoKey(shape));
           // Floor also covers where a wall was removed
-          traceRemovedWalls(ctx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, shape.geometry);
+          traceRemovedWalls(ctx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, geoKey(shape));
         }} listening={false}>
           <Rect x={-sw} y={-sh} width={sw * 3} height={sh * 3} fill={SHAPE_FILLS[shape.type]} />
           {gridLines}
@@ -165,9 +165,9 @@ export function RoomShape({
           sceneFunc={(ctx) => {
             const wallPx = (shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M) * scale;
             const nativeCtx = ctx._context;
-            traceShapePath(nativeCtx, sw, sh, shape.wallCurves, scale, shape.geometry);
-            traceInnerPath(nativeCtx, sw, sh, shape.wallCurves, scale, wallPx, shape.geometry);
-            traceRemovedWalls(nativeCtx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, shape.geometry);
+            traceShapePath(nativeCtx, sw, sh, shape.wallCurves, scale, geoKey(shape));
+            traceInnerPath(nativeCtx, sw, sh, shape.wallCurves, scale, wallPx, geoKey(shape));
+            traceRemovedWalls(nativeCtx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, geoKey(shape));
             nativeCtx.fillStyle = isSelected ? SELECT_COLOR : (wallColor ?? WALL_COLOR);
             nativeCtx.globalAlpha = shape.type === 'loft' ? 0.5 : 1;
             nativeCtx.fill('evenodd');
@@ -178,7 +178,7 @@ export function RoomShape({
         {isSelected && (
           <Shape
             sceneFunc={(ctx, konvaShape) => {
-              traceShapePath(ctx, sw, sh, shape.wallCurves, scale, shape.geometry);
+              traceShapePath(ctx, sw, sh, shape.wallCurves, scale, geoKey(shape));
               ctx.fillStrokeShape(konvaShape);
             }}
             stroke={SELECT_COLOR} strokeWidth={2} listening={false}
@@ -187,7 +187,7 @@ export function RoomShape({
       </Group>
 
       {/* Transformer (rectangles only) */}
-      {showHandles && isSelected && (!shape.geometry || shape.geometry === 'rectangle') && (
+      {showHandles && isSelected && (!shape.geometry || shape.geometry === 'rectangle' || shape.geometry === 'quarter') && (
         <Transformer
           ref={trRef}
           flipEnabled={false} rotateEnabled={false} keepRatio={false}

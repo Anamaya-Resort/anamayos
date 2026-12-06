@@ -34,6 +34,14 @@ const GEOMETRY_PRESETS: { key: GeometryPreset; label: string; icon: React.ReactN
       </svg>
     ),
   },
+  {
+    // Two straight walls at a right angle + one curved wall (Geoff, 2026-Dec-06)
+    key: 'quarter', label: 'C-Room', icon: (
+      <svg width={14} height={14} viewBox="0 0 14 14">
+        <path d="M 2 2 L 2 12 L 12 12 A 10 10 0 0 0 2 2 Z" fill="none" stroke="currentColor" strokeWidth={1.5} />
+      </svg>
+    ),
+  },
 ];
 
 const ROOM_TYPE_PRESETS: { key: ShapePreset; icon: string }[] = [

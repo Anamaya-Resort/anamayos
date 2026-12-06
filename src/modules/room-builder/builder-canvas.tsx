@@ -256,7 +256,8 @@ export function BuilderCanvas({
     } else if (activeTool === 'door' || activeTool === 'window') {
       const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
       const maxDistMeters = 10 / scale; // 10 pixels in meters
-      const nearest = findNearestWall(pos.x, pos.y, shapes, maxDistMeters);
+      // Windows only go on straight walls (not a C-Room's curved wall)
+      const nearest = findNearestWall(pos.x, pos.y, shapes, maxDistMeters, activeTool === 'window');
       if (nearest) {
         setDrawingOpening({ type: activeTool, seg: nearest.seg, x1: nearest.proj.x, y1: nearest.proj.y, x2: nearest.proj.x, y2: nearest.proj.y });
       }
@@ -412,6 +413,21 @@ export function BuilderCanvas({
       };
     }));
   };
+  // C-Room: turn 90° (dir 1 = clockwise). Box swaps width/depth about its centre;
+  // the corner and any removed straight walls move round with it.
+  const rotateQuarter = (shapeId: string, dir: 1 | -1) => {
+    const cw: Record<string, string> = { bl: 'tl', tl: 'tr', tr: 'br', br: 'bl' };
+    const ccw: Record<string, string> = { tl: 'bl', tr: 'tl', br: 'tr', bl: 'br' };
+    const sideCw: Record<string, string> = { top: 'right', right: 'bottom', bottom: 'left', left: 'top' };
+    const sideCcw: Record<string, string> = { right: 'top', bottom: 'right', left: 'bottom', top: 'left' };
+    setShapes((p) => p.map((s) => {
+      if (s.id !== shapeId) return s;
+      const cx = s.x + s.width / 2, cy = s.y + s.depth / 2;
+      const corner = (dir === 1 ? cw : ccw)[s.quarterCorner ?? 'bl'] as LayoutShape['quarterCorner'];
+      const removedWalls = s.removedWalls?.map((w) => (dir === 1 ? sideCw : sideCcw)[w]) as LayoutShape['removedWalls'];
+      return { ...s, x: cx - s.depth / 2, y: cy - s.width / 2, width: s.depth, depth: s.width, quarterCorner: corner, removedWalls };
+    }));
+  };
   const adjustBedLabel = (placementId: string, act: { scale?: number; rotate?: number }) => {
     setBedPlacements((p) => p.map((bp) => {
       if (bp.id !== placementId) return bp;
@@ -435,7 +451,14 @@ export function BuilderCanvas({
           adjustBedLabel(selectedId.slice(0, -'#label'.length), textAct);
           return;
         }
-        if (shapes.some((s) => s.id === selectedId)) {
+        const selShape = shapes.find((s) => s.id === selectedId);
+        if (selShape?.geometry === 'quarter' && textAct.rotate) {
+          // C-Room: [ ] turn the room itself 90° about its centre
+          e.preventDefault();
+          rotateQuarter(selShape.id, textAct.rotate > 0 ? 1 : -1);
+          return;
+        }
+        if (selShape) {
           e.preventDefault();
           adjustTitle(selectedId, textAct);
           return;
@@ -658,6 +681,9 @@ export function BuilderCanvas({
                 {vizShape === 'circle' ? (
                   <Circle x={dx + dw / 2} y={dy + dh / 2} radius={Math.min(dw, dh) / 2}
                     fill={fillColor} stroke={SELECT_COLOR} strokeWidth={2} dash={[6, 3]} listening={false} />
+                ) : vizShape === 'quarter' ? (
+                  <Shape sceneFunc={(ctx, s) => { traceShapePath(ctx, dw, dh, undefined, scale, 'quarter-bl'); ctx.fillStrokeShape(s); }}
+                    x={dx} y={dy} fill={fillColor} stroke={SELECT_COLOR} strokeWidth={2} dash={[6, 3]} listening={false} />
                 ) : vizShape === 'semicircle' ? (
                   <Shape sceneFunc={(ctx, s) => { ctx.beginPath(); const cx = dw / 2; const r = Math.min(dw / 2, dh); ctx.moveTo(cx + r, dh); ctx.arc(cx, dh, r, 0, Math.PI); ctx.closePath(); ctx.fillStrokeShape(s); }}
                     x={dx} y={dy} fill={fillColor} stroke={SELECT_COLOR} strokeWidth={2} dash={[6, 3]} listening={false} />

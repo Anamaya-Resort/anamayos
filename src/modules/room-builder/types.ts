@@ -6,7 +6,11 @@
 export type LayoutShapeType = 'room' | 'bathroom' | 'deck' | 'loft';
 
 /** Geometric shape of the room */
-export type LayoutShapeGeometry = 'rectangle' | 'circle' | 'semicircle';
+export type LayoutShapeGeometry = 'rectangle' | 'circle' | 'semicircle' | 'quarter';
+
+/** C-Room (geometry 'quarter'): which corner of its box is the right angle. The two walls meeting
+ *  there are straight; one curved wall joins their far ends. [ and ] turn it 90° (Geoff, 2026-Dec-06). */
+export type QuarterCorner = 'bl' | 'tl' | 'tr' | 'br';
 
 /** A drawn shape (rectangle, circle, or semicircle, possibly with curved walls) */
 export interface LayoutShape {
@@ -20,6 +24,8 @@ export interface LayoutShape {
   curve: { controlX: number; controlY: number } | null;
   /** Geometric shape — defaults to 'rectangle' for backward compatibility */
   geometry?: LayoutShapeGeometry;
+  /** C-Room only: the right-angle corner (default 'bl') */
+  quarterCorner?: QuarterCorner;
   /** Per-wall arc: offset = perpendicular distance (meters), along = 0-1 position on wall (0.5 = center/symmetric) */
   wallCurves?: Record<string, { offset: number; along: number } | number>;
   /** Title text rendered at center of shape */

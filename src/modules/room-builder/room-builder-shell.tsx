@@ -32,7 +32,7 @@ export interface RoomBed {
 
 export type ActiveTool = 'select' | 'rectangle' | 'text' | 'furniture' | 'door' | 'window' | 'arrow' | 'wall' | 'wallRemove';
 export type ShapePreset = 'room' | 'bathroom' | 'deck' | 'loft';
-export type GeometryPreset = 'rectangle' | 'circle' | 'semicircle';
+export type GeometryPreset = 'rectangle' | 'circle' | 'semicircle' | 'quarter';
 export type FurniturePresetType = 'desk' | 'nightstand' | 'shelves' | 'planter';
 
 // ── Unified state ──

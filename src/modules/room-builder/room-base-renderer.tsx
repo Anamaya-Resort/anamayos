@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Layer, Rect, Group, Text, Shape, Circle, Line } from 'react-konva';
-import { traceShapePath, traceInnerPath, traceRemovedWalls, traceOutlineSkipping } from './path-utils';
+import { traceShapePath, traceInnerPath, traceRemovedWalls, traceOutlineSkipping, geoKey } from './path-utils';
 import {
   BED_PRESETS, DEFAULT_RESORT_CONFIG,
   type LayoutJson, type ResortConfig, type TextStyle,
@@ -59,7 +59,7 @@ export function RoomBaseRenderer({
         {allShapes.map((shape) => {
           const sw = shape.width * scale, sh = shape.depth * scale;
           const sx = shape.x * scale + ox, sy = shape.y * scale + oy;
-          const geo = shape.geometry;
+          const geo = geoKey(shape);
           return (
             <Group key={shape.id} x={sx} y={sy}>
               <Shape

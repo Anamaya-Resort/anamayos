@@ -5,10 +5,13 @@
 
 import { WALL_THICKNESS_M } from './colors';
 import type { LayoutShape } from './types';
+import { quarterStraightSides } from './path-utils';
 
 /** A wall segment defined by two points */
 export interface WallSegment {
   x1: number; y1: number; x2: number; y2: number;
+  /** Part of a curved wall (C-Room arc): no windows there */
+  curved?: boolean;
 }
 
 /** Number of arc segments to approximate a circle wall */
@@ -28,6 +31,28 @@ export function getShapeWalls(shape: LayoutShape): WallSegment[] {
       const a1 = (i / CIRCLE_WALL_SEGMENTS) * Math.PI * 2;
       const a2 = ((i + 1) / CIRCLE_WALL_SEGMENTS) * Math.PI * 2;
       segs.push({ x1: cx + r * Math.cos(a1), y1: cy + r * Math.sin(a1), x2: cx + r * Math.cos(a2), y2: cy + r * Math.sin(a2) });
+    }
+    return segs;
+  }
+
+  if (geo === 'quarter') {
+    // C-Room: two straight walls at the corner + the curved wall, as short pieces
+    const corner = shape.quarterCorner ?? 'bl';
+    const mx = corner === 'br' || corner === 'tr', my = corner === 'tl' || corner === 'tr';
+    const P = (u: number, v: number) => ({ x: x + (mx ? width - u : u), y: y + (my ? depth - v : v) });
+    const segs: WallSegment[] = [];
+    const removed = shape.removedWalls ?? [];
+    const straight = quarterStraightSides(corner);
+    const vert = straight.find((s) => s === 'left' || s === 'right')!;
+    const horiz = straight.find((s) => s === 'top' || s === 'bottom')!;
+    const c = P(hw, depth - hw), a = P(hw, 0), b = P(width, depth - hw);
+    if (!removed.includes(vert as never)) segs.push({ x1: a.x, y1: a.y, x2: c.x, y2: c.y });
+    if (!removed.includes(horiz as never)) segs.push({ x1: c.x, y1: c.y, x2: b.x, y2: b.y });
+    const rx = width - hw, ry = depth - hw, n = Math.ceil(CIRCLE_WALL_SEGMENTS / 4);
+    for (let i = 0; i < n; i++) {
+      const t1 = (i / n) * Math.PI / 2, t2 = ((i + 1) / n) * Math.PI / 2;
+      const p1 = P(rx * Math.cos(t1), depth - ry * Math.sin(t1)), p2 = P(rx * Math.cos(t2), depth - ry * Math.sin(t2));
+      segs.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, curved: true });
     }
     return segs;
   }
@@ -69,10 +94,11 @@ export function projectOntoSegment(px: number, py: number, seg: WallSegment): { 
 }
 
 /** Find the nearest wall segment to a point across all shapes, within maxDist (meters) */
-export function findNearestWall(px: number, py: number, shapes: LayoutShape[], maxDist: number): { seg: WallSegment; proj: { x: number; y: number; t: number } } | null {
+export function findNearestWall(px: number, py: number, shapes: LayoutShape[], maxDist: number, straightOnly = false): { seg: WallSegment; proj: { x: number; y: number; t: number } } | null {
   let best: { seg: WallSegment; proj: { x: number; y: number; t: number }; dist: number } | null = null;
   for (const shape of shapes) {
     for (const seg of getShapeWalls(shape)) {
+      if (straightOnly && seg.curved) continue;
       const proj = projectOntoSegment(px, py, seg);
       if (proj.dist < maxDist && (!best || proj.dist < best.dist)) {
         best = { seg, proj: { x: proj.x, y: proj.y, t: proj.t }, dist: proj.dist };
@@ -85,7 +111,9 @@ export function findNearestWall(px: number, py: number, shapes: LayoutShape[], m
 /** Which straight wall of a rectangle shape a point (meters) is on, within `tolerance` meters
  *  of the wall band; null if none, or the shape isn't a rectangle. Used by the Wall Remover. */
 export function wallSideAt(shape: LayoutShape, px: number, py: number, tolerance: number): 'top' | 'right' | 'bottom' | 'left' | null {
-  if (shape.geometry && shape.geometry !== 'rectangle') return null;
+  if (shape.geometry && shape.geometry !== 'rectangle' && shape.geometry !== 'quarter') return null;
+  // C-Room: only its two straight walls can be removed
+  const allowed = shape.geometry === 'quarter' ? quarterStraightSides(shape.quarterCorner) : null;
   const t = shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M;
   const lx = px - shape.x, ly = py - shape.y;
   const { width: w, depth: d } = shape;
@@ -99,6 +127,7 @@ export function wallSideAt(shape: LayoutShape, px: number, py: number, tolerance
   ];
   let best: ['top' | 'right' | 'bottom' | 'left', number] | null = null;
   for (const [side, dist, along] of cands) {
+    if (allowed && !allowed.includes(side)) continue;
     if (along && dist <= t / 2 + tolerance && (!best || dist < best[1])) best = [side, dist];
   }
   return best ? best[0] : null;
