@@ -11,7 +11,7 @@ import { RoomShape } from './room-shape';
 import { SplitKingConnectors } from './split-king-connector';
 import { snapBedInsideWalls as snapBedFn } from './bed-snapping';
 import { generateThumbnailDataUrl } from './thumbnail-generator';
-import { measureText, textKeyAction, normRotation } from './text-measure';
+import { measureText, textKeyAction, normRotation, lineCount, textBoxHeight, TEXT_LINE_HEIGHT } from './text-measure';
 import {
   BASE_SCALE, M_TO_FT, BED_PRESETS, FURNITURE_PRESETS,
   type LayoutShape, type LayoutBedPlacement, type LayoutLabel, type LayoutFurniture, type LayoutOpening, type LayoutArrow, type LayoutWall,
@@ -1143,10 +1143,10 @@ export function BuilderCanvas({
                 }}
               >
                 {label.text && !isBeingEdited && (
-                  <Rect x={-3} y={-2} width={measureText(label.text, fsPx, rc.fontFamily, rc.fontStyle) + 6} height={fsPx * 1.3 + 4}
+                  <Rect x={-3} y={-2} width={measureText(label.text, fsPx, rc.fontFamily, rc.fontStyle) + 6} height={textBoxHeight(fsPx, lineCount(label.text)) + 4}
                     fill={bgColor} cornerRadius={4} listening={false} />
                 )}
-                <Text x={0} y={0}
+                <Text x={0} y={0} lineHeight={TEXT_LINE_HEIGHT}
                   text={label.text || 'Add text...'} fontSize={fsPx}
                   fontFamily={rc.fontFamily} fill={label.text ? rc.color : TEXT_EMPTY}
                   fontStyle={label.text ? rc.fontStyle : 'italic'}
@@ -1166,7 +1166,8 @@ export function BuilderCanvas({
               const sx = shape.x * scale + pan.x, sy = shape.y * scale + pan.y;
               const titleFs = (shape.titleFontSize ?? resortConfig.title.fontSize) * scale;
               const titleText = shape.titleText || 'TEXT';
-              const halfH = titleFs * 0.65; // turn about the title's centre
+              const titleBoxH = textBoxHeight(titleFs, lineCount(titleText));
+              const halfH = titleBoxH / 2; // turn about the title's centre
               const titleW = measureText(titleText, titleFs, resortConfig.title.fontFamily, resortConfig.title.fontStyle) + 8;
               const tx = sx + sw / 2 + (shape.titleOffsetX ?? 0) * sw;
               const ty = sy + sh / 2 + (shape.titleOffsetY ?? 0) * sh;
@@ -1193,12 +1194,12 @@ export function BuilderCanvas({
                       { fontSize: titleFs, fontFamily: resortConfig.title.fontFamily, fontStyle: resortConfig.title.fontStyle, color: resortConfig.title.color, align: 'center' });
                   }}
                 >
-                  <Rect x={-2} y={-2} width={titleW + 4} height={titleFs * 1.3 + 4}
+                  <Rect x={-2} y={-2} width={titleW + 4} height={titleBoxH + 4}
                     fill={isTitleSelected ? SELECT_BG : SHAPE_FILLS[shape.type]}
                     stroke={isTitleSelected ? SELECT_COLOR : 'transparent'}
                     strokeWidth={isTitleSelected ? 1 : 0}
                     cornerRadius={4} />
-                  <Text x={0} y={0} width={titleW} text={titleText} fontSize={titleFs}
+                  <Text x={0} y={0} width={titleW} text={titleText} fontSize={titleFs} lineHeight={TEXT_LINE_HEIGHT}
                     fontFamily={resortConfig.title.fontFamily}
                     fill={isTitleSelected ? SELECT_COLOR : (shape.titleText ? resortConfig.title.color : TEXT_EMPTY)}
                     fontStyle={shape.titleText ? resortConfig.title.fontStyle : 'italic'}
@@ -1435,9 +1436,9 @@ export function BuilderCanvas({
         const liveFs = titleShape ? (titleShape.titleFontSize ?? resortConfig.title.fontSize) * scale : editingText.fontSize;
         const liveW = titleShape ? Math.max(editingText.width, measureText(editingText.text || 'TEXT', liveFs, editingText.fontFamily, editingText.fontStyle) + 24) : editingText.width;
         return (
-        <input
-          type="text"
-          className="absolute z-50 outline-none rounded-[5px] border border-primary/30"
+        <textarea
+          rows={lineCount(editingText.text)}
+          className="absolute z-50 outline-none rounded-[5px] border border-primary/30 resize-none overflow-hidden"
           style={{
             left: editingText.screenX - (containerRef.current?.getBoundingClientRect().left ?? 0) - 4,
             top: editingText.screenY - (containerRef.current?.getBoundingClientRect().top ?? 0) - 2,
@@ -1452,7 +1453,8 @@ export function BuilderCanvas({
             color: editingText.color,
             backgroundColor: 'white',
             textAlign: editingText.align as 'left' | 'center',
-            lineHeight: 1.2,
+            lineHeight: TEXT_LINE_HEIGHT,
+            whiteSpace: 'pre',
           }}
           value={editingText.text}
           onChange={(e) => {
@@ -1467,7 +1469,8 @@ export function BuilderCanvas({
             if (et.type === 'furnitureLabel') setFurniture((p) => p.map((f) => f.id === et.id ? { ...f, label: val } : f));
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === 'Escape') { commitTextEdit(); return; }
+            // Enter finishes; Shift+Enter starts a new line (Geoff, 2026-Dec-06)
+            if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') { e.preventDefault(); commitTextEdit(); return; }
             // Room titles: + - resize and [ ] rotate while typing (these keys don't type into titles)
             const act = titleShape ? textKeyAction(e.key) : null;
             if (act && titleShape) { e.preventDefault(); adjustTitle(titleShape.id, act); }

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Layer, Rect, Group, Text, Shape, Circle, Line } from 'react-konva';
+import { measureText, lineCount, textBoxHeight, TEXT_LINE_HEIGHT } from './text-measure';
 import { traceShapePath, traceInnerPath, traceRemovedWalls, traceOutlineSkipping, geoKey } from './path-utils';
 import {
   BED_PRESETS, DEFAULT_RESORT_CONFIG,
@@ -284,10 +285,11 @@ export function RoomBaseRenderer({
             const tx = sx + sw / 2 + (shape.titleOffsetX ?? 0) * sw;
             const ty = sy + sh / 2 + (shape.titleOffsetY ?? 0) * sh;
             // Turn about the text's centre; same position as the editor's title box.
-            const boxW = Math.max(sw / 2, titleFs * shape.titleText.length * 0.7);
+            const boxW = Math.max(sw / 2, measureText(shape.titleText, titleFs, titleStyle.fontFamily, titleStyle.fontStyle) + 8);
+            const halfH = textBoxHeight(titleFs, lineCount(shape.titleText)) / 2;
             return (
-              <Text key={`title-${shape.id}`} x={tx} y={ty + titleFs * 0.65} offsetX={boxW / 2} offsetY={titleFs * 0.65} width={boxW}
-                rotation={shape.titleRotation ?? 0} wrap="none"
+              <Text key={`title-${shape.id}`} x={tx} y={ty + halfH} offsetX={boxW / 2} offsetY={halfH} width={boxW}
+                rotation={shape.titleRotation ?? 0} wrap="none" lineHeight={TEXT_LINE_HEIGHT}
                 text={shape.titleText} fontSize={titleFs}
                 fontFamily={titleStyle.fontFamily} fontStyle={titleStyle.fontStyle}
                 fill={titleStyle.color} align="center" />

@@ -6,7 +6,19 @@ export function measureText(text: string, fontSize: number, fontFamily: string, 
   const weight = fontStyle.includes('bold') ? 'bold' : 'normal';
   const style = fontStyle.includes('italic') ? 'italic' : 'normal';
   measureCanvas.font = `${style} ${weight} ${fontSize}px ${fontFamily}`;
-  return measureCanvas.measureText(text).width;
+  // Text can have several lines (Shift+Enter); the width is the longest line.
+  return Math.max(...text.split('\n').map((line) => measureCanvas.measureText(line).width));
+}
+
+/** Line spacing for multi-line canvas text, and how many lines a text has. */
+export const TEXT_LINE_HEIGHT = 1.15;
+export function lineCount(text: string): number {
+  return text ? text.split('\n').length : 1;
+}
+
+/** Height (px) of the highlight box behind text of this size and line count. */
+export function textBoxHeight(fontPx: number, lines: number): number {
+  return fontPx * (1.3 + (lines - 1) * TEXT_LINE_HEIGHT);
 }
 
 /** Keyboard steps for resizing and rotating text (Geoff, 2026-Dec-06): +/- change size by 10%, [ ] turn 45°. */
