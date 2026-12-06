@@ -423,6 +423,7 @@ const en = {
     sharing: 'Sharing',
     splitKing: 'Split King',
     queenShared: 'Queen Shared',
+    switchPairKind: 'Switch Split King / Queen Shared',
     removePair: 'Remove pair',
     pairNeedTwo: 'Type two different bed codes, e.g. AH1 AH2',
     pairUnknownCode: 'One of those codes isn\'t a bed in this room',

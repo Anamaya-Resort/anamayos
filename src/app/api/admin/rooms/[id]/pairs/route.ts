@@ -8,6 +8,8 @@ import { dbError } from '@/lib/api-utils';
  * Two Queen Half beds make a "Queen Shared"; any other two beds make a "Split King".
  *
  * POST   { codes: "AH1 AH2" } (space and/or comma between) → creates the pair
+ * PATCH  { pairId, kind }                               → switch Split King / Queen Shared
+ *        (Queen Shared also sets both beds to Queen Half: a queen is one bed, two spots)
  * DELETE ?pairId=…                                       → removes it
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -52,5 +54,29 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const supabase = createServiceClient();
   const { error } = await supabase.from('bed_pairs').delete().eq('id', pairId).eq('room_id', roomId);
   if (error) return dbError(error);
+  return NextResponse.json({ success: true });
+}
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession();
+  if (!session?.accessLevel || session.accessLevel < 5) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  }
+  const { id: roomId } = await params;
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }); }
+  const { pairId, kind } = body as { pairId?: unknown; kind?: unknown };
+  if (typeof pairId !== 'string' || (kind !== 'split_king' && kind !== 'queen_shared')) {
+    return NextResponse.json({ error: 'pairId and kind required' }, { status: 400 });
+  }
+  const supabase = createServiceClient();
+  const { data: pair, error } = await supabase.from('bed_pairs').update({ kind }).eq('id', pairId).eq('room_id', roomId).select('bed_a, bed_b').single();
+  if (error) return dbError(error);
+  if (kind === 'queen_shared') {
+    const { error: bErr } = await supabase.from('beds')
+      .update({ bed_type: 'queen_half', capacity: 1, width_m: 0.76, length_m: 2.0 })
+      .in('id', [pair.bed_a, pair.bed_b]);
+    if (bErr) return dbError(bErr);
+  }
   return NextResponse.json({ success: true });
 }

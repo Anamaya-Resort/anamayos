@@ -108,6 +108,23 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
       return t.saveFailed;
     }
   };
+  const setPairKind = async (roomId: string, pairId: string, kind: 'split_king' | 'queen_shared') => {
+    const res = await fetch(`/api/admin/rooms/${roomId}/pairs`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pairId, kind }),
+    });
+    if (!res.ok) return;
+    setRooms((rs) => rs.map((r) => {
+      if (r.id !== roomId) return r;
+      const pair = (r.pairs ?? []).find((p) => p.id === pairId);
+      const halves = kind === 'queen_shared' && pair ? new Set([pair.bedA, pair.bedB]) : new Set<string>();
+      return {
+        ...r,
+        pairs: (r.pairs ?? []).map((p) => (p.id === pairId ? { ...p, kind } : p)),
+        beds: r.beds.map((b) => (halves.has(b.id) ? { ...b, bedType: 'queen_half', capacity: 1, widthM: 0.76, lengthM: 2 } : b)),
+      };
+    }));
+    announceBedsChanged(roomId);
+  };
   const deletePair = async (roomId: string, pairId: string) => {
     const res = await fetch(`/api/admin/rooms/${roomId}/pairs?pairId=${pairId}`, { method: 'DELETE' });
     if (!res.ok) return;
@@ -186,7 +203,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
                   dragging={dragId === r.id}
                   onDragStart={() => setDragId(r.id)} onDragOver={() => moveOver(r.id)} onDragEnd={saveOrder}
                   saveBed={saveBed} saveRoom={saveRoom}
-                  onAddPair={(codes) => addPair(r.id, codes)} onDeletePair={(pid) => deletePair(r.id, pid)} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
+                  onAddPair={(codes) => addPair(r.id, codes)} onDeletePair={(pid) => deletePair(r.id, pid)} onSetPairKind={(pid, k) => setPairKind(r.id, pid, k)} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
               ))}
             </tbody>
           </table>

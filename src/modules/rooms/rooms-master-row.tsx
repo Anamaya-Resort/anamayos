@@ -27,12 +27,13 @@ interface Props {
   saveRoom: RoomSave;
   onAddPair: (codes: string) => Promise<string | null>;
   onDeletePair: (pairId: string) => void;
+  onSetPairKind: (pairId: string, kind: 'split_king' | 'queen_shared') => void;
   onAddBed: () => void;
   onDeleteBed: (bed: Bed) => void;
 }
 
 /** One room in the master list. Drag only starts from the grab handle on the far left. */
-export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, saveRoom, onAddPair, onDeletePair, onAddBed, onDeleteBed }: Props) {
+export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, saveRoom, onAddPair, onDeletePair, onSetPairKind, onAddBed, onDeleteBed }: Props) {
   const t = dict.rooms;
   const [armed, setArmed] = useState(false);
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
@@ -99,7 +100,7 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
           : beds((b) => typeLabel(b.bedType))}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
-        <BedPairsCell room={r} dict={dict} editing={editing} onAdd={onAddPair} onDelete={onDeletePair} />
+        <BedPairsCell room={r} dict={dict} editing={editing} onAdd={onAddPair} onDelete={onDeletePair} onSetKind={onSetPairKind} />
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
         {beds((b) => (editing ? (

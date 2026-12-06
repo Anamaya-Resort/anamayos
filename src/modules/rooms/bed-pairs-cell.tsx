@@ -13,12 +13,13 @@ type Pair = NonNullable<RoomData['pairs']>[number];
  * Shows "Split King" or "Queen Shared" with the two codes underneath (AH1+AH2).
  * In edit mode: type two codes ("AH1 AH2" or "AH1, AH2") and press Enter to add; trash removes.
  */
-export function BedPairsCell({ room, dict, editing, onAdd, onDelete }: {
+export function BedPairsCell({ room, dict, editing, onAdd, onDelete, onSetKind }: {
   room: RoomData;
   dict: TranslationKeys;
   editing: boolean;
   onAdd: (codes: string) => Promise<string | null>;
   onDelete: (pairId: string) => void;
+  onSetKind: (pairId: string, kind: Pair['kind']) => void;
 }) {
   const t = dict.rooms;
   const [draft, setDraft] = useState('');
@@ -39,7 +40,13 @@ export function BedPairsCell({ room, dict, editing, onAdd, onDelete }: {
       {pairs.map((p) => (
         <div key={p.id} className="flex items-start gap-2">
           <div className="leading-tight">
-            <div>{kindLabel(p)}</div>
+            {editing ? (
+              // Click to switch Split King <-> Queen Shared (Geoff, 2026-Dec-06)
+              <button type="button" onClick={() => onSetKind(p.id, p.kind === 'queen_shared' ? 'split_king' : 'queen_shared')}
+                aria-label={t.switchPairKind} className="rounded underline decoration-dotted underline-offset-2 hover:text-primary">
+                {kindLabel(p)}
+              </button>
+            ) : <div>{kindLabel(p)}</div>}
             <div className="font-mono text-xs text-muted-foreground">{code(p.bedA)}+{code(p.bedB)}</div>
           </div>
           {editing && (

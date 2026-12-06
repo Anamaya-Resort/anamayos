@@ -417,6 +417,7 @@ const es: TranslationKeys = {
     sharing: 'Compartir',
     splitKing: 'King dividida',
     queenShared: 'Queen compartida',
+    switchPairKind: 'Cambiar King dividida / Queen compartida',
     removePair: 'Quitar pareja',
     pairNeedTwo: 'Escribe dos códigos de cama distintos, p. ej. AH1 AH2',
     pairUnknownCode: 'Uno de esos códigos no es una cama de esta habitación',
