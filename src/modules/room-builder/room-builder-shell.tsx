@@ -24,6 +24,8 @@ export interface RoomBed {
   label: string;
   /** Short bed code from the Rooms list (e.g. J3), shown under the name */
   code?: string | null;
+  /** The other bed of its Split King pair (set on the Rooms list); only such beds can be joined here */
+  splitKingWith?: string | null;
   bedType: string;
   capacity: number;
   widthM: number | null;

@@ -90,13 +90,38 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
     announceBedsChanged(roomId);
   };
 
+  // Sharing pairs: add from typed codes (returns an error message, or null when added)
+  const addPair = async (roomId: string, codes: string): Promise<string | null> => {
+    try {
+      const res = await fetch(`/api/admin/rooms/${roomId}/pairs`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codes }),
+      });
+      const j = (await res.json()) as { pair?: { id: string; kind: 'split_king' | 'queen_shared'; bed_a: string; bed_b: string }; error?: string };
+      if (!res.ok || !j.pair) {
+        return j.error === 'need_two' ? t.pairNeedTwo : j.error === 'unknown_code' ? t.pairUnknownCode : j.error === 'already_paired' ? t.pairAlreadyPaired : t.saveFailed;
+      }
+      const p = { id: j.pair.id, kind: j.pair.kind, bedA: j.pair.bed_a, bedB: j.pair.bed_b };
+      setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, pairs: [...(r.pairs ?? []), p] } : r)));
+      announceBedsChanged(roomId);
+      return null;
+    } catch {
+      return t.saveFailed;
+    }
+  };
+  const deletePair = async (roomId: string, pairId: string) => {
+    const res = await fetch(`/api/admin/rooms/${roomId}/pairs?pairId=${pairId}`, { method: 'DELETE' });
+    if (!res.ok) return;
+    setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, pairs: (r.pairs ?? []).filter((p) => p.id !== pairId) } : r)));
+    announceBedsChanged(roomId);
+  };
+
   const deleteBed = async () => {
     if (!toDelete) return;
     setBusy(true);
     const res = await fetch(`/api/admin/rooms/${toDelete.roomId}/beds?bedId=${toDelete.bed.id}`, { method: 'DELETE' });
     setBusy(false);
     if (res.ok) {
-      setRooms((rs) => rs.map((r) => (r.id === toDelete.roomId ? { ...r, beds: r.beds.filter((b) => b.id !== toDelete.bed.id) } : r)));
+      setRooms((rs) => rs.map((r) => (r.id === toDelete.roomId ? { ...r, beds: r.beds.filter((b) => b.id !== toDelete.bed.id), pairs: (r.pairs ?? []).filter((p) => p.bedA !== toDelete.bed.id && p.bedB !== toDelete.bed.id) } : r)));
       announceBedsChanged(toDelete.roomId);
       setToDelete(null);
     }
@@ -139,13 +164,14 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
             <thead>
               <tr className="text-left">
                 {canEdit && <th rowSpan={2} className="w-6" />}
-                <th rowSpan={2} className="pb-2 pr-4 pl-1 font-medium align-bottom">{t.listGroup}</th>
-                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.room}</th>
+                <th rowSpan={2} className="w-28 pb-2 pr-4 pl-1 font-medium align-bottom">{t.listGroup}</th>
+                <th rowSpan={2} className="w-32 pb-2 pr-4 font-medium align-bottom">{t.room}</th>
                 <th colSpan={2} className="pr-4 font-medium text-center">{t.occupancy}</th>
-                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
-                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedName}</th>
+                <th rowSpan={2} className="w-32 pb-2 pr-4 font-medium align-bottom">{t.occType}</th>
+                <th rowSpan={2} className="w-32 pb-2 pr-4 font-medium align-bottom">{t.bedName}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedCode}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.bedType}</th>
+                <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.sharing}</th>
                 <th rowSpan={2} className="pb-2 pr-4 font-medium align-bottom">{t.usedExtra}</th>
                 <th rowSpan={2} className="pb-2 pr-2 font-medium align-bottom">{t.tags}</th>
               </tr>
@@ -159,7 +185,8 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
                 <RoomsMasterRow key={r.id} room={r} dict={dict} editing={editing} canDrag={canEdit}
                   dragging={dragId === r.id}
                   onDragStart={() => setDragId(r.id)} onDragOver={() => moveOver(r.id)} onDragEnd={saveOrder}
-                  saveBed={saveBed} saveRoom={saveRoom} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
+                  saveBed={saveBed} saveRoom={saveRoom}
+                  onAddPair={(codes) => addPair(r.id, codes)} onDeletePair={(pid) => deletePair(r.id, pid)} onAddBed={() => addBed(r.id)} onDeleteBed={(bed) => setToDelete({ roomId: r.id, bed })} />
               ))}
             </tbody>
           </table>

@@ -41,8 +41,11 @@ export async function GET(
     .eq('room_id', id)
     .order('sort_order');
   if (error) return dbError(error);
+  const { data: pairs } = await supabase.from('bed_pairs').select('bed_a, bed_b').eq('room_id', id).eq('kind', 'split_king');
+  const partner = new Map<string, string>();
+  for (const p of pairs ?? []) { partner.set(p.bed_a, p.bed_b); partner.set(p.bed_b, p.bed_a); }
   const beds = (data ?? []).filter((b) => b.is_active !== false).map((b) => ({
-    id: b.id, label: b.label, code: b.code ?? null, bedType: b.bed_type,
+    id: b.id, label: b.label, code: b.code ?? null, splitKingWith: partner.get(b.id) ?? null, bedType: b.bed_type,
     capacity: b.capacity ?? 1, widthM: b.width_m ?? null, lengthM: b.length_m ?? null,
   }));
   return NextResponse.json({ beds }, { headers: { 'Cache-Control': 'no-store' } });

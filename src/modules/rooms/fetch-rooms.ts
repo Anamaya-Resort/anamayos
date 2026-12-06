@@ -11,7 +11,7 @@ export async function fetchRoomData(): Promise<RoomData[]> {
 
   const { data: roomsData } = await supabase
     .from('rooms')
-    .select('id, name, max_occupancy, regular_occupancy, is_shared, base_rate_per_night, currency, room_group, description, amenities, tags, sheet_type, room_categories(name), beds(id, code, is_extra, label, bed_type, capacity, width_m, length_m, is_active, sort_order)')
+    .select('id, name, max_occupancy, regular_occupancy, is_shared, base_rate_per_night, currency, room_group, description, amenities, tags, sheet_type, room_categories(name), beds(id, code, is_extra, label, bed_type, capacity, width_m, length_m, is_active, sort_order), bed_pairs(id, kind, bed_a, bed_b)')
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
 
@@ -79,6 +79,9 @@ export async function fetchRoomData(): Promise<RoomData[]> {
       galleryImages: dbGallery.length > 0 ? dbGallery : (supplement?.images ?? []),
       features: dbFeatures.length > 0 ? dbFeatures : (supplement?.features ? supplement.features.split(' -- ').map((f: string) => f.trim()) : []),
       beds,
+      pairs: ((r.bed_pairs as Array<Record<string, unknown>>) ?? []).map((p) => ({
+        id: p.id as string, kind: p.kind as 'split_king' | 'queen_shared', bedA: p.bed_a as string, bedB: p.bed_b as string,
+      })),
       layoutThumbnail: thumbnailMap.get(r.id as string) ?? null,
     };
   });

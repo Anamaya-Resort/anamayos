@@ -20,6 +20,8 @@ export interface RoomData {
   /** Occupancy type: luxury_dorm, double, single_queen, single_king, double_queen, double_king or triple. */
   sheetType: string | null;
   beds: Array<{ id: string; code: string | null; isExtra: boolean; label: string; bedType: string; capacity: number; widthM: number | null; lengthM: number | null }>;
+  /** Sharing pairs: two beds bookable as one (Split King = two beds pushed together; Queen Shared = two Queen Halves). */
+  pairs?: Array<{ id: string; kind: 'split_king' | 'queen_shared'; bedA: string; bedB: string }>;
   layoutThumbnail?: string | null;
 }
 

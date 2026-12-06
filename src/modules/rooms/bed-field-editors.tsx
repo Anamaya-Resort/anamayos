@@ -38,7 +38,7 @@ export function BedTextField({ value, onSave, mono, width, errorTaken, errorFail
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-        className={`h-7 text-xs ${mono ? 'font-mono' : ''} ${width ?? (mono ? 'w-20' : 'w-40')} ${error ? 'border-destructive' : ''}`}
+        className={`h-7 text-xs ${mono ? 'font-mono' : ''} ${width ?? (mono ? 'w-20' : 'w-28')} ${error ? 'border-destructive' : ''}`}
         aria-invalid={!!error}
       />
       {error && <div className="text-xs text-destructive">{error}</div>}
@@ -92,7 +92,7 @@ export function OccTypeField({ value, label, placeholder, onSave }: {
   const [current, setCurrent] = useState(value);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex h-7 w-36 items-center justify-between rounded border bg-background px-2 text-xs">
+      <DropdownMenuTrigger className="inline-flex h-7 w-28 items-center justify-between rounded border bg-background px-2 text-xs">
         {current ? label(current) : <span className="text-muted-foreground">{placeholder}</span>} <ChevronDown className="h-3 w-3 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-40">

@@ -29,6 +29,10 @@ export default async function RoomLayoutPage({
   }
 
   const bedsRaw = (room.beds as Array<Record<string, unknown>>) ?? [];
+  // Split King pairs from the Rooms list: only these beds can be joined in the diagram
+  const { data: pairRows } = await supabase.from('bed_pairs').select('bed_a, bed_b').eq('room_id', roomId).eq('kind', 'split_king');
+  const partner = new Map<string, string>();
+  for (const p of pairRows ?? []) { partner.set(p.bed_a as string, p.bed_b as string); partner.set(p.bed_b as string, p.bed_a as string); }
   const beds = bedsRaw
     .filter((b) => b.is_active !== false)
     .sort((a, b) => ((a.sort_order as number) ?? 0) - ((b.sort_order as number) ?? 0))
@@ -36,6 +40,7 @@ export default async function RoomLayoutPage({
       id: b.id as string,
       label: b.label as string,
       code: (b.code as string) ?? null,
+      splitKingWith: partner.get(b.id as string) ?? null,
       bedType: b.bed_type as string,
       capacity: (b.capacity as number) ?? 1,
       widthM: (b.width_m as number) ?? null,

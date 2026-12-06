@@ -63,6 +63,9 @@ function findPairableBeds(placements: LayoutBedPlacement[], beds: RoomBed[]): Pa
       if (!aPreset || !bPreset) continue;
       if (a.rotation !== b.rotation) continue;
       if (Math.abs(aPreset.length - bPreset.length) > 0.01) continue;
+      // Only beds set as a Split King pair on the Rooms list (Sharing column) can be joined
+      const aBed = beds.find((bd) => bd.id === a.bedId);
+      if (!aBed?.splitKingWith || aBed.splitKingWith !== b.bedId) continue;
 
       const rad = (a.rotation * Math.PI) / 180;
       const cos = Math.cos(rad), sin = Math.sin(rad);

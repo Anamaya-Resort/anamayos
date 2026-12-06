@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { EllipsisVertical, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ToggleSwitch } from '@/components/shared';
+import { BedPairsCell } from './bed-pairs-cell';
 import { BedTextField, BedTypeField, OccTypeField, occTypeLabel } from './bed-field-editors';
 import type { RoomData } from './types';
 import type { TranslationKeys } from '@/i18n/en';
@@ -24,12 +25,14 @@ interface Props {
   onDragEnd: () => void;
   saveBed: BedSave;
   saveRoom: RoomSave;
+  onAddPair: (codes: string) => Promise<string | null>;
+  onDeletePair: (pairId: string) => void;
   onAddBed: () => void;
   onDeleteBed: (bed: Bed) => void;
 }
 
 /** One room in the master list. Drag only starts from the grab handle on the far left. */
-export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, saveRoom, onAddBed, onDeleteBed }: Props) {
+export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDragStart, onDragOver, onDragEnd, saveBed, saveRoom, onAddPair, onDeletePair, onAddBed, onDeleteBed }: Props) {
   const t = dict.rooms;
   const [armed, setArmed] = useState(false);
   const typeLabel = (bt: string) => (t[`bedType_${bt}` as keyof typeof t] as string | undefined) ?? bt;
@@ -59,7 +62,7 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
       )}
       <td className="py-2 pr-4 pl-1 whitespace-nowrap text-muted-foreground">{groupLabel(r.roomGroup)}</td>
       <td className="py-2 pr-4 whitespace-nowrap font-medium">
-        {editing ? <BedTextField value={r.name} width="w-36" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'name', v)} /> : r.name}
+        {editing ? <BedTextField value={r.name} width="w-28" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'name', v)} /> : r.name}
       </td>
       <td className="py-2 pr-4 text-center tabular-nums">
         {editing ? <BedTextField value={String(r.regularOccupancy)} width="w-12 text-center" errorTaken="" errorFailed={t.saveFailed} onSave={(v) => saveRoom(r.id, 'regular_occupancy', v)} /> : r.regularOccupancy}
@@ -94,6 +97,9 @@ export function RoomsMasterRow({ room: r, dict, editing, canDrag, dragging, onDr
         {editing
           ? beds((b) => <BedTypeField value={b.bedType} label={typeLabel} onSave={(v) => saveBed(r.id, b.id, 'bed_type', v)} />)
           : beds((b) => typeLabel(b.bedType))}
+      </td>
+      <td className="py-2 pr-4 whitespace-nowrap">
+        <BedPairsCell room={r} dict={dict} editing={editing} onAdd={onAddPair} onDelete={onDeletePair} />
       </td>
       <td className="py-2 pr-4 whitespace-nowrap">
         {beds((b) => (editing ? (
