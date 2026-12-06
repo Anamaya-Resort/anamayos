@@ -844,8 +844,19 @@ export function BuilderCanvas({
                     : fd / 2;
                   return (
                     <Text
-                      x={fw / 2} y={textY}
+                      x={fw / 2 + (item.labelOffsetX ?? 0) * scale} y={textY + (item.labelOffsetY ?? 0) * scale}
                       offsetX={textW / 2} offsetY={(rc.fontSize * scale) / 2}
+                      // The label drags on its own, without moving the item (Geoff, 2026-Dec-06)
+                      draggable={activeTool === 'select'}
+                      onMouseEnter={(e) => { if (activeTool === 'select') e.target.getStage()!.container().style.cursor = 'move'; }}
+                      onMouseLeave={(e) => { e.target.getStage()!.container().style.cursor = 'default'; }}
+                      onDragStart={(e) => { e.cancelBubble = true; }}
+                      onDragMove={(e) => { e.cancelBubble = true; }}
+                      onDragEnd={(e) => {
+                        e.cancelBubble = true;
+                        const ox = (e.target.x() - fw / 2) / scale, oy = (e.target.y() - textY) / scale;
+                        setFurniture((p) => p.map((f) => (f.id === item.id ? { ...f, labelOffsetX: ox, labelOffsetY: oy } : f)));
+                      }}
                       rotation={textRot}
                       width={textW} text={item.label}
                       fontSize={rc.fontSize * scale} fontFamily={rc.fontFamily}

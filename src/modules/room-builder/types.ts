@@ -80,6 +80,9 @@ export interface LayoutFurniture {
   rotation: number;
   color?: string;      // custom fill color (default #f0ebe4)
   labelRotation?: number;  // degrees, independent rotation for the text label
+  /** Label moved away from the item's centre, meters in the item's own frame (Geoff, 2026-Dec-06) */
+  labelOffsetX?: number;
+  labelOffsetY?: number;
 }
 
 /** A standalone wall segment (not part of a room shape) */

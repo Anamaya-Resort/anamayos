@@ -183,7 +183,7 @@ export function RoomBaseRenderer({
                 const textW = textAlongLong ? fd : fw;
                 const textY = isSemi ? fd / 2 - Math.min(fw, fd) / 2 * 0.42 : fd / 2;
                 return (
-                  <Text x={fw / 2} y={textY}
+                  <Text x={fw / 2 + (item.labelOffsetX ?? 0) * scale} y={textY + (item.labelOffsetY ?? 0) * scale}
                     offsetX={textW / 2} offsetY={(furnitureStyle.fontSize * scale) / 2}
                     rotation={textRot}
                     width={textW} text={item.label}
