@@ -27,12 +27,13 @@ const ALL_FEATURE_TAGS = [
 interface RoomInfoEditorProps {
   room: Record<string, unknown>;
   categories: Array<{ id: string; name: string }>;
-  beds: Array<{ id: string; label: string; bed_type: string; capacity: number }>;
+  beds: Array<{ id: string; label: string; bed_type: string; capacity: number; code?: string | null }>;
+  queenPairs?: Array<[string, string]>;
   resolvedData: { images: string[]; features: string[]; shortDescription: string; longDescription: string };
   dict: TranslationKeys;
 }
 
-export function RoomInfoEditor({ room, categories, beds, resolvedData }: RoomInfoEditorProps) {
+export function RoomInfoEditor({ room, categories, beds, queenPairs, resolvedData }: RoomInfoEditorProps) {
   const roomId = room.id as string;
   const amenities = (room.amenities as Record<string, unknown>) ?? {};
 
@@ -348,7 +349,7 @@ export function RoomInfoEditor({ room, categories, beds, resolvedData }: RoomInf
           </div>
 
           {/* 9. ROOM LAYOUT PREVIEW */}
-          <RoomLayoutPreview roomId={roomId} beds={beds} />
+          <RoomLayoutPreview roomId={roomId} beds={beds} queenPairs={queenPairs} />
 
         </div>
       </div>

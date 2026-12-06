@@ -21,7 +21,7 @@ const POLL_MS = 5000;
 
 const same = (a: RoomBed, b: RoomBed) =>
   a.label === b.label && a.bedType === b.bedType && (a.code ?? null) === (b.code ?? null)
-  && (a.splitKingWith ?? null) === (b.splitKingWith ?? null)
+  && (a.splitKingWith ?? null) === (b.splitKingWith ?? null) && (a.queenWith ?? null) === (b.queenWith ?? null)
   && a.capacity === b.capacity && a.widthM === b.widthM && a.lengthM === b.lengthM;
 
 interface Args<S extends { beds: RoomBed[]; bedPlacements: LayoutBedPlacement[] }> {
@@ -65,7 +65,7 @@ export function useLiveBeds<S extends { beds: RoomBed[]; bedPlacements: LayoutBe
       const local = localById.get(sb.id);
       const base = savedById.get(sb.id);
       const locallyEdited = local && base && !same(local, base);
-      return locallyEdited ? { ...local, code: sb.code ?? null, splitKingWith: sb.splitKingWith ?? null } : sb;
+      return locallyEdited ? { ...local, code: sb.code ?? null, splitKingWith: sb.splitKingWith ?? null, queenWith: sb.queenWith ?? null } : sb;
     });
     for (const b of current.beds) if (!serverIds.has(b.id) && !savedById.has(b.id)) merged.push(b);
 

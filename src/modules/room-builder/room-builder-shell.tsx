@@ -16,6 +16,7 @@ import {
 } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 import { useLiveBeds } from './use-live-beds';
+import { mergeQueenPairs } from './queen-pairs';
 
 // ── Public types ──
 
@@ -26,6 +27,8 @@ export interface RoomBed {
   code?: string | null;
   /** The other bed of its Split King pair (set on the Rooms list); only such beds can be joined here */
   splitKingWith?: string | null;
+  /** Queen Shared: id of the second Queen Half when this bed is the first of the pair (drawn as one queen) */
+  queenWith?: string | null;
   bedType: string;
   capacity: number;
   widthM: number | null;
@@ -402,6 +405,17 @@ export function RoomBuilderShell({ roomId, roomName, beds: initialBeds, initialL
   };
 
   // ── Derived values ──
+  // Queen Shared pairs are drawn and placed as ONE queen (Geoff, 2026-Dec-06)
+  const queenPairs = useMemo(() => state.beds.filter((b) => b.queenWith).map((b) => [b.id, b.queenWith as string] as [string, string]), [state.beds]);
+  const displayBeds = useMemo(() => mergeQueenPairs(state.beds, queenPairs), [state.beds, queenPairs]);
+  // Edits made on the merged queen must not save "queen" over the real Queen Half beds
+  const setBedsGuarded: React.Dispatch<React.SetStateAction<RoomBed[]>> = useCallback((fn) => setBeds((prev) => {
+    const next = typeof fn === 'function' ? fn(prev) : fn;
+    return next.map((b) => {
+      const orig = prev.find((p) => p.id === b.id);
+      return orig?.queenWith ? { ...b, bedType: orig.bedType, code: orig.code, capacity: orig.capacity, widthM: orig.widthM, lengthM: orig.lengthM } : b;
+    });
+  }), [setBeds]);
   const placedBedIds = useMemo(() => new Set(state.bedPlacements.map((bp) => bp.bedId)), [state.bedPlacements]);
 
   return (
@@ -436,7 +450,7 @@ export function RoomBuilderShell({ roomId, roomName, beds: initialBeds, initialL
             openings={state.openings} setOpenings={setOpenings}
             arrows={state.arrows} setArrows={setArrows}
             walls={state.walls} setWalls={setWalls}
-            beds={state.beds} setBeds={setBeds} roomId={roomId}
+            beds={displayBeds} setBeds={setBedsGuarded} roomId={roomId}
             unit={state.unit} activeTool={activeTool}
             shapePreset={shapePreset} geometryPreset={geometryPreset} furniturePreset={furniturePreset}
             selectedId={selectedId} setSelectedId={setSelectedId}
@@ -448,7 +462,7 @@ export function RoomBuilderShell({ roomId, roomName, beds: initialBeds, initialL
 
         <div className="flex w-80 flex-col border-l bg-background overflow-y-auto">
           <ResortPanel config={state.resortConfig} setConfig={setResortConfig} unit={state.unit} />
-          <BedListPanel roomId={roomId} beds={state.beds} setBeds={setBeds} placedBedIds={placedBedIds}
+          <BedListPanel roomId={roomId} beds={displayBeds} setBeds={setBedsGuarded} placedBedIds={placedBedIds}
             selectedId={selectedId} setSelectedId={setSelectedId} bedPlacements={state.bedPlacements} dict={dict} />
           <div className="border-t">
             <ToolPanel activeTool={activeTool} setActiveTool={setActiveTool}

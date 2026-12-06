@@ -8,10 +8,11 @@ import { useAuth } from '@/modules/auth/auth-provider';
 
 interface RoomLayoutSectionProps {
   roomId: string;
-  beds: Array<{ id: string; label: string; bedType: string; capacity: number }>;
+  beds: Array<{ id: string; label: string; bedType: string; capacity: number; code?: string | null }>;
+  queenPairs?: Array<[string, string]>;
 }
 
-export function RoomLayoutSection({ roomId, beds }: RoomLayoutSectionProps) {
+export function RoomLayoutSection({ roomId, beds, queenPairs }: RoomLayoutSectionProps) {
   const { accessLevel } = useAuth();
   const isAdmin = accessLevel >= 3;
   const [layout, setLayout] = useState<{ layout_json: LayoutJson; unit: LayoutUnit } | null>(null);
@@ -58,6 +59,7 @@ export function RoomLayoutSection({ roomId, beds }: RoomLayoutSectionProps) {
           layoutJson={layout.layout_json}
           unit={layout.unit}
           beds={beds}
+          queenPairs={queenPairs}
           selectedBedId={selectedBedId}
           onBedClick={(bedId) => setSelectedBedId(bedId === selectedBedId ? null : bedId)}
         />

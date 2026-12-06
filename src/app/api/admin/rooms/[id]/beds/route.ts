@@ -12,7 +12,7 @@ const BED_SIZES: Record<string, { capacity: number; width: number; length: numbe
   double: { capacity: 2, width: 1.35, length: 2.0 },
   queen: { capacity: 2, width: 1.52, length: 2.0 },
   king: { capacity: 2, width: 2.0, length: 2.0 },
-  queen_half: { capacity: 1, width: 1.0, length: 2.0 },
+  queen_half: { capacity: 1, width: 0.76, length: 2.0 },
   bali_sofa: { capacity: 1, width: 0.9, length: 2.0 },
 };
 
@@ -41,11 +41,15 @@ export async function GET(
     .eq('room_id', id)
     .order('sort_order');
   if (error) return dbError(error);
-  const { data: pairs } = await supabase.from('bed_pairs').select('bed_a, bed_b').eq('room_id', id).eq('kind', 'split_king');
+  const { data: pairs } = await supabase.from('bed_pairs').select('kind, bed_a, bed_b').eq('room_id', id);
   const partner = new Map<string, string>();
-  for (const p of pairs ?? []) { partner.set(p.bed_a, p.bed_b); partner.set(p.bed_b, p.bed_a); }
+  const queenWith = new Map<string, string>();
+  for (const p of pairs ?? []) {
+    if (p.kind === 'split_king') { partner.set(p.bed_a, p.bed_b); partner.set(p.bed_b, p.bed_a); }
+    else queenWith.set(p.bed_a, p.bed_b);
+  }
   const beds = (data ?? []).filter((b) => b.is_active !== false).map((b) => ({
-    id: b.id, label: b.label, code: b.code ?? null, splitKingWith: partner.get(b.id) ?? null, bedType: b.bed_type,
+    id: b.id, label: b.label, code: b.code ?? null, splitKingWith: partner.get(b.id) ?? null, queenWith: queenWith.get(b.id) ?? null, bedType: b.bed_type,
     capacity: b.capacity ?? 1, widthM: b.width_m ?? null, lengthM: b.length_m ?? null,
   }));
   return NextResponse.json({ beds }, { headers: { 'Cache-Control': 'no-store' } });

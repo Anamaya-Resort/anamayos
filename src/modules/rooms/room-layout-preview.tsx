@@ -8,7 +8,8 @@ import type { LayoutJson, LayoutUnit } from '@/modules/room-builder';
 
 interface RoomLayoutPreviewProps {
   roomId: string;
-  beds: Array<{ id: string; label: string; bed_type: string; capacity: number }>;
+  beds: Array<{ id: string; label: string; bed_type: string; capacity: number; code?: string | null }>;
+  queenPairs?: Array<[string, string]>;
 }
 
 interface LayoutResponse {
@@ -18,14 +19,14 @@ interface LayoutResponse {
   };
 }
 
-export function RoomLayoutPreview({ roomId, beds }: RoomLayoutPreviewProps) {
+export function RoomLayoutPreview({ roomId, beds, queenPairs }: RoomLayoutPreviewProps) {
   const [layout, setLayout] = useState<{ json: LayoutJson; unit: LayoutUnit } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reqIdRef = useRef(0);
 
   const viewerBeds = useMemo(
-    () => beds.map((b) => ({ id: b.id, label: b.label, bedType: b.bed_type, capacity: b.capacity })),
+    () => beds.map((b) => ({ id: b.id, label: b.label, bedType: b.bed_type, capacity: b.capacity, code: b.code ?? null })),
     [beds],
   );
 
@@ -105,7 +106,7 @@ export function RoomLayoutPreview({ roomId, beds }: RoomLayoutPreviewProps) {
             Failed to load layout: {error}
           </div>
         ) : hasContent && layout ? (
-          <LayoutViewer layoutJson={layout.json} unit={layout.unit} beds={viewerBeds} />
+          <LayoutViewer layoutJson={layout.json} unit={layout.unit} beds={viewerBeds} queenPairs={queenPairs} />
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-xs text-muted-foreground gap-2">
             <span>No layout designed yet.</span>

@@ -6,6 +6,7 @@ import { RoomBaseRenderer } from './room-base-renderer';
 import { BookingOverlay, type BedOccupancy } from './overlays/booking-overlay';
 import { type LayoutJson, type LayoutUnit } from './types';
 import { CANVAS_BG } from './colors';
+import { mergeQueenPairs } from './queen-pairs';
 
 // Re-export for backward compatibility
 export type { BedOccupancy };
@@ -13,7 +14,9 @@ export type { BedOccupancy };
 interface LayoutViewerProps {
   layoutJson: LayoutJson;
   unit: LayoutUnit;
-  beds: Array<{ id: string; label: string; bedType: string; capacity: number }>;
+  beds: Array<{ id: string; label: string; bedType: string; capacity: number; code?: string | null }>;
+  /** Queen Shared pairs [first, second]: drawn as one queen */
+  queenPairs?: Array<[string, string]>;
   occupancy?: BedOccupancy[];
   onBedClick?: (bedId: string) => void;
   selectedBedId?: string | null;
@@ -23,7 +26,8 @@ interface LayoutViewerProps {
  * Read-only room layout viewer. Uses the shared RoomBaseRenderer + BookingOverlay.
  * Drop-in replacement for the old monolithic LayoutViewer.
  */
-export function LayoutViewer({ layoutJson, beds, occupancy = [], onBedClick, selectedBedId }: LayoutViewerProps) {
+export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy = [], onBedClick, selectedBedId }: LayoutViewerProps) {
+  const beds = mergeQueenPairs(rawBeds, queenPairs);
   // Note: `unit` is accepted for backward compat but not used — base renderer auto-scales
   return (
     <RoomLayoutContainer layoutJson={layoutJson} beds={beds}>

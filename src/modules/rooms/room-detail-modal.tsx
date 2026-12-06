@@ -165,7 +165,8 @@ export function RoomDetailModal({ room, onClose }: RoomDetailModalProps) {
             )}
             <RoomLayoutSection
               roomId={room.id}
-              beds={room.beds.map((b) => ({ id: b.id, label: b.label, bedType: b.bedType, capacity: b.capacity }))}
+              beds={room.beds.map((b) => ({ id: b.id, label: b.label, bedType: b.bedType, capacity: b.capacity, code: b.code }))}
+              queenPairs={(room.pairs ?? []).filter((p) => p.kind === 'queen_shared').map((p) => [p.bedA, p.bedB] as [string, string])}
             />
           </div>
         </div>

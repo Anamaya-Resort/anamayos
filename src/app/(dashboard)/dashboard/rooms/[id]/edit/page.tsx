@@ -28,10 +28,13 @@ export default async function RoomEditPage({ params }: { params: Promise<{ id: s
     .select('id, name')
     .order('sort_order');
 
+  // Queen Shared pairs: drawn as one queen in the preview
+  const { data: queenRows } = await supabase.from('bed_pairs').select('bed_a, bed_b').eq('room_id', roomId).eq('kind', 'queen_shared');
+
   // Fetch beds for this room (same data as Room Builder)
   const { data: bedsData } = await supabase
     .from('beds')
-    .select('id, label, bed_type, capacity')
+    .select('id, label, code, bed_type, capacity')
     .eq('room_id', roomId)
     .eq('is_active', true)
     .order('sort_order');
@@ -61,7 +64,8 @@ export default async function RoomEditPage({ params }: { params: Promise<{ id: s
     <RoomInfoEditor
       room={room as Record<string, unknown>}
       categories={(categories ?? []) as Array<{ id: string; name: string }>}
-      beds={(bedsData ?? []) as Array<{ id: string; label: string; bed_type: string; capacity: number }>}
+      beds={(bedsData ?? []) as Array<{ id: string; label: string; code: string | null; bed_type: string; capacity: number }>}
+      queenPairs={((queenRows ?? []) as Array<{ bed_a: string; bed_b: string }>).map((q) => [q.bed_a, q.bed_b] as [string, string])}
       resolvedData={resolvedData}
       dict={dict}
     />
