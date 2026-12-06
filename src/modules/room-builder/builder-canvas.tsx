@@ -1390,11 +1390,12 @@ export function BuilderCanvas({
         const base = resortConfig.title.fontSize;
         const rect = containerRef.current?.getBoundingClientRect();
         const fs = (s.titleFontSize ?? base) * scale;
-        const w = Math.max(editingText.width, measureText(editingText.text || 'TEXT', fs, resortConfig.title.fontFamily, resortConfig.title.fontStyle) + 24);
+        const w = Math.max(editingText.width, measureText(editingText.text || 'TEXT', fs, resortConfig.title.fontFamily, resortConfig.title.fontStyle) + 24) + 8;
         return (
           <TextAdjustBox
-            left={editingText.screenX - (rect?.left ?? 0) + w + 16}
-            top={editingText.screenY - (rect?.top ?? 0) - 2}
+            // Just above the text box, kept inside the canvas
+            left={Math.max(4, Math.min((rect?.width ?? 9999) - 230, editingText.screenX - (rect?.left ?? 0) + w / 2 - 110))}
+            top={Math.max(4, editingText.screenY - (rect?.top ?? 0) - 44)}
             sizePct={((s.titleFontSize ?? base) / base) * 100}
             rotation={s.titleRotation ?? 0}
             onScale={(f) => adjustTitle(s.id, { scale: f })}
