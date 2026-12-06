@@ -1455,6 +1455,8 @@ export function BuilderCanvas({
             textAlign: editingText.align as 'left' | 'center',
             lineHeight: TEXT_LINE_HEIGHT,
             whiteSpace: 'pre',
+            // Grow with each Shift+Enter line so every line stays visible while typing
+            height: liveFs * TEXT_LINE_HEIGHT * lineCount(editingText.text) + 6,
           }}
           value={editingText.text}
           onChange={(e) => {
