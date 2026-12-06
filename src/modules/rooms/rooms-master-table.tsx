@@ -41,7 +41,13 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      if (res.ok) return 'ok';
+      if (res.ok) {
+        // Keep the page's copy in step, so the normal view shows the new value after Done.
+        const key = ({ label: 'label', bed_type: 'bedType', code: 'code', is_extra: 'isExtra' } as const)[field];
+        const v = field === 'code' && typeof value === 'string' ? (value.trim().toUpperCase() || null) : value;
+        setRooms((rs) => rs.map((r) => (r.id !== roomId ? r : { ...r, beds: r.beds.map((b) => (b.id === bedId ? { ...b, [key]: v } : b)) })));
+        return 'ok';
+      }
       return res.status === 409 ? 'taken' : 'failed';
     } catch {
       return 'failed';
@@ -56,7 +62,10 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [field]: v }),
       });
-      return res.ok ? 'ok' as const : 'failed' as const;
+      if (!res.ok) return 'failed' as const;
+      const key = ({ name: 'name', regular_occupancy: 'regularOccupancy', max_occupancy: 'maxOccupancy', sheet_type: 'sheetType' } as const)[field];
+      setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, [key]: v } : r)));
+      return 'ok' as const;
     } catch {
       return 'failed' as const;
     }
