@@ -12,7 +12,7 @@ const BED_SIZES: Record<string, { capacity: number; width: number; length: numbe
   double: { capacity: 2, width: 1.35, length: 2.0 },
   queen: { capacity: 2, width: 1.52, length: 2.0 },
   king: { capacity: 2, width: 2.0, length: 2.0 },
-  queen_half: { capacity: 1, width: 0.76, length: 2.0 },
+  queen_half: { capacity: 1, width: 1.0, length: 2.0 },
   bali_sofa: { capacity: 1, width: 0.9, length: 2.0 },
 };
 

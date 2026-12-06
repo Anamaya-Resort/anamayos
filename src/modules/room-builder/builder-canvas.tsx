@@ -1186,7 +1186,8 @@ export function BuilderCanvas({
                     e.cancelBubble = true;
                     const newOffX = (e.target.x() - (sx + sw / 2)) / sw;
                     const newOffY = (e.target.y() - halfH - (sy + sh / 2)) / sh;
-                    setShapes((p) => p.map((s) => s.id === shape.id ? { ...s, titleOffsetX: Math.max(-0.45, Math.min(0.45, newOffX)), titleOffsetY: Math.max(-0.45, Math.min(0.45, newOffY)) } : s));
+                    // No limit: a title can sit outside a small shape (e.g. a hanging chair circle) (Geoff, 2026-Dec-06)
+                    setShapes((p) => p.map((s) => s.id === shape.id ? { ...s, titleOffsetX: newOffX, titleOffsetY: newOffY } : s));
                   }}
                   onDblClick={(e) => {
                     e.cancelBubble = true;
