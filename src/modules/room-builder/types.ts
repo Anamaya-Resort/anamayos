@@ -27,7 +27,16 @@ export interface LayoutShape {
   /** Title offset from center as fraction of shape dimensions (-0.5 to 0.5) */
   titleOffsetX?: number;
   titleOffsetY?: number;
+  /** Title size in meters; defaults to the resort's title size. Changed with +/- (Geoff, 2026-Dec-06). */
+  titleFontSize?: number;
+  /** Title rotation in degrees, turned 45° at a time with [ and ]. */
+  titleRotation?: number;
+  /** Straight walls taken away with the Wall Remover; the floor stays. Rectangles only. */
+  removedWalls?: WallSide[];
 }
+
+/** The four walls of a rectangle shape */
+export type WallSide = 'top' | 'right' | 'bottom' | 'left';
 
 /** A bed placed on the canvas */
 export interface LayoutBedPlacement {
@@ -37,6 +46,9 @@ export interface LayoutBedPlacement {
   y: number;
   rotation: number;    // degrees
   splitKingPairId: string | null;  // id of paired LayoutBedPlacement
+  /** Bed name text: extra rotation (degrees, on top of the bed's own) and size multiplier (1 = normal). */
+  labelRotation?: number;
+  labelScale?: number;
 }
 
 /** A text label on the canvas (info text) */

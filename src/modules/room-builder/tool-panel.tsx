@@ -100,6 +100,12 @@ export function ToolPanel({
             <svg width={14} height={14} viewBox="0 0 14 14"><rect x={1} y={5} width={12} height={4} rx={0.5} fill="currentColor" opacity={0.6} /><line x1={1} y1={7} x2={13} y2={7} stroke="currentColor" strokeWidth={1.5} /></svg>
             <span className="text-[9px]">Wall</span>
           </Button>
+          <Button variant={activeTool === 'wallRemove' ? 'default' : 'outline'} size="sm"
+            onClick={() => setActiveTool('wallRemove')} aria-label={rb.wallRemover} className="gap-1">
+            {/* Same wall icon, hollow */}
+            <svg width={14} height={14} viewBox="0 0 14 14"><rect x={1} y={5} width={12} height={4} rx={0.5} fill="none" stroke="currentColor" strokeWidth={1.2} /></svg>
+            <span className="text-[9px]">{rb.wallRemover}</span>
+          </Button>
         </div>
       </div>
 

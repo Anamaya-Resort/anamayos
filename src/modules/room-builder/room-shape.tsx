@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Group, Rect, Line, Circle, Transformer, Shape } from 'react-konva';
 import type Konva from 'konva';
-import { parseWallCurve, traceShapePath, traceInnerPath, traceInnerPathStandalone } from './path-utils';
+import { parseWallCurve, traceShapePath, traceInnerPath, traceInnerPathStandalone, traceRemovedWalls } from './path-utils';
 import {
   BED_PRESETS, M_TO_FT,
   type LayoutShape, type LayoutBedPlacement, type LayoutUnit,
@@ -111,6 +111,8 @@ export function RoomShape({
         <Group ref={gridGroupRef} clipFunc={(ctx) => {
           const wallPx = (shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M) * scale;
           traceInnerPathStandalone(ctx, sw, sh, shape.wallCurves, scale, wallPx, shape.geometry);
+          // Floor also covers where a wall was removed
+          traceRemovedWalls(ctx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, shape.geometry);
         }} listening={false}>
           <Rect x={-sw} y={-sh} width={sw * 3} height={sh * 3} fill={SHAPE_FILLS[shape.type]} />
           {gridLines}
@@ -165,6 +167,7 @@ export function RoomShape({
             const nativeCtx = ctx._context;
             traceShapePath(nativeCtx, sw, sh, shape.wallCurves, scale, shape.geometry);
             traceInnerPath(nativeCtx, sw, sh, shape.wallCurves, scale, wallPx, shape.geometry);
+            traceRemovedWalls(nativeCtx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves, shape.geometry);
             nativeCtx.fillStyle = isSelected ? SELECT_COLOR : (wallColor ?? WALL_COLOR);
             nativeCtx.globalAlpha = shape.type === 'loft' ? 0.5 : 1;
             nativeCtx.fill('evenodd');

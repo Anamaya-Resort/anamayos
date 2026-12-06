@@ -5,10 +5,13 @@ import { Stage, Layer, Rect, Group, Text, Line, Circle, Transformer, Shape } fro
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { BedShape } from './bed-shape';
+import { TextAdjustBox } from './text-adjust-box';
+import type { TranslationKeys } from '@/i18n/en';
 import { RoomShape } from './room-shape';
 import { SplitKingConnectors } from './split-king-connector';
 import { snapBedInsideWalls as snapBedFn } from './bed-snapping';
 import { generateThumbnailDataUrl } from './thumbnail-generator';
+import { measureText, textKeyAction, normRotation } from './text-measure';
 import {
   BASE_SCALE, M_TO_FT, BED_PRESETS, FURNITURE_PRESETS,
   type LayoutShape, type LayoutBedPlacement, type LayoutLabel, type LayoutFurniture, type LayoutOpening, type LayoutArrow, type LayoutWall,
@@ -45,12 +48,13 @@ interface BuilderCanvasProps {
   resortConfig: ResortConfig;
   thumbnail?: string | null;
   onThumbnailGenerated?: (dataUrl: string) => void;
+  dict: TranslationKeys;
 }
 
 import {
   parseWallCurve, traceShapePath, traceInnerPath, traceInnerPathStandalone,
 } from './path-utils';
-import { findNearestWall, projectOntoSegment, type WallSegment } from './wall-utils';
+import { findNearestWall, projectOntoSegment, wallSideAt, type WallSegment } from './wall-utils';
 import {
   SELECT_COLOR, SELECT_BG, WARNING_COLOR, WARNING_BG, SUCCESS_COLOR,
   WALL_COLOR, WALL_THICKNESS_M,
@@ -65,22 +69,12 @@ import {
 
 function generateId() { return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
 
-/** Measure text width using a hidden canvas */
-const measureCanvas = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
-function measureText(text: string, fontSize: number, fontFamily: string, fontStyle: string): number {
-  if (!measureCanvas || !text) return 0;
-  const weight = fontStyle.includes('bold') ? 'bold' : 'normal';
-  const style = fontStyle.includes('italic') ? 'italic' : 'normal';
-  measureCanvas.font = `${style} ${weight} ${fontSize}px ${fontFamily}`;
-  return measureCanvas.measureText(text).width;
-}
-
 // Path tracing functions imported from ./path-utils.ts
 // ── Main Canvas ──
 export function BuilderCanvas({
   shapes, setShapes, bedPlacements, setBedPlacements, labels, setLabels,
   furniture, setFurniture, openings, setOpenings, arrows, setArrows, walls, setWalls, beds, setBeds, roomId, unit, activeTool,
-  shapePreset, geometryPreset, furniturePreset, selectedId, setSelectedId, setActiveTool, resortConfig, thumbnail, onThumbnailGenerated,
+  shapePreset, geometryPreset, furniturePreset, selectedId, setSelectedId, setActiveTool, resortConfig, thumbnail, onThumbnailGenerated, dict,
 }: BuilderCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
@@ -242,6 +236,23 @@ export function BuilderCanvas({
         }
       }
       setDrawingWall({ x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y });
+    } else if (activeTool === 'wallRemove') {
+      // Wall Remover: click a straight wall of the selected room to take it away (floor stays).
+      // With no room selected, the click selects the room under the pointer first.
+      const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
+      const tol = 8 / scale;
+      const inside = (s: LayoutShape) => pos.x >= s.x - tol && pos.x <= s.x + s.width + tol && pos.y >= s.y - tol && pos.y <= s.y + s.depth + tol;
+      const sel = shapes.find((s) => s.id === selectedId);
+      const target = sel && inside(sel) ? sel : null;
+      if (!target) {
+        const under = [...shapes].reverse().find(inside);
+        setSelectedId(under ? under.id : null);
+        return;
+      }
+      const side = wallSideAt(target, pos.x, pos.y, tol);
+      if (side && !target.removedWalls?.includes(side)) {
+        setShapes((p) => p.map((s) => s.id === target.id ? { ...s, removedWalls: [...(s.removedWalls ?? []), side] } : s));
+      }
     } else if (activeTool === 'door' || activeTool === 'window') {
       const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
       const maxDistMeters = 10 / scale; // 10 pixels in meters
@@ -259,7 +270,7 @@ export function BuilderCanvas({
         panStart.current = { x: e.evt.clientX - pan.x, y: e.evt.clientY - pan.y };
       }
     }
-  }, [activeTool, shapePreset, geometryPreset, furniturePreset, shapes, walls, scale, screenToMeters, setLabels, setSelectedId, setActiveTool, pan]);
+  }, [activeTool, shapePreset, geometryPreset, furniturePreset, shapes, walls, scale, screenToMeters, setLabels, setSelectedId, setActiveTool, pan, selectedId, setShapes]);
 
   const handleMouseMove = useCallback((e: KonvaEventObject<MouseEvent>) => {
     if (drawingArrow) {
@@ -389,10 +400,47 @@ export function BuilderCanvas({
     return () => { el.removeEventListener('mousedown', onDown); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
   }, [panning, pan]);
 
+  // Text size / rotation (room titles and bed names)
+  const adjustTitle = (shapeId: string, act: { scale?: number; rotate?: number }) => {
+    setShapes((p) => p.map((s) => {
+      if (s.id !== shapeId) return s;
+      const size = s.titleFontSize ?? resortConfig.title.fontSize;
+      return {
+        ...s,
+        titleFontSize: act.scale ? Math.min(3, Math.max(0.05, size * act.scale)) : s.titleFontSize,
+        titleRotation: act.rotate ? normRotation((s.titleRotation ?? 0) + act.rotate) : s.titleRotation,
+      };
+    }));
+  };
+  const adjustBedLabel = (placementId: string, act: { scale?: number; rotate?: number }) => {
+    setBedPlacements((p) => p.map((bp) => {
+      if (bp.id !== placementId) return bp;
+      return {
+        ...bp,
+        labelScale: act.scale ? Math.min(4, Math.max(0.3, (bp.labelScale ?? 1) * act.scale)) : bp.labelScale,
+        labelRotation: act.rotate ? normRotation((bp.labelRotation ?? 0) + act.rotate) : bp.labelRotation,
+      };
+    }));
+  };
+
   // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      // + - resize and [ ] rotate the selected text: a bed's name, or the selected room's title
+      const textAct = selectedId && !e.metaKey && !e.ctrlKey ? textKeyAction(e.key) : null;
+      if (textAct && selectedId) {
+        if (selectedId.endsWith('#label')) {
+          e.preventDefault();
+          adjustBedLabel(selectedId.slice(0, -'#label'.length), textAct);
+          return;
+        }
+        if (shapes.some((s) => s.id === selectedId)) {
+          e.preventDefault();
+          adjustTitle(selectedId, textAct);
+          return;
+        }
+      }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
         setShapes((p) => p.filter((s) => s.id !== selectedId));
         setBedPlacements((p) => p.filter((bp) => bp.id !== selectedId));
@@ -418,7 +466,7 @@ export function BuilderCanvas({
       if (e.key === 'f' || e.key === 'F') setActiveTool('furniture');
     };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-  }, [selectedId, furniture, setShapes, setBedPlacements, setLabels, setFurniture, setOpenings, setArrows, setWalls, setSelectedId, setActiveTool]);
+  }, [selectedId, furniture, shapes, setShapes, setBedPlacements, setLabels, setFurniture, setOpenings, setArrows, setWalls, setSelectedId, setActiveTool]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bed snap
   const snapBedInsideWalls = useCallback(
@@ -569,7 +617,7 @@ export function BuilderCanvas({
   }, [generateThumbnail]);
 
   const fmtDim = (m: number) => unit === 'feet' ? `${(m * M_TO_FT).toFixed(1)}ft` : `${m.toFixed(2)}m`;
-  const cursor = activeTool === 'rectangle' || activeTool === 'furniture' || activeTool === 'door' || activeTool === 'window' || activeTool === 'arrow' || activeTool === 'wall' ? 'crosshair' : activeTool === 'text' ? 'text' : panning ? 'grabbing' : 'default';
+  const cursor = activeTool === 'rectangle' || activeTool === 'furniture' || activeTool === 'door' || activeTool === 'window' || activeTool === 'arrow' || activeTool === 'wall' || activeTool === 'wallRemove' ? 'crosshair' : activeTool === 'text' ? 'text' : panning ? 'grabbing' : 'default';
 
   return (
     <div ref={containerRef} className="h-full w-full relative" style={{ cursor }} onContextMenu={(e) => e.preventDefault()}>
@@ -633,6 +681,8 @@ export function BuilderCanvas({
             return (
               <BedShape key={bp.id} placement={bp} bed={bed} scale={scale} panX={pan.x} panY={pan.y}
                 isSelected={selectedId === bp.id}
+                labelSelected={selectedId === `${bp.id}#label`}
+                onSelectLabel={activeTool === 'select' ? () => { setSelectedId(`${bp.id}#label`); setResizingFurnitureId(null); } : undefined}
                 onSelect={() => { setSelectedId(bp.id); setResizingFurnitureId(null); }}
                 onDragMove={(e) => handleBedDragMove(e, bp.bedId, bp.id)}
                 onDragEnd={(x, y) => handleBedDragEnd(bp.id, x, y)}
@@ -1088,8 +1138,9 @@ export function BuilderCanvas({
             {shapes.map((shape) => {
               const sw = shape.width * scale, sh = shape.depth * scale;
               const sx = shape.x * scale + pan.x, sy = shape.y * scale + pan.y;
-              const titleFs = resortConfig.title.fontSize * scale;
+              const titleFs = (shape.titleFontSize ?? resortConfig.title.fontSize) * scale;
               const titleText = shape.titleText || 'TEXT';
+              const halfH = titleFs * 0.65; // turn about the title's centre
               const titleW = measureText(titleText, titleFs, resortConfig.title.fontFamily, resortConfig.title.fontStyle) + 8;
               const tx = sx + sw / 2 + (shape.titleOffsetX ?? 0) * sw;
               const ty = sy + sh / 2 + (shape.titleOffsetY ?? 0) * sh;
@@ -1097,7 +1148,8 @@ export function BuilderCanvas({
               const isEditing = editingText?.type === 'shapeTitle' && editingText.id === shape.id;
               if (isEditing) return null;
               return (
-                <Group key={`title-top-${shape.id}`} x={tx} y={ty} offsetX={titleW / 2}
+                <Group key={`title-top-${shape.id}`} x={tx} y={ty + halfH} offsetX={titleW / 2} offsetY={halfH}
+                  rotation={shape.titleRotation ?? 0}
                   draggable={activeTool === 'select'}
                   onMouseEnter={(e) => { if (activeTool === 'select') e.target.getStage()!.container().style.cursor = 'move'; }}
                   onMouseLeave={(e) => { e.target.getStage()!.container().style.cursor = 'default'; }}
@@ -1106,7 +1158,7 @@ export function BuilderCanvas({
                   onDragEnd={(e) => {
                     e.cancelBubble = true;
                     const newOffX = (e.target.x() - (sx + sw / 2)) / sw;
-                    const newOffY = (e.target.y() - (sy + sh / 2)) / sh;
+                    const newOffY = (e.target.y() - halfH - (sy + sh / 2)) / sh;
                     setShapes((p) => p.map((s) => s.id === shape.id ? { ...s, titleOffsetX: Math.max(-0.45, Math.min(0.45, newOffX)), titleOffsetY: Math.max(-0.45, Math.min(0.45, newOffY)) } : s));
                   }}
                   onDblClick={(e) => {
@@ -1330,16 +1382,43 @@ export function BuilderCanvas({
       })()}
 
       {/* ── UNIFIED INLINE TEXT EDITOR ── */}
-      {editingText && (
+      {(() => {
+        // While a room title is typed: live size + rotation, and the size/rotate box beside it.
+        if (editingText?.type !== 'shapeTitle') return null;
+        const s = shapes.find((x) => x.id === editingText.id);
+        if (!s) return null;
+        const base = resortConfig.title.fontSize;
+        const rect = containerRef.current?.getBoundingClientRect();
+        const fs = (s.titleFontSize ?? base) * scale;
+        const w = Math.max(editingText.width, measureText(editingText.text || 'TEXT', fs, resortConfig.title.fontFamily, resortConfig.title.fontStyle) + 24);
+        return (
+          <TextAdjustBox
+            left={editingText.screenX - (rect?.left ?? 0) + w + 16}
+            top={editingText.screenY - (rect?.top ?? 0) - 2}
+            sizePct={((s.titleFontSize ?? base) / base) * 100}
+            rotation={s.titleRotation ?? 0}
+            onScale={(f) => adjustTitle(s.id, { scale: f })}
+            onRotate={(d) => adjustTitle(s.id, { rotate: d })}
+            labels={{ smaller: dict.roomBuilder.textSmaller, bigger: dict.roomBuilder.textBigger, rotateLeft: dict.roomBuilder.rotateLeft, rotateRight: dict.roomBuilder.rotateRight }}
+          />
+        );
+      })()}
+      {editingText && (() => {
+        const titleShape = editingText.type === 'shapeTitle' ? shapes.find((x) => x.id === editingText.id) : undefined;
+        const liveFs = titleShape ? (titleShape.titleFontSize ?? resortConfig.title.fontSize) * scale : editingText.fontSize;
+        const liveW = titleShape ? Math.max(editingText.width, measureText(editingText.text || 'TEXT', liveFs, editingText.fontFamily, editingText.fontStyle) + 24) : editingText.width;
+        return (
         <input
           type="text"
           className="absolute z-50 outline-none rounded-[5px] border border-primary/30"
           style={{
             left: editingText.screenX - (containerRef.current?.getBoundingClientRect().left ?? 0) - 4,
             top: editingText.screenY - (containerRef.current?.getBoundingClientRect().top ?? 0) - 2,
-            width: editingText.width + 8,
+            width: liveW + 8,
             padding: '2px 4px',
-            fontSize: editingText.fontSize,
+            fontSize: liveFs,
+            transform: titleShape?.titleRotation ? `rotate(${titleShape.titleRotation}deg)` : undefined,
+            transformOrigin: 'center',
             fontFamily: editingText.fontFamily,
             fontWeight: editingText.fontStyle.includes('bold') ? 'bold' : 'normal',
             fontStyle: editingText.fontStyle.includes('italic') ? 'italic' : 'normal',
@@ -1360,11 +1439,17 @@ export function BuilderCanvas({
             if (et.type === 'shapeTitle') setShapes((p) => p.map((s) => s.id === et.id ? { ...s, titleText: val } : s));
             if (et.type === 'furnitureLabel') setFurniture((p) => p.map((f) => f.id === et.id ? { ...f, label: val } : f));
           }}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') commitTextEdit(); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === 'Escape') { commitTextEdit(); return; }
+            // Room titles: + - resize and [ ] rotate while typing (these keys don't type into titles)
+            const act = titleShape ? textKeyAction(e.key) : null;
+            if (act && titleShape) { e.preventDefault(); adjustTitle(titleShape.id, act); }
+          }}
           onBlur={commitTextEdit}
           autoFocus
         />
-      )}
+        );
+      })()}
 
       {/* Floating display controls — bottom-right, stacked vertically */}
       <div className="absolute bottom-3 right-3 flex flex-col gap-1.5 items-end">

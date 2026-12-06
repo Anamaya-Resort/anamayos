@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Layer, Rect, Group, Text, Shape, Circle, Line } from 'react-konva';
-import { traceShapePath, traceInnerPath } from './path-utils';
+import { traceShapePath, traceInnerPath, traceRemovedWalls, traceOutlineSkipping } from './path-utils';
 import {
   BED_PRESETS, DEFAULT_RESORT_CONFIG,
   type LayoutJson, type ResortConfig, type TextStyle,
@@ -75,6 +75,7 @@ export function RoomBaseRenderer({
                   traceShapePath(nativeCtx, sw, sh, shape.wallCurves as Record<string, { offset: number; along: number } | number>, scale, geo);
                   const wallPx = (shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M) * scale;
                   traceInnerPath(nativeCtx, sw, sh, shape.wallCurves as Record<string, { offset: number; along: number } | number>, scale, wallPx, geo);
+                  traceRemovedWalls(nativeCtx, sw, sh, wallPx, shape.removedWalls, shape.wallCurves as Record<string, { offset: number; along: number } | number>, geo);
                   const wc = rc.wallColor ?? WALL_COLOR;
                   nativeCtx.fillStyle = shape.type === 'loft' ? `${wc}80` : wc;
                   nativeCtx.fill('evenodd');
@@ -82,8 +83,10 @@ export function RoomBaseRenderer({
               />
               <Shape
                 sceneFunc={(ctx, konvaShape) => {
-                  traceShapePath(ctx._context, sw, sh, shape.wallCurves as Record<string, { offset: number; along: number } | number>, scale, geo);
-                  ctx.fillStrokeShape(konvaShape);
+                  const curves = shape.wallCurves as Record<string, { offset: number; along: number } | number>;
+                  if (shape.removedWalls?.length && (!geo || geo === 'rectangle')) traceOutlineSkipping(ctx._context, sw, sh, curves, scale, shape.removedWalls);
+                  else traceShapePath(ctx._context, sw, sh, curves, scale, geo);
+                  ctx.strokeShape(konvaShape);
                 }}
                 stroke={SHAPE_STROKES[shape.type] ?? SHAPE_STROKES.room}
                 strokeWidth={1}
@@ -219,8 +222,14 @@ export function RoomBaseRenderer({
                 fill={PILLOW_FILL} stroke={PILLOW_STROKE} strokeWidth={0.5} cornerRadius={pillowRadius} />}
               {preset.pillows === 2 && <Rect x={pOff2} y={pillowPad} width={pillowW} height={pillowH}
                 fill={PILLOW_FILL} stroke={PILLOW_STROKE} strokeWidth={0.5} cornerRadius={pillowRadius} />}
-              <Text x={0} y={h * 0.65 - 6} width={w} text={bed.label}
-                fontSize={Math.max(8, Math.min(11, w * 0.1))} fill={TEXT_SECONDARY} align="center" />
+              {(() => {
+                const fs = Math.max(8, Math.min(11, w * 0.1)) * (bp.labelScale ?? 1);
+                return (
+                  <Text x={w / 2} y={h * 0.65} offsetX={w} offsetY={fs / 2} width={w * 2} wrap="none"
+                    rotation={bp.labelRotation ?? 0} text={bed.label}
+                    fontSize={fs} fill={TEXT_SECONDARY} align="center" />
+                );
+              })()}
             </Group>
           );
         })}
@@ -268,11 +277,14 @@ export function RoomBaseRenderer({
             if (!shape.titleText) return null;
             const sw = shape.width * scale, sh = shape.depth * scale;
             const sx = shape.x * scale + ox, sy = shape.y * scale + oy;
-            const titleFs = titleStyle.fontSize * scale;
+            const titleFs = (shape.titleFontSize ?? titleStyle.fontSize) * scale;
             const tx = sx + sw / 2 + (shape.titleOffsetX ?? 0) * sw;
             const ty = sy + sh / 2 + (shape.titleOffsetY ?? 0) * sh;
+            // Turn about the text's centre; same position as the editor's title box.
+            const boxW = Math.max(sw / 2, titleFs * shape.titleText.length * 0.7);
             return (
-              <Text key={`title-${shape.id}`} x={tx} y={ty} offsetX={sw / 4} width={sw / 2}
+              <Text key={`title-${shape.id}`} x={tx} y={ty + titleFs * 0.65} offsetX={boxW / 2} offsetY={titleFs * 0.65} width={boxW}
+                rotation={shape.titleRotation ?? 0} wrap="none"
                 text={shape.titleText} fontSize={titleFs}
                 fontFamily={titleStyle.fontFamily} fontStyle={titleStyle.fontStyle}
                 fill={titleStyle.color} align="center" />

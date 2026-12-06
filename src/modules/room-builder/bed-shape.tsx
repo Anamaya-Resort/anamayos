@@ -13,6 +13,9 @@ interface BedShapeProps {
   panY: number;
   isSelected: boolean;
   onSelect: () => void;
+  /** The bed's name text is selected on its own (rotate with [ ], resize with +/-). */
+  labelSelected?: boolean;
+  onSelectLabel?: () => void;
   onDragMove?: (e: KonvaEventObject<DragEvent>) => void;
   onDragEnd: (x: number, y: number) => void;
   onRotate: (rotation: number) => void;
@@ -22,12 +25,14 @@ interface BedShapeProps {
   placementId?: string;
 }
 
+import { measureText } from './text-measure';
 import { BED_FILL, BED_STROKE, SELECT_COLOR, PILLOW_FILL, PILLOW_STROKE, TEXT_SECONDARY } from './colors';
 
 const BUNK_TOP_DASH = [4, 3];
 
 export function BedShape({
   placement, bed, scale, panX, panY, isSelected,
+  labelSelected, onSelectLabel,
   onSelect, onDragMove, onDragEnd, onRotate, onStartRename, fontFamily,
   draggable, placementId,
 }: BedShapeProps) {
@@ -50,6 +55,9 @@ export function BedShape({
   const pillowOffsetX2 = pillowPad * 2 + pillowWBase + (pillowWBase - pillowW) / 2;
   const pillowY = pillowPad;
   const pillowRadius = Math.min(pillowW * 0.2, pillowH * 0.3);
+
+  const labelFs = Math.max(9, Math.min(12, w * 0.12)) * (placement.labelScale ?? 1);
+  const labelW = Math.max(w, measureText(bed.label, labelFs, fontFamily ?? 'Arial', 'normal') + 6);
 
   return (
     <Group
@@ -91,12 +99,18 @@ export function BedShape({
       )}
 
       {/* Bed label — double-click to start inline rename */}
+      {/* Turns about its own centre, separately from the bed; click selects just the text. */}
       <Text
-        x={0} y={h * 0.65 - 6} width={w}
+        x={w / 2} y={h * 0.65}
+        width={labelW} offsetX={labelW / 2} offsetY={labelFs / 2}
+        rotation={placement.labelRotation ?? 0}
+        wrap="none"
         text={bed.label}
-        fontSize={Math.max(9, Math.min(12, w * 0.12))}
+        fontSize={labelFs}
         fontFamily={fontFamily ?? 'Arial'}
-        fill={TEXT_SECONDARY} align="center"
+        fill={labelSelected ? SELECT_COLOR : TEXT_SECONDARY} align="center"
+        onClick={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}
+        onTap={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}
         onDblClick={(e) => {
           e.cancelBubble = true;
           if (!onStartRename) return;

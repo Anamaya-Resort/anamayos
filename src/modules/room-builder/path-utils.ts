@@ -118,3 +118,41 @@ export function traceShapePath(ctx: PathCtx, sw: number, sh: number, curves: Rec
   if (left.offset) { ctx.quadraticCurveTo(-left.offset * scale, sh * (1 - left.along), 0, 0); } else { ctx.lineTo(0, 0); }
   ctx.closePath();
 }
+
+// ── Removed walls (Wall Remover) ──
+
+/** The strip a removed wall occupies, in shape-local px: it runs between the inner lines of the
+ *  two walls next to it, so the corner pieces stay. Returns null for a curved wall (not removable). */
+function removedWallStrip(side: string, sw: number, sh: number, w: number, curves: Record<string, { offset: number; along: number } | number> | undefined): [number, number, number, number] | null {
+  if (parseWallCurve(curves?.[side]).offset) return null;
+  if (side === 'top') return [w, 0, sw - w, w];
+  if (side === 'bottom') return [w, sh - w, sw - w, sh];
+  if (side === 'left') return [0, w, w, sh - w];
+  if (side === 'right') return [sw - w, w, sw, sh - w];
+  return null;
+}
+
+/** Add each removed wall's strip as a clockwise sub-path (no beginPath).
+ *  After the outer+inner wall ring this cuts the strip out of an evenodd fill;
+ *  after the inner floor path it widens a nonzero clip so the floor shows there. */
+export function traceRemovedWalls(ctx: PathCtxNoBegin, sw: number, sh: number, wallPx: number, removed: string[] | undefined, curves?: Record<string, { offset: number; along: number } | number>, geometry?: string) {
+  if (!removed?.length || (geometry && geometry !== 'rectangle')) return;
+  for (const side of removed) {
+    const r = removedWallStrip(side, sw, sh, wallPx, curves);
+    if (!r) continue;
+    const [x0, y0, x1, y1] = r;
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.closePath();
+  }
+}
+
+/** Outer outline of a rectangle shape drawn side by side, leaving out removed walls (with beginPath).
+ *  Used for the viewer's thin outline stroke. */
+export function traceOutlineSkipping(ctx: PathCtx, sw: number, sh: number, curves: Record<string, { offset: number; along: number } | number> | undefined, scale: number, removed: string[]) {
+  ctx.beginPath();
+  const top = parseWallCurve(curves?.top), right = parseWallCurve(curves?.right);
+  const bottom = parseWallCurve(curves?.bottom), left = parseWallCurve(curves?.left);
+  if (!removed.includes('top')) { ctx.moveTo(0, 0); if (top.offset) ctx.quadraticCurveTo(sw * top.along, -top.offset * scale, sw, 0); else ctx.lineTo(sw, 0); }
+  if (!removed.includes('right')) { ctx.moveTo(sw, 0); if (right.offset) ctx.quadraticCurveTo(sw + right.offset * scale, sh * right.along, sw, sh); else ctx.lineTo(sw, sh); }
+  if (!removed.includes('bottom')) { ctx.moveTo(sw, sh); if (bottom.offset) ctx.quadraticCurveTo(sw * (1 - bottom.along), sh + bottom.offset * scale, 0, sh); else ctx.lineTo(0, sh); }
+  if (!removed.includes('left')) { ctx.moveTo(0, sh); if (left.offset) ctx.quadraticCurveTo(-left.offset * scale, sh * (1 - left.along), 0, 0); else ctx.lineTo(0, 0); }
+}

@@ -27,7 +27,7 @@ export interface RoomBed {
   lengthM: number | null;
 }
 
-export type ActiveTool = 'select' | 'rectangle' | 'text' | 'furniture' | 'door' | 'window' | 'arrow' | 'wall';
+export type ActiveTool = 'select' | 'rectangle' | 'text' | 'furniture' | 'door' | 'window' | 'arrow' | 'wall' | 'wallRemove';
 export type ShapePreset = 'room' | 'bathroom' | 'deck' | 'loft';
 export type GeometryPreset = 'rectangle' | 'circle' | 'semicircle';
 export type FurniturePresetType = 'desk' | 'nightstand' | 'shelves' | 'planter';
@@ -435,6 +435,7 @@ export function RoomBuilderShell({ roomId, roomName, beds: initialBeds, initialL
             selectedId={selectedId} setSelectedId={setSelectedId}
             setActiveTool={setActiveTool} resortConfig={state.resortConfig}
             thumbnail={thumbnail} onThumbnailGenerated={handleThumbnailGenerated}
+            dict={dict}
           />
         </div>
 

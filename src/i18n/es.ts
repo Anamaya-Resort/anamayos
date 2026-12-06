@@ -451,6 +451,11 @@ const es: TranslationKeys = {
     editLayout: 'Editar Diseño',
   },
   roomBuilder: {
+    textSmaller: 'Texto más pequeño',
+    textBigger: 'Texto más grande',
+    rotateLeft: 'Girar 45° a la izquierda',
+    rotateRight: 'Girar 45° a la derecha',
+    wallRemover: 'Quitar pared',
     title: 'Constructor de Diseño',
     beds: 'Camas',
     tools: 'Herramientas',

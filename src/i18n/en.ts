@@ -457,6 +457,11 @@ const en = {
     editLayout: 'Edit Layout',
   },
   roomBuilder: {
+    textSmaller: 'Smaller text',
+    textBigger: 'Bigger text',
+    rotateLeft: 'Rotate left 45°',
+    rotateRight: 'Rotate right 45°',
+    wallRemover: 'Wall Remover',
     title: 'Room Layout Builder',
     beds: 'Beds',
     tools: 'Tools',

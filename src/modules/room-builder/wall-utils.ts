@@ -46,12 +46,15 @@ export function getShapeWalls(shape: LayoutShape): WallSegment[] {
     return segs;
   }
 
-  return [
+  const sides: WallSegment[] = [
     { x1: x, y1: y + hw, x2: x + width, y2: y + hw },
     { x1: x + width - hw, y1: y, x2: x + width - hw, y2: y + depth },
     { x1: x + width, y1: y + depth - hw, x2: x, y2: y + depth - hw },
     { x1: x + hw, y1: y + depth, x2: x + hw, y2: y },
   ];
+  // Walls taken away with the Wall Remover don't exist for doors, windows or bed snapping.
+  const order = ['top', 'right', 'bottom', 'left'];
+  return sides.filter((_, i) => !shape.removedWalls?.includes(order[i] as never));
 }
 
 /** Project point onto a line segment, return projected point and distance */
@@ -77,4 +80,26 @@ export function findNearestWall(px: number, py: number, shapes: LayoutShape[], m
     }
   }
   return best ? { seg: best.seg, proj: best.proj } : null;
+}
+
+/** Which straight wall of a rectangle shape a point (meters) is on, within `tolerance` meters
+ *  of the wall band; null if none, or the shape isn't a rectangle. Used by the Wall Remover. */
+export function wallSideAt(shape: LayoutShape, px: number, py: number, tolerance: number): 'top' | 'right' | 'bottom' | 'left' | null {
+  if (shape.geometry && shape.geometry !== 'rectangle') return null;
+  const t = shape.type === 'deck' ? WALL_THICKNESS_M / 2 : WALL_THICKNESS_M;
+  const lx = px - shape.x, ly = py - shape.y;
+  const { width: w, depth: d } = shape;
+  if (lx < -tolerance || ly < -tolerance || lx > w + tolerance || ly > d + tolerance) return null;
+  // Distance from the point to the middle line of each wall band
+  const cands: Array<['top' | 'right' | 'bottom' | 'left', number, boolean]> = [
+    ['top', Math.abs(ly - t / 2), lx >= t && lx <= w - t],
+    ['bottom', Math.abs(ly - (d - t / 2)), lx >= t && lx <= w - t],
+    ['left', Math.abs(lx - t / 2), ly >= t && ly <= d - t],
+    ['right', Math.abs(lx - (w - t / 2)), ly >= t && ly <= d - t],
+  ];
+  let best: ['top' | 'right' | 'bottom' | 'left', number] | null = null;
+  for (const [side, dist, along] of cands) {
+    if (along && dist <= t / 2 + tolerance && (!best || dist < best[1])) best = [side, dist];
+  }
+  return best ? best[0] : null;
 }
