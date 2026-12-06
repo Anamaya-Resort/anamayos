@@ -12,6 +12,19 @@ export function snapBedInsideWalls(
   bedX: number, bedY: number, bedW: number, bedH: number,
 ): { x: number; y: number } {
   if (shapes.length === 0) return { x: bedX, y: bedY };
+
+  // The room under the bed's centre wins (Geoff, 2026-Dec-06: beds couldn't go into a separate loft).
+  // Keep the bed inside that room on each side it fits; if it's bigger than the room one way, let it
+  // sit where it was dropped on that axis instead of throwing it into another room.
+  const bcx = bedX + bedW / 2, bcy = bedY + bedH / 2;
+  const under = [...shapes].reverse().find((s) =>
+    bcx >= s.x && bcx <= s.x + s.width && bcy >= s.y && bcy <= s.y + s.depth);
+  if (under && under.geometry !== 'circle' && under.geometry !== 'semicircle') {
+    const x = under.width >= bedW ? Math.max(under.x, Math.min(bedX, under.x + under.width - bedW)) : bedX;
+    const y = under.depth >= bedH ? Math.max(under.y, Math.min(bedY, under.y + under.depth - bedH)) : bedY;
+    return { x, y };
+  }
+
   let bx = bedX, by = bedY, bd = Infinity;
 
   for (const s of shapes) {
@@ -82,10 +95,6 @@ export function snapBedInsideWalls(
     }
   }
 
-  if (bd === Infinity && shapes.length > 0) {
-    const s = shapes[0];
-    bx = Math.max(s.x, Math.min(bedX, s.x + s.width - bedW));
-    by = Math.max(s.y, Math.min(bedY, s.y + s.depth - bedH));
-  }
-  return { x: bx, y: by };
+  // Fits nowhere: leave it where it was dropped (never force it into the first room)
+  return bd === Infinity ? { x: bedX, y: bedY } : { x: bx, y: by };
 }
