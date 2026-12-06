@@ -20,7 +20,7 @@ export default async function RoomLayoutPage({
   // Fetch room with beds
   const { data: room } = await supabase
     .from('rooms')
-    .select('id, name, max_occupancy, is_shared, room_group, beds(id, label, bed_type, capacity, width_m, length_m, is_active, sort_order)')
+    .select('id, name, max_occupancy, is_shared, room_group, beds(id, label, code, bed_type, capacity, width_m, length_m, is_active, sort_order)')
     .eq('id', roomId)
     .single();
 
@@ -35,6 +35,7 @@ export default async function RoomLayoutPage({
     .map((b) => ({
       id: b.id as string,
       label: b.label as string,
+      code: (b.code as string) ?? null,
       bedType: b.bed_type as string,
       capacity: (b.capacity as number) ?? 1,
       widthM: (b.width_m as number) ?? null,

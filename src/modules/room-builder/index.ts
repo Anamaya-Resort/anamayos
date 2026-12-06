@@ -18,3 +18,4 @@ export type {
   ResortConfig,
 } from './types';
 export { BED_PRESETS, FURNITURE_PRESETS, DEFAULT_RESORT_CONFIG, BASE_SCALE, M_TO_FT, FT_TO_M, FONT_FAMILIES } from './types';
+export { announceBedsChanged } from './use-live-beds';

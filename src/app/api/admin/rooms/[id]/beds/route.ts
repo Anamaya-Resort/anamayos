@@ -21,6 +21,33 @@ const BED_SIZES: Record<string, { capacity: number; width: number; length: numbe
  * DELETE /api/admin/rooms/[id]/beds?bedId=xxx — Remove a bed
  */
 
+/**
+ * GET /api/admin/rooms/[id]/beds — The room's active beds, for the layout editor's live sync
+ * (so changes made on the Rooms list show up in an open diagram).
+ */
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await getSession();
+  if (!session?.accessLevel || session.accessLevel < 3) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  }
+  const { id } = await params;
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from('beds')
+    .select('id, label, code, bed_type, capacity, width_m, length_m, is_active, sort_order')
+    .eq('room_id', id)
+    .order('sort_order');
+  if (error) return dbError(error);
+  const beds = (data ?? []).filter((b) => b.is_active !== false).map((b) => ({
+    id: b.id, label: b.label, code: b.code ?? null, bedType: b.bed_type,
+    capacity: b.capacity ?? 1, widthM: b.width_m ?? null, lengthM: b.length_m ?? null,
+  }));
+  return NextResponse.json({ beds }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },

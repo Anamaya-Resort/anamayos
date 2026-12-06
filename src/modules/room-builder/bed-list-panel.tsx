@@ -186,7 +186,7 @@ export function BedListPanel({
                 {!isPlaced && <GripVertical className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
                 <BedTypeIcon type={bed.bedType} />
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{bed.label}</div>
+                  <div className="font-medium truncate">{bed.label}{bed.code && <span className="ml-1.5 font-mono text-muted-foreground">{bed.code}</span>}</div>
                   <div className="text-muted-foreground">
                     {preset?.label ?? bed.bedType}
                     {bed.capacity > 1 && ` (${bed.capacity}p)`}

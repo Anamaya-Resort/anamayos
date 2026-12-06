@@ -224,10 +224,13 @@ export function RoomBaseRenderer({
                 fill={PILLOW_FILL} stroke={PILLOW_STROKE} strokeWidth={0.5} cornerRadius={pillowRadius} />}
               {(() => {
                 const fs = Math.max(8, Math.min(11, w * 0.1)) * (bp.labelScale ?? 1);
+                const code = (bed as { code?: string | null }).code;
+                const lh = code ? fs * 1.15 + fs * 0.85 : fs;
                 return (
-                  <Text x={w / 2} y={h * 0.65} offsetX={w} offsetY={fs / 2} width={w * 2} wrap="none"
-                    rotation={bp.labelRotation ?? 0} text={bed.label}
-                    fontSize={fs} fill={TEXT_SECONDARY} align="center" />
+                  <Group x={w / 2} y={h * 0.62} offsetX={w} offsetY={lh / 2} rotation={bp.labelRotation ?? 0}>
+                    <Text x={0} y={0} width={w * 2} wrap="none" text={bed.label} fontSize={fs} fill={TEXT_SECONDARY} align="center" />
+                    {code && <Text x={0} y={fs * 1.15} width={w * 2} wrap="none" text={code} fontSize={fs * 0.85} fontStyle="bold" fill={TEXT_SECONDARY} align="center" />}
+                  </Group>
                 );
               })()}
             </Group>

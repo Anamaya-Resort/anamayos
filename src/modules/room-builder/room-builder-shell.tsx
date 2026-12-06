@@ -15,12 +15,15 @@ import {
   type LayoutFurniture, type LayoutOpening, type LayoutArrow, type LayoutWall, type LayoutUnit, type ResortConfig,
 } from './types';
 import type { TranslationKeys } from '@/i18n/en';
+import { useLiveBeds } from './use-live-beds';
 
 // ── Public types ──
 
 export interface RoomBed {
   id: string;
   label: string;
+  /** Short bed code from the Rooms list (e.g. J3), shown under the name */
+  code?: string | null;
   bedType: string;
   capacity: number;
   widthM: number | null;
@@ -178,6 +181,8 @@ export function RoomBuilderShell({ roomId, roomName, beds: initialBeds, initialL
   const [historyIndex, setHistoryIndex] = useState(0);
   const historyIndexRef = useRef(0);
   const isInternalUpdateRef = useRef(false); // FIX #3: skip history for internal updates (undo, redo, save ID replacement)
+  // Beds stay in step with the Rooms list while this editor is open
+  useLiveBeds({ roomId, stateRef, setState, savedBedsRef, setSavedSnapshot, isInternalUpdateRef });
   const historyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMountedRef = useRef(false);
 

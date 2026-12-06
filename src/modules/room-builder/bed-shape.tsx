@@ -57,7 +57,9 @@ export function BedShape({
   const pillowRadius = Math.min(pillowW * 0.2, pillowH * 0.3);
 
   const labelFs = Math.max(9, Math.min(12, w * 0.12)) * (placement.labelScale ?? 1);
-  const labelW = Math.max(w, measureText(bed.label, labelFs, fontFamily ?? 'Arial', 'normal') + 6);
+  const codeFs = labelFs * 0.85;
+  const labelW = Math.max(w, measureText(bed.label, labelFs, fontFamily ?? 'Arial', 'normal') + 6, measureText(bed.code ?? '', codeFs, fontFamily ?? 'Arial', 'bold') + 6);
+  const labelH = bed.code ? labelFs * 1.15 + codeFs : labelFs;
 
   return (
     <Group
@@ -99,18 +101,25 @@ export function BedShape({
       )}
 
       {/* Bed label — double-click to start inline rename */}
-      {/* Turns about its own centre, separately from the bed; click selects just the text. */}
-      <Text
-        x={w / 2} y={h * 0.65}
-        width={labelW} offsetX={labelW / 2} offsetY={labelFs / 2}
+      {/* Bed Name, with the Bed Code centred underneath. Turns about its own centre, separately
+          from the bed; click selects just the text. */}
+      <Group x={w / 2} y={h * 0.62} offsetX={labelW / 2} offsetY={labelH / 2}
         rotation={placement.labelRotation ?? 0}
+        onClick={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}
+        onTap={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}>
+      {bed.code && (
+        <Text x={0} y={labelFs * 1.15} width={labelW} wrap="none" text={bed.code}
+          fontSize={codeFs} fontFamily={fontFamily ?? 'Arial'} fontStyle="bold"
+          fill={labelSelected ? SELECT_COLOR : TEXT_SECONDARY} align="center" />
+      )}
+      <Text
+        x={0} y={0}
+        width={labelW}
         wrap="none"
         text={bed.label}
         fontSize={labelFs}
         fontFamily={fontFamily ?? 'Arial'}
         fill={labelSelected ? SELECT_COLOR : TEXT_SECONDARY} align="center"
-        onClick={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}
-        onTap={(e) => { if (!onSelectLabel) return; e.cancelBubble = true; onSelectLabel(); }}
         onDblClick={(e) => {
           e.cancelBubble = true;
           if (!onStartRename) return;
@@ -126,6 +135,7 @@ export function BedShape({
           );
         }}
       />
+      </Group>
 
       {isSelected && (
         <Group>

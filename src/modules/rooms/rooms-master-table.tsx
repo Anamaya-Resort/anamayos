@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/modules/auth';
+import { announceBedsChanged } from '@/modules/room-builder';
 import { RoomsMasterRow, type BedSave } from './rooms-master-row';
 
 import type { RoomData } from './types';
@@ -46,6 +47,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
         const key = ({ label: 'label', bed_type: 'bedType', code: 'code', is_extra: 'isExtra' } as const)[field];
         const v = field === 'code' && typeof value === 'string' ? (value.trim().toUpperCase() || null) : value;
         setRooms((rs) => rs.map((r) => (r.id !== roomId ? r : { ...r, beds: r.beds.map((b) => (b.id === bedId ? { ...b, [key]: v } : b)) })));
+        announceBedsChanged(roomId); // open layout diagrams refresh
         return 'ok';
       }
       return res.status === 409 ? 'taken' : 'failed';
@@ -85,6 +87,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
     const { bed } = (await res.json()) as { bed: { id: string; label: string; bed_type: string; capacity: number; width_m: number; length_m: number } };
     const added: Bed = { id: bed.id, code: null, isExtra: false, label: bed.label, bedType: bed.bed_type, capacity: bed.capacity, widthM: bed.width_m, lengthM: bed.length_m };
     setRooms((rs) => rs.map((r) => (r.id === roomId ? { ...r, beds: [...r.beds, added] } : r)));
+    announceBedsChanged(roomId);
   };
 
   const deleteBed = async () => {
@@ -94,6 +97,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
     setBusy(false);
     if (res.ok) {
       setRooms((rs) => rs.map((r) => (r.id === toDelete.roomId ? { ...r, beds: r.beds.filter((b) => b.id !== toDelete.bed.id) } : r)));
+      announceBedsChanged(toDelete.roomId);
       setToDelete(null);
     }
   };
