@@ -9,6 +9,7 @@ interface RoomLayoutContainerProps {
   beds: Array<{ id: string; label: string; bedType: string; capacity: number }>;
   maxHeight?: number;
   aspectRatio?: number;
+  minHeight?: number;
   children: (props: { width: number; height: number; scale: number; offsetX: number; offsetY: number }) => React.ReactNode;
 }
 
@@ -16,7 +17,7 @@ interface RoomLayoutContainerProps {
  * Responsive container that computes auto-fit scale and offset for a room layout.
  * Uses a render-prop pattern so consumers control what's inside (Stage, layers, overlays).
  */
-export function RoomLayoutContainer({ layoutJson, beds, maxHeight = 500, aspectRatio = 0.65, children }: RoomLayoutContainerProps) {
+export function RoomLayoutContainer({ layoutJson, beds, maxHeight = 500, aspectRatio = 0.65, minHeight = 200, children }: RoomLayoutContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -25,11 +26,11 @@ export function RoomLayoutContainer({ layoutJson, beds, maxHeight = 500, aspectR
     if (!el) return;
     const obs = new ResizeObserver((entries) => {
       const { width } = entries[0].contentRect;
-      setSize({ width, height: Math.max(200, Math.min(width * aspectRatio, maxHeight)) });
+      setSize({ width, height: Math.max(minHeight, Math.min(width * aspectRatio, maxHeight)) });
     });
     obs.observe(el);
     return () => obs.disconnect();
-  }, [aspectRatio, maxHeight]);
+  }, [aspectRatio, maxHeight, minHeight]);
 
   const allShapes = layoutJson.shapes ?? [];
   const allBeds = layoutJson.beds ?? [];

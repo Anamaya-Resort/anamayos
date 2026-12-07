@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Layer, Group, Rect, Text } from 'react-konva';
 import { BED_PRESETS, type LayoutJson } from '../types';
-import { SELECT_COLOR, OCCUPIED_FILL, OCCUPIED_TEXT } from '../colors';
+import { SELECT_COLOR, OCCUPIED_FILL, OCCUPIED_TEXT, OCCUPIED_BRAND_FILL, OCCUPIED_BRAND_TEXT } from '../colors';
 import { playButtonSound } from '@/lib/button-effects';
 
 export interface BedOccupancy {
@@ -20,6 +20,8 @@ interface BookingOverlayProps {
   offsetY: number;
   selectedBedId?: string | null;
   onBedClick?: (bedId: string) => void;
+  /** 'brand' = occupied beds darkened terra cotta, no label (room-card snapshots) */
+  occupiedTone?: 'grey' | 'brand';
 }
 
 // Terra cotta brand button color (matches --brand-btn token in globals.css).
@@ -35,7 +37,7 @@ const HOVER_FILL_OPACITY = 0.7;
  */
 export function BookingOverlay({
   layoutJson, beds, occupancy, scale, offsetX: ox, offsetY: oy,
-  selectedBedId, onBedClick,
+  selectedBedId, onBedClick, occupiedTone = 'grey',
 }: BookingOverlayProps) {
   const allBeds = layoutJson.beds ?? [];
   const occupancyMap = new Map(occupancy.map((o) => [o.bedId, o.guestName]));
@@ -102,7 +104,10 @@ export function BookingOverlay({
             )}
 
             {/* Occupied: grey overlay + text */}
-            {isOccupied && (
+            {isOccupied && occupiedTone === 'brand' && (
+              <Rect width={w} height={h} fill={OCCUPIED_BRAND_FILL} opacity={0.9} cornerRadius={2} stroke={OCCUPIED_BRAND_TEXT} strokeWidth={0.5} />
+            )}
+            {isOccupied && occupiedTone === 'grey' && (
               <>
                 <Rect width={w} height={h} fill={OCCUPIED_FILL} opacity={0.85} cornerRadius={2} />
                 <Text x={0} y={h * 0.35} width={w} text="OCCUPIED"

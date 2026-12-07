@@ -22,9 +22,11 @@ export async function fetchRoomData(): Promise<RoomData[]> {
     .select('room_id, layout_json')
     .in('room_id', roomIds);
   const thumbnailMap = new Map<string, string>();
+  const layoutMap = new Map<string, Record<string, unknown>>();
   for (const layout of (layoutsData ?? []) as Array<{ room_id: string; layout_json: Record<string, unknown> }>) {
     const thumb = layout.layout_json?.thumbnail as string | undefined;
     if (thumb) thumbnailMap.set(layout.room_id, thumb);
+    if (layout.layout_json) { const { thumbnail: _t, ...rest } = layout.layout_json; void _t; layoutMap.set(layout.room_id, rest); }
   }
 
   return (roomsData ?? []).map((r: Record<string, unknown>) => {
@@ -83,6 +85,7 @@ export async function fetchRoomData(): Promise<RoomData[]> {
         id: p.id as string, kind: p.kind as 'split_king' | 'queen_shared', bedA: p.bed_a as string, bedB: p.bed_b as string,
       })),
       layoutThumbnail: thumbnailMap.get(r.id as string) ?? null,
+      layoutJson: (layoutMap.get(r.id as string) as RoomData['layoutJson']) ?? null,
     };
   });
 }

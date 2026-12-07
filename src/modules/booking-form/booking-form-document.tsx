@@ -368,6 +368,7 @@ export function BookingFormDocument({ dict, retreats, rooms }: BookingFormDocume
                 mode="select"
                 selectedRoomId={form.room_id}
                 onSelect={(roomId) => { set('room_id', roomId); setRoomModalOpen(false); }}
+                dict={dict}
               />
             </div>
           </div>

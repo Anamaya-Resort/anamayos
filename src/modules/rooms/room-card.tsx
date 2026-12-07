@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Info } from 'lucide-react';
 import { RoomDetailModal } from './room-detail-modal';
+import { RoomCardFooter } from './room-card-footer';
+import en, { type TranslationKeys } from '@/i18n/en';
 import type { RoomData, RoomCardMode } from './types';
 
 interface RoomCardProps {
@@ -12,9 +13,12 @@ interface RoomCardProps {
   isSelected?: boolean;
   availableBeds?: number;
   onSelect?: () => void;
+  dict?: TranslationKeys;
+  /** For one retreat: beds already taken (shown terra cotta). Leave out for the general view. */
+  occupiedBedIds?: string[];
 }
 
-export function RoomCard({ room, mode, isSelected, availableBeds, onSelect }: RoomCardProps) {
+export function RoomCard({ room, mode, isSelected, availableBeds, onSelect, dict, occupiedBedIds }: RoomCardProps) {
   const [detailOpen, setDetailOpen] = useState(false);
   const [imgIndex, setImgIndex] = useState(0);
   const [fading, setFading] = useState(false);
@@ -110,48 +114,13 @@ export function RoomCard({ room, mode, isSelected, availableBeds, onSelect }: Ro
           />
         </div>
 
-        {/* Card body — inner flex-row to put thumbnail on right */}
-        <div style={{ display: 'flex', flexDirection: 'row', flex: 1 }}>
-          <div className="bf-retreat-card-body" style={{ flex: 1, minWidth: 0 }}>
-            <p className="bf-retreat-card-dates">
-              {room.category} · {room.regularOccupancy} {room.isShared ? 'beds' : 'guests'}{mode === 'display' && room.maxOccupancy > room.regularOccupancy ? ` (max ${room.maxOccupancy})` : ''}
-            </p>
-            {room.beds.length > 0 && (
-              <div className="bf-retreat-card-tags">
-                {room.beds.map((b) => (
-                  <span key={b.id} className="bf-retreat-card-tag bf-bed-tag">{b.label}</span>
-                ))}
-              </div>
-            )}
-            {room.features.length > 0 && (
-              <div className="bf-retreat-card-tags" style={{ marginTop: 3 }}>
-                {room.features.slice(0, 4).map((f) => (
-                  <span key={f} className="bf-retreat-card-tag" style={{ opacity: 0.7 }}>{f}</span>
-                ))}
-              </div>
-            )}
-            {room.description && (
-              <p style={{ fontSize: 12, color: '#666', marginTop: 4, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {room.description}
-              </p>
-            )}
-            {mode === 'select' && availableBeds !== undefined && (
-              <p className="bf-retreat-card-spots">
-                {isUnavailable ? 'Fully booked' : `${availableBeds} beds available`}
-              </p>
-            )}
-          </div>
-          {/* Right: layout thumbnail — centered, equal padding */}
-          {room.layoutThumbnail && (
-            <div style={{ width: 100, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 6 }}>
-              <img
-                src={room.layoutThumbnail}
-                alt={`${room.name} layout`}
-                style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 4 }}
-              />
-            </div>
-          )}
-        </div>
+        {/* Footer: same data as the Rooms list (Geoff, 2026-Dec-07) */}
+        <RoomCardFooter room={room} dict={dict ?? en} occupiedBedIds={occupiedBedIds} hideExtra={mode === 'select'} />
+        {mode === 'select' && availableBeds !== undefined && (
+          <p className="bf-retreat-card-spots" style={{ padding: '0 10px 8px' }}>
+            {isUnavailable ? 'Fully booked' : `${availableBeds} beds available`}
+          </p>
+        )}
       </div>
 
       {detailOpen && (

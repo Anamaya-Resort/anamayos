@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -14,6 +14,8 @@ import type { TranslationKeys } from '@/i18n/en';
 interface Props {
   rooms: RoomData[];
   dict: TranslationKeys;
+  /** Tells the page every change, so the room cards below show the same data */
+  onRoomsChange?: (rooms: RoomData[]) => void;
 }
 
 type Bed = RoomData['beds'][number];
@@ -24,7 +26,7 @@ type Bed = RoomData['beds'][number];
  * each bed's name / type / code / Used-Extra on its own line, then tags.
  * "Edit beds" turns the bed columns into fields and adds Add / Delete bed.
  */
-export function RoomsMasterTable({ rooms: initial, dict }: Props) {
+export function RoomsMasterTable({ rooms: initial, dict, onRoomsChange }: Props) {
   const t = dict.rooms;
   const { accessLevel } = useAuth();
   const canEdit = accessLevel >= 5;
@@ -33,6 +35,7 @@ export function RoomsMasterTable({ rooms: initial, dict }: Props) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<{ roomId: string; bed: Bed } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { onRoomsChange?.(rooms); }, [rooms, onRoomsChange]);
 
   const saveBed: BedSave = async (roomId, bedId, field, value) => {
     try {

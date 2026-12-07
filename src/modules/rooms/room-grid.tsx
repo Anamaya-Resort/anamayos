@@ -2,6 +2,7 @@
 
 import { RoomCard } from './room-card';
 import type { RoomData, RoomCardMode } from './types';
+import type { TranslationKeys } from '@/i18n/en';
 
 interface RoomGridProps {
   rooms: RoomData[];
@@ -12,9 +13,12 @@ interface RoomGridProps {
   onSelect?: (roomId: string) => void;
   /** Bigger Upper/Lower Rooms headings (the staff Rooms page). */
   largeLabels?: boolean;
+  dict?: TranslationKeys;
+  /** For one retreat: roomId → bed ids already taken (terra cotta on cards) */
+  occupiedBeds?: Map<string, string[]>;
 }
 
-export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, largeLabels }: RoomGridProps) {
+export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, largeLabels, dict, occupiedBeds }: RoomGridProps) {
   const upper = rooms.filter((r) => r.roomGroup === 'upper');
   const lower = rooms.filter((r) => r.roomGroup === 'lower');
   const other = rooms.filter((r) => r.roomGroup !== 'upper' && r.roomGroup !== 'lower');
@@ -33,6 +37,8 @@ export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, 
               isSelected={selectedRoomId === room.id}
               availableBeds={availability?.get(room.id)}
               onSelect={() => onSelect?.(room.id)}
+              dict={dict}
+              occupiedBedIds={occupiedBeds?.get(room.id)}
             />
           ))}
         </div>

@@ -22,6 +22,8 @@ export interface RoomData {
   beds: Array<{ id: string; code: string | null; isExtra: boolean; label: string; bedType: string; capacity: number; widthM: number | null; lengthM: number | null }>;
   /** Sharing pairs: two beds bookable as one (Split King = two beds pushed together; Queen Shared = two Queen Halves). */
   pairs?: Array<{ id: string; kind: 'split_king' | 'queen_shared'; bedA: string; bedB: string }>;
+  /** Saved room diagram (without its picture), for the live snapshot on room cards */
+  layoutJson?: import('@/modules/room-builder/types').LayoutJson | null;
   layoutThumbnail?: string | null;
 }
 

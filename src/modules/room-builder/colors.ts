@@ -60,6 +60,9 @@ export const FURNITURE_STROKE = '#c4b5a0';
 // ── Booking overlay colors ──
 export const OCCUPIED_FILL = '#e5e7eb';
 export const OCCUPIED_TEXT = '#6b7280';
+/** Occupied beds on room-card snapshots: terra cotta (brand button colour, --brand-btn) */
+export const OCCUPIED_BRAND_FILL = '#A35B4E';
+export const OCCUPIED_BRAND_TEXT = '#FFFFFF';
 
 // ── Opening colors ──
 export const DOOR_COLOR = '#d4a9a1';

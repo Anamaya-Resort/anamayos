@@ -20,17 +20,23 @@ interface LayoutViewerProps {
   occupancy?: BedOccupancy[];
   onBedClick?: (bedId: string) => void;
   selectedBedId?: string | null;
+  /** Occupied-bed look: 'grey' (booking picker) or 'brand' terra cotta (room cards) */
+  occupiedTone?: 'grey' | 'brand';
+  /** Sizing for small embeds (room cards) */
+  aspectRatio?: number;
+  maxHeight?: number;
+  minHeight?: number;
 }
 
 /**
  * Read-only room layout viewer. Uses the shared RoomBaseRenderer + BookingOverlay.
  * Drop-in replacement for the old monolithic LayoutViewer.
  */
-export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy = [], onBedClick, selectedBedId }: LayoutViewerProps) {
+export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy = [], onBedClick, selectedBedId, occupiedTone, aspectRatio, maxHeight, minHeight }: LayoutViewerProps) {
   const beds = mergeQueenPairs(rawBeds, queenPairs);
   // Note: `unit` is accepted for backward compat but not used — base renderer auto-scales
   return (
-    <RoomLayoutContainer layoutJson={layoutJson} beds={beds}>
+    <RoomLayoutContainer layoutJson={layoutJson} beds={beds} aspectRatio={aspectRatio} maxHeight={maxHeight} minHeight={minHeight}>
       {({ width, height, scale, offsetX, offsetY }) => (
         <Stage width={width || 1} height={height || 1}>
           <Layer listening={false}>
@@ -54,6 +60,7 @@ export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy 
                 offsetY={offsetY}
                 selectedBedId={selectedBedId}
                 onBedClick={onBedClick}
+                occupiedTone={occupiedTone}
               />
             )}
           </RoomBaseRenderer>
