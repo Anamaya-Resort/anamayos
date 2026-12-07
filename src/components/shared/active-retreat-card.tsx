@@ -28,11 +28,13 @@ interface Props {
   classLabel?: string;
   /** 'long' = American style, e.g. December 5, 2026 */
   dateStyle?: 'short' | 'long';
+  /** 'thumb' = padded 200x160 picture (retreats page); default = full-height picture */
+  imageStyle?: 'full' | 'thumb';
   onClick?: () => void;
   locale?: Locale;
 }
 
-export function ActiveRetreatCard({ retreat, label, labelColor, classLabel, dateStyle = 'short', onClick, locale = 'en' }: Props) {
+export function ActiveRetreatCard({ retreat, label, labelColor, classLabel, dateStyle = 'short', imageStyle = 'full', onClick, locale = 'en' }: Props) {
   const fmt = (d: string | null) => (dateStyle === 'long' ? formatDateLong(d, locale) : formatDate(d, locale));
   // Skip "with [leader]" when the retreat name already ends with the leader ("Retreat - Esther Hamar")
   const leaderInName = !!retreat.leader_name && decodeHtml(retreat.name).toLowerCase().includes(retreat.leader_name.toLowerCase());
@@ -45,10 +47,18 @@ export function ActiveRetreatCard({ retreat, label, labelColor, classLabel, date
       onClick={onClick}>
       <div className="flex flex-col sm:flex-row">
         {imgUrl && (
-          <div className="sm:w-64 h-48 sm:h-auto overflow-hidden bg-muted shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imgUrl} alt={retreat.name} className="w-full h-full object-cover" />
-          </div>
+          imageStyle === 'thumb' ? (
+            // 5:4 picture, 200x160, with padding (twice the list rows'): it sets the card's height
+            <div className="shrink-0 p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imgUrl} alt={retreat.name} className="h-40 w-[200px] rounded object-cover" />
+            </div>
+          ) : (
+            <div className="sm:w-64 h-48 sm:h-auto overflow-hidden bg-muted shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imgUrl} alt={retreat.name} className="w-full h-full object-cover" />
+            </div>
+          )
         )}
         <div className="flex-1 p-4 space-y-2">
           <div className="flex items-start justify-between gap-2">

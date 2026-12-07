@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
 import { formatDateLong } from '@/lib/format-date';
-import { availableSlots } from './retreat-slots';
+import { availableSlots, halfOf } from './retreat-slots';
 import { retreatClass, isLong, CLASS_TAGS, teacherNames, bookedCount, spotsLeft } from './retreat-class';
 import { groupByWeek } from './retreat-weeks';
 import type { TranslationKeys } from '@/i18n/en';
@@ -70,6 +70,9 @@ export function RetreatsTable({ retreats, rooms, dict, locale, today }: Props) {
     const avail = spotsLeft(r, rooms);
     const rental = cls === 'private' || cls === 'independent';
     const img = imageOf(r);
+    // Rooms Group: particular rooms if set, otherwise the half (Upper / Lower / All)
+    const held = ((r.rooms_held as string[] | null) ?? []).map((id) => rooms.find((rm) => rm.id === id)?.name).filter(Boolean) as string[];
+    const roomsGroup = held.length ? held.join(', ') : t[`roomsGroup_${halfOf(r)}`];
 
     return (
       <div key={r.id as string}
@@ -83,9 +86,9 @@ export function RetreatsTable({ retreats, rooms, dict, locale, today }: Props) {
         ) : (
           <div className="h-20 w-[100px] shrink-0 rounded bg-muted" aria-hidden />
         )}
-        <div className="min-w-0 flex-1">
-          <div className="font-medium text-primary">{decodeHtml(r.name as string)}</div>
-          <div className="text-xs text-muted-foreground">{dates}</div>
+        <div className="min-w-0 sm:w-80 sm:shrink-0">
+          <div className="text-base font-medium text-primary">{decodeHtml(r.name as string)}</div>
+          <div className="text-sm font-semibold text-muted-foreground">{dates}</div>
           {status !== 'confirmed' && (
             <div className={`text-xs ${statusColors[status] ?? 'text-muted-foreground'}`}>{statusLabel}</div>
           )}
@@ -95,22 +98,26 @@ export function RetreatsTable({ retreats, rooms, dict, locale, today }: Props) {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:flex sm:shrink-0 sm:items-start sm:gap-6">
-          <div className="sm:w-32">
-            <div className="text-xs text-muted-foreground">{t.retreatClass}</div>
+        {/* Info columns sit next to the name; the right side stays empty */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-base sm:flex sm:shrink-0 sm:items-start sm:gap-6">
+          <div className="sm:w-44">
+            <div className="text-sm text-muted-foreground">{t.retreatClass}</div>
             <div className="whitespace-nowrap">{t[`class_${cls}` as keyof typeof t] as string}</div>
-            {r.resort_half ? <div className="text-xs text-muted-foreground">{t[`deck_${r.resort_half as 'upper' | 'lower' | 'whole'}`]}</div> : null}
           </div>
           <div className="sm:w-44">
-            <div className="text-xs text-muted-foreground">{t.teachers}</div>
+            <div className="text-sm text-muted-foreground">{t.teachers}</div>
             {teachers.length ? teachers.map((n) => <div key={n}>{n}</div>) : '—'}
           </div>
-          <div className="sm:w-16 sm:text-right">
-            <div className="text-xs text-muted-foreground">{t.booked}</div>
+          <div className="sm:w-40">
+            <div className="text-sm text-muted-foreground">{t.roomsGroup}</div>
+            <div>{roomsGroup}</div>
+          </div>
+          <div className="sm:w-20 sm:text-center">
+            <div className="text-sm text-muted-foreground">{t.booked}</div>
             <div className="tabular-nums">{rental && booked === 0 ? '—' : booked}</div>
           </div>
-          <div className="sm:w-16 sm:text-right">
-            <div className="text-xs text-muted-foreground">{t.avail}</div>
+          <div className="sm:w-20 sm:text-center">
+            <div className="text-sm text-muted-foreground">{t.avail}</div>
             <div className="tabular-nums">{avail ?? '—'}</div>
           </div>
         </div>

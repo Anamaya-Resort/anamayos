@@ -102,7 +102,7 @@ export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
 
             return (
               <ActiveRetreatCard key={r.id as string} retreat={retreatData}
-                label={label} labelColor={labelColor} locale={locale} dateStyle="long"
+                label={label} labelColor={labelColor} locale={locale} dateStyle="long" imageStyle="thumb"
                 classLabel={classLabels[retreatClass(r)]}
                 onClick={() => router.push(`/dashboard/retreats/${r.id}`)} />
             );

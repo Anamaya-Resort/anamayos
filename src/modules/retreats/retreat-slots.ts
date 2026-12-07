@@ -16,7 +16,7 @@ export type Half = 'upper' | 'lower' | 'whole';
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-function halfOf(r: Record<string, unknown>): Half {
+export function halfOf(r: Record<string, unknown>): Half {
   const set = r.resort_half as Half | null;
   if (set) return set;
   const c = retreatClass(r);
