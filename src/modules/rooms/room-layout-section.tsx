@@ -10,9 +10,12 @@ interface RoomLayoutSectionProps {
   roomId: string;
   beds: Array<{ id: string; label: string; bedType: string; capacity: number; code?: string | null }>;
   queenPairs?: Array<[string, string]>;
+  /** One retreat: taken beds, drawn terra cotta with bed + guest name in light text */
+  occupancy?: Array<{ bedId: string; guestName?: string }>;
+  onOccupiedClick?: (bedId: string) => void;
 }
 
-export function RoomLayoutSection({ roomId, beds, queenPairs }: RoomLayoutSectionProps) {
+export function RoomLayoutSection({ roomId, beds, queenPairs, occupancy, onOccupiedClick }: RoomLayoutSectionProps) {
   const { accessLevel } = useAuth();
   const isAdmin = accessLevel >= 3;
   const [layout, setLayout] = useState<{ layout_json: LayoutJson; unit: LayoutUnit } | null>(null);
@@ -60,6 +63,10 @@ export function RoomLayoutSection({ roomId, beds, queenPairs }: RoomLayoutSectio
           unit={layout.unit}
           beds={beds}
           queenPairs={queenPairs}
+          occupancy={occupancy}
+          occupiedTone="brand"
+          showOccupiedText
+          onOccupiedClick={onOccupiedClick}
           selectedBedId={selectedBedId}
           onBedClick={(bedId) => setSelectedBedId(bedId === selectedBedId ? null : bedId)}
         />

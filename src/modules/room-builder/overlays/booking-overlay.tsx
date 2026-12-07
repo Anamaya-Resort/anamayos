@@ -22,6 +22,10 @@ interface BookingOverlayProps {
   onBedClick?: (bedId: string) => void;
   /** 'brand' = occupied beds darkened terra cotta, no label (room-card snapshots) */
   occupiedTone?: 'grey' | 'brand';
+  /** Brand tone: write the bed name, code and guest name in light text on taken beds */
+  showOccupiedText?: boolean;
+  /** Click a taken bed (e.g. to open the guest) */
+  onOccupiedClick?: (bedId: string) => void;
 }
 
 // Terra cotta brand button color (matches --brand-btn token in globals.css).
@@ -37,7 +41,7 @@ const HOVER_FILL_OPACITY = 0.7;
  */
 export function BookingOverlay({
   layoutJson, beds, occupancy, scale, offsetX: ox, offsetY: oy,
-  selectedBedId, onBedClick, occupiedTone = 'grey',
+  selectedBedId, onBedClick, occupiedTone = 'grey', showOccupiedText = false, onOccupiedClick,
 }: BookingOverlayProps) {
   const allBeds = layoutJson.beds ?? [];
   const occupancyMap = new Map(occupancy.map((o) => [o.bedId, o.guestName]));
@@ -61,6 +65,7 @@ export function BookingOverlay({
         const cx = bp.x * scale + ox + w / 2, cy = bp.y * scale + oy + h / 2;
 
         const handleClick = () => {
+          if (isOccupied && onOccupiedClick) { onOccupiedClick(bp.bedId); return; }
           if (!isInteractive) return;
           playButtonSound();
           onBedClick?.(bp.bedId);
@@ -81,7 +86,7 @@ export function BookingOverlay({
                 setHoveredBedId(bp.bedId);
                 e.target.getStage()!.container().style.cursor = 'pointer';
               } else if (isOccupied) {
-                e.target.getStage()!.container().style.cursor = 'not-allowed';
+                e.target.getStage()!.container().style.cursor = onOccupiedClick ? 'pointer' : 'not-allowed';
               }
             }}
             onMouseLeave={(e) => {
@@ -105,8 +110,22 @@ export function BookingOverlay({
 
             {/* Occupied: grey overlay + text */}
             {isOccupied && occupiedTone === 'brand' && (
-              <Rect width={w} height={h} fill={OCCUPIED_BRAND_FILL} opacity={0.9} cornerRadius={2} stroke={OCCUPIED_BRAND_TEXT} strokeWidth={0.5} />
+              <Rect width={w} height={h} fill={OCCUPIED_BRAND_FILL} opacity={0.92} cornerRadius={2} stroke={OCCUPIED_BRAND_TEXT} strokeWidth={0.5} />
             )}
+            {isOccupied && occupiedTone === 'brand' && showOccupiedText && (() => {
+              const fs = Math.max(7, Math.min(11, w * 0.1)) * (bp.labelScale ?? 1);
+              const code = (bed as { code?: string | null }).code;
+              const lines = [bed.label, code ?? '', guestName ?? ''].filter(Boolean);
+              return (
+                <Group x={w / 2} y={h * 0.58} offsetX={w} offsetY={(lines.length * fs * 1.2) / 2} rotation={bp.labelRotation ?? 0}>
+                  {lines.map((ln, i) => (
+                    <Text key={i} x={0} y={i * fs * 1.2} width={w * 2} wrap="none" align="center" text={ln}
+                      fontSize={i === 2 ? fs * 1.05 : fs * (i === 1 ? 0.85 : 1)} fontStyle={i === 0 ? 'normal' : 'bold'}
+                      fill={OCCUPIED_BRAND_TEXT} />
+                  ))}
+                </Group>
+              );
+            })()}
             {isOccupied && occupiedTone === 'grey' && (
               <>
                 <Rect width={w} height={h} fill={OCCUPIED_FILL} opacity={0.85} cornerRadius={2} />

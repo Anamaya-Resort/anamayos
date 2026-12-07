@@ -27,6 +27,8 @@ export interface RoomBaseRendererProps {
   showTitles?: boolean;
   showArrows?: boolean;
   showOpenings?: boolean;
+  /** Bed name + code on beds (off for small room-card snapshots) */
+  showBedLabels?: boolean;
   children?: React.ReactNode;
 }
 
@@ -39,7 +41,7 @@ export interface RoomBaseRendererProps {
 export function RoomBaseRenderer({
   layoutJson, beds, scale, offsetX: ox, offsetY: oy,
   resortConfig,
-  showLabels = true, showTitles = true, showArrows = true, showOpenings = true,
+  showLabels = true, showTitles = true, showArrows = true, showOpenings = true, showBedLabels = true,
   children,
 }: RoomBaseRendererProps) {
   const allShapes = layoutJson.shapes ?? [];
@@ -224,7 +226,7 @@ export function RoomBaseRenderer({
                 fill={PILLOW_FILL} stroke={PILLOW_STROKE} strokeWidth={0.5} cornerRadius={pillowRadius} />}
               {preset.pillows === 2 && <Rect x={pOff2} y={pillowPad} width={pillowW} height={pillowH}
                 fill={PILLOW_FILL} stroke={PILLOW_STROKE} strokeWidth={0.5} cornerRadius={pillowRadius} />}
-              {(() => {
+              {showBedLabels && (() => {
                 const fs = Math.max(8, Math.min(11, w * 0.1)) * (bp.labelScale ?? 1);
                 const code = (bed as { code?: string | null }).code;
                 const lh = code ? fs * 1.15 + fs * 0.85 : fs;

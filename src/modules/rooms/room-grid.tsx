@@ -1,7 +1,7 @@
 'use client';
 
 import { RoomCard } from './room-card';
-import type { RoomData, RoomCardMode } from './types';
+import type { RoomData, RoomCardMode, Occupant } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
 interface RoomGridProps {
@@ -14,11 +14,11 @@ interface RoomGridProps {
   /** Bigger Upper/Lower Rooms headings (the staff Rooms page). */
   largeLabels?: boolean;
   dict?: TranslationKeys;
-  /** For one retreat: roomId → bed ids already taken (terra cotta on cards) */
-  occupiedBeds?: Map<string, string[]>;
+  /** For one retreat: roomId → who is in which bed (terra cotta on cards) */
+  occupants?: Map<string, Occupant[]>;
 }
 
-export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, largeLabels, dict, occupiedBeds }: RoomGridProps) {
+export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, largeLabels, dict, occupants }: RoomGridProps) {
   const upper = rooms.filter((r) => r.roomGroup === 'upper');
   const lower = rooms.filter((r) => r.roomGroup === 'lower');
   const other = rooms.filter((r) => r.roomGroup !== 'upper' && r.roomGroup !== 'lower');
@@ -38,7 +38,7 @@ export function RoomGrid({ rooms, mode, selectedRoomId, availability, onSelect, 
               availableBeds={availability?.get(room.id)}
               onSelect={() => onSelect?.(room.id)}
               dict={dict}
-              occupiedBedIds={occupiedBeds?.get(room.id)}
+              occupants={occupants?.get(room.id)}
             />
           ))}
         </div>

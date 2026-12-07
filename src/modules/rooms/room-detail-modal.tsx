@@ -4,14 +4,20 @@ import { useEffect, useState } from 'react';
 import { Settings } from 'lucide-react';
 import { useAuth } from '@/modules/auth/auth-provider';
 import { RoomLayoutSection } from './room-layout-section';
-import type { RoomData } from './types';
+import { RoomFacts, queenPairsOf, diagramOccupancy } from './room-facts';
+import type { RoomData, Occupant, GuestInfo } from './types';
+import type { TranslationKeys } from '@/i18n/en';
 
 interface RoomDetailModalProps {
   room: RoomData;
   onClose: () => void;
+  dict: TranslationKeys;
+  /** One retreat: who is in which bed */
+  occupants?: Occupant[];
+  onGuestClick?: (g: GuestInfo) => void;
 }
 
-export function RoomDetailModal({ room, onClose }: RoomDetailModalProps) {
+export function RoomDetailModal({ room, onClose, dict, occupants, onGuestClick }: RoomDetailModalProps) {
   const { accessLevel } = useAuth();
   const isAdmin = accessLevel >= 3;
   const allImages = room.galleryImages.length > 0 ? room.galleryImages : (room.heroImage ? [room.heroImage] : []);
@@ -118,36 +124,8 @@ export function RoomDetailModal({ room, onClose }: RoomDetailModalProps) {
                 </button>
               )}
             </div>
-            {room.features.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-                {room.features.map((f) => (
-                  <span key={f} className="bf-retreat-card-tag" style={{ fontSize: 10, padding: '3px 8px' }}>{f}</span>
-                ))}
-              </div>
-            )}
-            <div className="bf-room-detail-info">
-              <div className="bf-room-detail-stat">
-                <div className="bf-room-detail-stat-label">Category</div>
-                <div className="bf-room-detail-stat-value">{room.category}</div>
-              </div>
-              <div className="bf-room-detail-stat">
-                <div className="bf-room-detail-stat-label">Occupancy</div>
-                <div className="bf-room-detail-stat-value">{room.maxOccupancy} {room.isShared ? 'beds' : 'guests'}</div>
-              </div>
-              <div className="bf-room-detail-stat">
-                <div className="bf-room-detail-stat-label">Type</div>
-                <div className="bf-room-detail-stat-value">{room.isShared ? 'Shared' : 'Private'}</div>
-              </div>
-            </div>
-            {room.beds.length > 0 && (
-              <div className="bf-room-detail-beds">
-                {room.beds.map((b) => (
-                  <span key={b.id} className="bf-retreat-card-tag bf-bed-tag" style={{ fontSize: 10, padding: '2px 8px' }}>
-                    {b.label} ({b.bedType})
-                  </span>
-                ))}
-              </div>
-            )}
+            {/* Same facts as the Rooms list and the card (Geoff, 2026-Dec-07) */}
+            <RoomFacts room={room} dict={dict} occupants={occupants} onGuestClick={onGuestClick} size="md" />
             {/* Short description — bold, slightly larger */}
             {room.description && (
               <p style={{ fontSize: 14, fontWeight: 600, color: '#444', marginTop: 12, lineHeight: 1.5 }}>
@@ -166,7 +144,14 @@ export function RoomDetailModal({ room, onClose }: RoomDetailModalProps) {
             <RoomLayoutSection
               roomId={room.id}
               beds={room.beds.map((b) => ({ id: b.id, label: b.label, bedType: b.bedType, capacity: b.capacity, code: b.code }))}
-              queenPairs={(room.pairs ?? []).filter((p) => p.kind === 'queen_shared').map((p) => [p.bedA, p.bedB] as [string, string])}
+              queenPairs={queenPairsOf(room)}
+              occupancy={diagramOccupancy(room, occupants)}
+              onOccupiedClick={(bedId) => {
+                // The diagram shows a Queen Shared pair as its first bed: open whoever is in either half
+                const pair = queenPairsOf(room).find(([a]) => a === bedId);
+                const o = (occupants ?? []).find((x) => x.bedId === bedId || (pair && x.bedId === pair[1]));
+                if (o) onGuestClick?.(o.guest);
+              }}
             />
           </div>
         </div>

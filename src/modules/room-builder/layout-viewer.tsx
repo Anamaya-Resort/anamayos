@@ -26,13 +26,18 @@ interface LayoutViewerProps {
   aspectRatio?: number;
   maxHeight?: number;
   minHeight?: number;
+  /** Bed names/codes on beds (off for small card snapshots) */
+  showBedLabels?: boolean;
+  /** Light text (bed + guest) on taken beds, brand tone only */
+  showOccupiedText?: boolean;
+  onOccupiedClick?: (bedId: string) => void;
 }
 
 /**
  * Read-only room layout viewer. Uses the shared RoomBaseRenderer + BookingOverlay.
  * Drop-in replacement for the old monolithic LayoutViewer.
  */
-export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy = [], onBedClick, selectedBedId, occupiedTone, aspectRatio, maxHeight, minHeight }: LayoutViewerProps) {
+export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy = [], onBedClick, selectedBedId, occupiedTone, aspectRatio, maxHeight, minHeight, showBedLabels, showOccupiedText, onOccupiedClick }: LayoutViewerProps) {
   const beds = mergeQueenPairs(rawBeds, queenPairs);
   // Note: `unit` is accepted for backward compat but not used — base renderer auto-scales
   return (
@@ -49,8 +54,9 @@ export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy 
             offsetX={offsetX}
             offsetY={offsetY}
             resortConfig={layoutJson.resortConfig}
+            showBedLabels={showBedLabels}
           >
-            {(occupancy.length > 0 || onBedClick || selectedBedId) && (
+            {(occupancy.length > 0 || onBedClick || selectedBedId || onOccupiedClick) && (
               <BookingOverlay
                 layoutJson={layoutJson}
                 beds={beds}
@@ -61,6 +67,8 @@ export function LayoutViewer({ layoutJson, beds: rawBeds, queenPairs, occupancy 
                 selectedBedId={selectedBedId}
                 onBedClick={onBedClick}
                 occupiedTone={occupiedTone}
+                showOccupiedText={showOccupiedText}
+                onOccupiedClick={onOccupiedClick}
               />
             )}
           </RoomBaseRenderer>

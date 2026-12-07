@@ -5,3 +5,5 @@ export { RoomDetailModal } from './room-detail-modal';
 export { fetchRoomData } from './fetch-rooms';
 export type { RoomData, RoomCardMode, BedAvailability } from './types';
 export { RoomsPageBody } from './rooms-page-body';
+export { RetreatRoomsSection } from './retreat-rooms-section';
+export { fetchRetreatOccupancy } from './retreat-occupancy';

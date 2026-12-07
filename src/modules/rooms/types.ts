@@ -35,3 +35,25 @@ export interface BedAvailability {
   bedId: string;
   isAvailable: boolean;
 }
+
+/** A guest staying in a room during one retreat (Geoff, 2026-Dec-07) */
+export interface GuestInfo {
+  bookingId: string;
+  name: string;
+  retreatName: string;
+  startDate: string | null;
+  endDate: string | null;
+  /** Others booked with them (partner / friend group) */
+  party: string[];
+  age: number | null;
+  gender: string | null;
+  dietary: string | null;
+  roomRequest: string | null;
+}
+
+/** Which bed a guest is in. estimated = filled in from the booking's room (no bed chosen yet). */
+export interface Occupant {
+  bedId: string;
+  estimated: boolean;
+  guest: GuestInfo;
+}

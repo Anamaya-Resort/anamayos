@@ -5,7 +5,8 @@ import { Info } from 'lucide-react';
 import { RoomDetailModal } from './room-detail-modal';
 import { RoomCardFooter } from './room-card-footer';
 import en, { type TranslationKeys } from '@/i18n/en';
-import type { RoomData, RoomCardMode } from './types';
+import { GuestModal } from './guest-modal';
+import type { RoomData, RoomCardMode, Occupant, GuestInfo } from './types';
 
 interface RoomCardProps {
   room: RoomData;
@@ -14,11 +15,12 @@ interface RoomCardProps {
   availableBeds?: number;
   onSelect?: () => void;
   dict?: TranslationKeys;
-  /** For one retreat: beds already taken (shown terra cotta). Leave out for the general view. */
-  occupiedBedIds?: string[];
+  /** For one retreat: who is in which bed (taken beds show terra cotta). Leave out for the general view. */
+  occupants?: Occupant[];
 }
 
-export function RoomCard({ room, mode, isSelected, availableBeds, onSelect, dict, occupiedBedIds }: RoomCardProps) {
+export function RoomCard({ room, mode, isSelected, availableBeds, onSelect, dict, occupants }: RoomCardProps) {
+  const [guest, setGuest] = useState<GuestInfo | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [imgIndex, setImgIndex] = useState(0);
   const [fading, setFading] = useState(false);
@@ -115,7 +117,7 @@ export function RoomCard({ room, mode, isSelected, availableBeds, onSelect, dict
         </div>
 
         {/* Footer: same data as the Rooms list (Geoff, 2026-Dec-07) */}
-        <RoomCardFooter room={room} dict={dict ?? en} occupiedBedIds={occupiedBedIds} hideExtra={mode === 'select'} />
+        <RoomCardFooter room={room} dict={dict ?? en} occupants={occupants} hideExtra={mode === 'select'} onGuestClick={setGuest} />
         {mode === 'select' && availableBeds !== undefined && (
           <p className="bf-retreat-card-spots" style={{ padding: '0 10px 8px' }}>
             {isUnavailable ? 'Fully booked' : `${availableBeds} beds available`}
@@ -124,8 +126,9 @@ export function RoomCard({ room, mode, isSelected, availableBeds, onSelect, dict
       </div>
 
       {detailOpen && (
-        <RoomDetailModal room={room} onClose={() => setDetailOpen(false)} />
+        <RoomDetailModal room={room} dict={dict ?? en} occupants={occupants} onGuestClick={setGuest} onClose={() => setDetailOpen(false)} />
       )}
+      <GuestModal guest={guest} dict={dict ?? en} onClose={() => setGuest(null)} />
     </>
   );
 }

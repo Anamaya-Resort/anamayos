@@ -7,6 +7,8 @@ import { decodeHtml } from '@/lib/decode-html';
 import { RetreatActions } from '@/modules/retreats/retreat-actions';
 import { getSessionLocale } from '@/lib/session';
 import type { Locale } from '@/config/app';
+import { fetchRoomData, fetchRetreatOccupancy, RetreatRoomsSection } from '@/modules/rooms';
+import { getDictionary } from '@/i18n';
 
 export const metadata = { title: 'Retreat Detail — AO Platform' };
 
@@ -150,6 +152,9 @@ export default async function RetreatDetailPage({
     .order('sort_order');
   const workshops = (workshopsRaw ?? []) as Array<Record<string, unknown>>;
 
+  // Room cards with this retreat's guests in their beds
+  const [roomCards, occupancy] = await Promise.all([fetchRoomData(), fetchRetreatOccupancy(id)]);
+
   const retreatCardData = {
     id: r.id as string,
     name: decodeHtml(r.name as string),
@@ -196,6 +201,8 @@ export default async function RetreatDetailPage({
       </div>
 
       <RetreatRoster rows={rows} currency={currency} locale={locale} />
+
+      <RetreatRoomsSection rooms={roomCards} occupants={Object.fromEntries(occupancy)} dict={getDictionary(locale)} />
 
       {workshops.length > 0 && (
         <div className="space-y-3">
