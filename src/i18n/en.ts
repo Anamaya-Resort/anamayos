@@ -326,6 +326,13 @@ const en = {
     incomplete: 'Incomplete — please fill in',
   },
   retreats: {
+    currentlyRunning: 'Currently Running',
+    upcomingList: 'Upcoming Retreats List',
+    headClass_independent: 'INDEPENDENT',
+    headClass_private: 'PRIVATE',
+    headClass_special: 'SPECIAL',
+    headClass_anamaya: 'ANAMAYA IN-HOUSE',
+    headClass_ytt: 'TEACHER TRAINING',
     title: 'Retreats',
     addRetreat: 'New Retreat',
     searchPlaceholder: 'Search retreats...',

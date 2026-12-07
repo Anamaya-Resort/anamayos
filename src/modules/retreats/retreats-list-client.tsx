@@ -11,6 +11,7 @@ import type { ActiveRetreatData } from '@/components/shared/active-retreat-card'
 import { decodeHtml } from '@/lib/decode-html';
 import { RetreatsTable } from './retreats-table';
 import type { RoomOcc } from './retreat-class';
+import { retreatClass } from './retreat-class';
 import { formatDateRange } from '@/lib/format-date';
 import { Plus, ChevronDown, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -39,6 +40,12 @@ export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
   );
   const regular = retreats.filter((r) => (r.status as string) !== 'deleted' && !active.includes(r));
   const deleted = retreats.filter((r) => (r.status as string) === 'deleted');
+  // Upcoming = not finished yet (the table below also lists past retreats further down)
+  const upcomingCount = regular.filter((r) => r.start_date && ((r.end_date as string | null) ?? (r.start_date as string)) >= now).length;
+  const classLabels: Record<ReturnType<typeof retreatClass>, string> = {
+    independent: dict.retreats.headClass_independent, private: dict.retreats.headClass_private,
+    special: dict.retreats.headClass_special, anamaya: dict.retreats.headClass_anamaya, ytt: dict.retreats.headClass_ytt,
+  };
 
   // For active retreats, determine check-in/check-out status
   // Saturday is check-in/check-out day
@@ -71,10 +78,12 @@ export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
       {/* Active retreats — full-width panels */}
       {active.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Currently Running ({active.length})
+          <h3 className="text-2xl font-semibold text-muted-foreground uppercase tracking-wider">
+            {dict.retreats.currentlyRunning} ({active.length})
             {isSaturday && <span className="ml-2 text-primary">Check-in / Check-out Day</span>}
           </h3>
+          {/* Two per row on wide screens; a third wraps to the next row at half width */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {active.map((r) => {
             const leader = r.persons as Record<string, unknown> | null;
             const isCheckInDay = isSaturday && (r.start_date as string) === now;
@@ -94,11 +103,19 @@ export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
 
             return (
               <ActiveRetreatCard key={r.id as string} retreat={retreatData}
-                label={label} labelColor={labelColor} locale={locale}
+                label={label} labelColor={labelColor} locale={locale} dateStyle="long"
+                classLabel={classLabels[retreatClass(r)]}
                 onClick={() => router.push(`/dashboard/retreats/${r.id}`)} />
             );
           })}
+          </div>
         </div>
+      )}
+
+      {upcomingCount > 0 && (
+        <h3 className="text-2xl font-semibold text-muted-foreground uppercase tracking-wider">
+          {dict.retreats.upcomingList} ({upcomingCount})
+        </h3>
       )}
 
       {/* Regular retreats table */}

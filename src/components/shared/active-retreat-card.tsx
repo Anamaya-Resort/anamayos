@@ -3,7 +3,7 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
-import { formatDate } from '@/lib/format-date';
+import { formatDate, formatDateLong } from '@/lib/format-date';
 import type { Locale } from '@/config/app';
 
 export interface ActiveRetreatData {
@@ -24,11 +24,18 @@ interface Props {
   retreat: ActiveRetreatData;
   label?: string; // "CURRENT RETREAT", "CHECKING OUT TODAY", etc.
   labelColor?: string; // CSS color for the label
+  /** Retreat class after the label, in black: "CURRENT RETREAT - INDEPENDENT" */
+  classLabel?: string;
+  /** 'long' = American style, e.g. December 5, 2026 */
+  dateStyle?: 'short' | 'long';
   onClick?: () => void;
   locale?: Locale;
 }
 
-export function ActiveRetreatCard({ retreat, label, labelColor, onClick, locale = 'en' }: Props) {
+export function ActiveRetreatCard({ retreat, label, labelColor, classLabel, dateStyle = 'short', onClick, locale = 'en' }: Props) {
+  const fmt = (d: string | null) => (dateStyle === 'long' ? formatDateLong(d, locale) : formatDate(d, locale));
+  // Skip "with [leader]" when the retreat name already ends with the leader ("Retreat - Esther Hamar")
+  const leaderInName = !!retreat.leader_name && decodeHtml(retreat.name).toLowerCase().includes(retreat.leader_name.toLowerCase());
   const imgObj = retreat.images as Record<string, { url?: string }> | null;
   const imgUrl = retreat.feature_image_url || imgObj?.large?.url || imgObj?.full?.url || imgObj?.medium?.url || null;
 
@@ -50,10 +57,11 @@ export function ActiveRetreatCard({ retreat, label, labelColor, onClick, locale 
                 <p className="text-xl font-bold uppercase tracking-wider mb-1"
                   style={{ color: labelColor ?? 'var(--retreat-active)' }}>
                   {label}
+                  {classLabel && <span className="text-foreground"> - {classLabel}</span>}
                 </p>
               )}
               <h3 className="font-semibold text-base">{decodeHtml(retreat.name)}</h3>
-              {retreat.leader_name && <p className="text-xs text-muted-foreground">with {retreat.leader_name}</p>}
+              {retreat.leader_name && !leaderInName && <p className="text-xs text-muted-foreground">with {retreat.leader_name}</p>}
             </div>
             <span className="text-[10px] font-medium px-2 py-0.5 rounded shrink-0" style={{
               backgroundColor: 'color-mix(in srgb, var(--retreat-active) 20%, transparent)',
@@ -61,7 +69,7 @@ export function ActiveRetreatCard({ retreat, label, labelColor, onClick, locale 
             }}>Active</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            {formatDate(retreat.start_date, locale)} — {formatDate(retreat.end_date, locale)}
+            {fmt(retreat.start_date)} — {fmt(retreat.end_date)}
           </p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             {retreat.max_capacity != null && <span>Capacity: {retreat.available_spaces ?? '?'}/{retreat.max_capacity}</span>}

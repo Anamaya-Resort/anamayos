@@ -320,6 +320,13 @@ const es: TranslationKeys = {
     incomplete: 'Incompleto — por favor complete',
   },
   retreats: {
+    currentlyRunning: 'En curso',
+    upcomingList: 'Lista de próximos retiros',
+    headClass_independent: 'INDEPENDIENTE',
+    headClass_private: 'PRIVADO',
+    headClass_special: 'ESPECIAL',
+    headClass_anamaya: 'ANAMAYA IN-HOUSE',
+    headClass_ytt: 'FORMACIÓN DE PROFESORES',
     title: 'Retiros',
     addRetreat: 'Nuevo Retiro',
     searchPlaceholder: 'Buscar retiros...',
