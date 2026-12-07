@@ -1,4 +1,5 @@
 import { getSession } from '@/lib/session';
+import { allRows } from '@/lib/supabase/all-rows';
 import { checkCronOrSessionAuth } from '@/lib/cron-auth';
 import { createServiceClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -376,7 +377,7 @@ export async function POST(request: Request) {
         send({ step: 'people', status: 'done', count: `${peopleImported}/${rgPeople.length}` });
 
         // Build person lookup
-        const { data: allPersons } = await supabase.from('persons').select('id, rg_id');
+        const allPersons = await allRows<{ id: string; rg_id: number | null }>((f, t) => supabase.from('persons').select('id, rg_id').order('id').range(f, t));
         const personByRgId = new Map<number, string>();
         for (const pe of (allPersons ?? []) as Array<{ id: string; rg_id: number | null }>) {
           if (pe.rg_id) personByRgId.set(pe.rg_id, pe.id);
@@ -434,7 +435,7 @@ export async function POST(request: Request) {
         }
         send({ step: 'retreats', status: 'done', count: `${retreatsImported}/${rgPrograms.length}` });
 
-        const { data: allRetreats } = await supabase.from('retreats').select('id, rg_id');
+        const allRetreats = await allRows<{ id: string; rg_id: number | null }>((f, t) => supabase.from('retreats').select('id, rg_id').order('id').range(f, t));
         const retreatByRgId = new Map<number, string>();
         for (const r of (allRetreats ?? []) as Array<{ id: string; rg_id: number | null }>) {
           if (r.rg_id) retreatByRgId.set(r.rg_id, r.id);
@@ -501,7 +502,7 @@ export async function POST(request: Request) {
 
         if (since) {
           const seen = new Set(rgRegs.map((r) => r.id));
-          const { data: haveRows } = await supabase.from('bookings').select('rg_id');
+          const haveRows = await allRows<{ rg_id: number | null }>((f, t) => supabase.from('bookings').select('rg_id').order('id').range(f, t));
           const have = new Set(
             ((haveRows ?? []) as Array<{ rg_id: number | null }>)
               .map((b) => b.rg_id)
@@ -616,7 +617,7 @@ export async function POST(request: Request) {
         }
         send({ step: 'bookings', status: 'done', count: `${bookingsImported}/${rgRegs.length} (${bookingsFailed} failed)` });
 
-        const { data: allBookings } = await supabase.from('bookings').select('id, rg_id');
+        const allBookings = await allRows<{ id: string; rg_id: number | null }>((f, t) => supabase.from('bookings').select('id, rg_id').order('id').range(f, t));
         const bookingByRgId = new Map<number, string>();
         for (const b of (allBookings ?? []) as Array<{ id: string; rg_id: number | null }>) {
           if (b.rg_id) bookingByRgId.set(b.rg_id, b.id);
@@ -662,25 +663,27 @@ export async function POST(request: Request) {
         // 9. TRANSACTIONS
         // ============================================================
         send({ step: 'transactions', status: 'fetching' });
+        // ALWAYS the full payment list, never just "since last sync" (2026-Dec-07). Two reasons:
+        // a payment can show up in the API after its date (same late-visibility problem as
+        // registrations above), and a payment saved before its booking existed here was stored
+        // with no booking attached and never looked at again. Re-saving every payment each run
+        // re-attaches it as soon as its booking exists. About 30 paged calls; saved in batches.
         let rgTrans: Awaited<ReturnType<typeof fetchRGTransactions>> = [];
         try {
-          rgTrans = await fetchRGTransactions(since);
+          rgTrans = await fetchRGTransactions();
         } catch (e) {
           sendError('transactions', (e as Error).message);
         }
         let transImported = 0;
-
-        for (let i = 0; i < rgTrans.length; i++) {
-          const tx = rgTrans[i];
+        const txRows: Array<Record<string, unknown>> = [];
+        for (const tx of rgTrans) {
           const txClass = TX_CLASS_MAP[tx.class ?? ''];
           const txCat = TX_CAT_MAP[tx.category ?? ''];
           if (!txClass || !txCat) { sendError('transactions', `${tx.id}: unknown class/category`); continue; }
-
           const personId = tx.person_id ? personByRgId.get(tx.person_id) : null;
           const bookingId = tx.registration_id ? bookingByRgId.get(tx.registration_id) : null;
           const retreatId = tx.program_id ? retreatByRgId.get(tx.program_id) : null;
-
-          const { error } = await supabase.from('transactions').upsert({
+          txRows.push({
             rg_id: tx.id, submitted_at: tx.submitted ?? new Date().toISOString(),
             trans_date: tx.trans_date ?? null, class: txClass, category: txCat,
             status: tx.status ?? 'complete', description: tx.description ?? null,
@@ -694,12 +697,15 @@ export async function POST(request: Request) {
             is_addon: tx.is_addon ?? false, fund_method: tx.fund_method ?? null,
             merchant_name: tx.merchant_name ?? null, merchant_trans_id: tx.merchant_trans_id ?? null,
             revenue: tx.revenue ?? {}, notes: tx.notes ?? null, gl_code: tx.glcode ?? null,
-          }, { onConflict: 'rg_id' });
-          if (error) sendError('transactions', `${tx.id}: ${error.message}`);
-          else transImported++;
-          if ((i + 1) % 50 === 0 || i === rgTrans.length - 1) {
-            send({ step: 'transactions', status: 'importing', count: `${i + 1}/${rgTrans.length}` });
-          }
+          });
+        }
+        const TX_BATCH = 500;
+        for (let i = 0; i < txRows.length; i += TX_BATCH) {
+          const chunk = txRows.slice(i, i + TX_BATCH);
+          const { error } = await supabase.from('transactions').upsert(chunk, { onConflict: 'rg_id' });
+          if (error) sendError('transactions', `batch ${i / TX_BATCH + 1}: ${error.message}`);
+          else transImported += chunk.length;
+          send({ step: 'transactions', status: 'importing', count: `${Math.min(i + TX_BATCH, txRows.length)}/${rgTrans.length}` });
         }
         send({ step: 'transactions', status: 'done', count: `${transImported}/${rgTrans.length}` });
 

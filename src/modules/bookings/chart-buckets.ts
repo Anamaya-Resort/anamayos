@@ -36,25 +36,7 @@ export function weekBucket(d: Date): { year: number; week: number } {
   return { year, week };
 }
 
-/**
- * Reads every row, 1000 at a time.
- *
- * PostgREST caps a response at 1000 rows and says nothing about it. These
- * queries span all history, which is already past that cap, so a single
- * unpaginated select would quietly undercount the earliest years.
- */
-export async function allRows<T>(
-  run: (from: number, to: number) => PromiseLike<{ data: T[] | null }>,
-): Promise<T[]> {
-  const page = 1000;
-  const out: T[] = [];
-  for (let from = 0; ; from += page) {
-    const { data } = await run(from, from + page - 1);
-    const rows = data ?? [];
-    out.push(...rows);
-    if (rows.length < page) return out;
-  }
-}
+export { allRows } from '@/lib/supabase/all-rows';
 
 /** Turns a `${year}:${n}` tally into the shape the chart draws. */
 export function toSeries(

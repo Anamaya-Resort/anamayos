@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchWTTransactions } from '@/lib/wetravel';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export type WeTravelImportResult = {
   imported: number;
@@ -30,13 +31,16 @@ export async function importWeTravelTransactions(
   supabase: SupabaseClient,
   onProgress?: (imported: number, total: number) => void,
 ): Promise<WeTravelImportResult> {
-  const [{ data: allPersons }, { data: knownRows }] = await Promise.all([
-    supabase.from('persons').select('id, email'),
-    supabase
+  // Whole-table reads go through allRows: a plain select stops at 1000 rows without saying so
+  const [allPersons, knownRows] = await Promise.all([
+    allRows<{ id: string; email: string }>((f, t) => supabase.from('persons').select('id, email').order('id').range(f, t)),
+    allRows<{ merchant_trans_id: string | null }>((f, t) => supabase
       .from('transactions')
       .select('merchant_trans_id')
       .eq('merchant_name', 'WeTravel')
-      .not('merchant_trans_id', 'is', null),
+      .not('merchant_trans_id', 'is', null)
+      .order('id')
+      .range(f, t)),
   ]);
   const personByEmail = new Map<string, string>();
   for (const p of (allPersons ?? []) as Array<{ id: string; email: string }>) {
