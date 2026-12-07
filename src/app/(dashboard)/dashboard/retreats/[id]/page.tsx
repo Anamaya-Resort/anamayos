@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
-import { RetreatHeader, RetreatAtAGlance, RetreatRoster, type RosterRow } from '@/modules/retreats';
+import { RetreatHeader, RetreatAtAGlance } from '@/modules/retreats';
+import { BookingTable, getBookings } from '@/modules/bookings';
+import { Card, CardContent } from '@/components/ui/card';
 import type { RoomOcc } from '@/modules/retreats/retreat-class';
 import { PageHeader } from '@/components/shared';
 import { RetreatCard } from '@/components/shared/retreat-card';
@@ -41,112 +43,15 @@ export default async function RetreatDetailPage({
   const leader = r.persons as Record<string, unknown> | null;
   const currency = (r.currency as string) ?? 'USD';
 
-  // 2. All bookings for this retreat with guest + room + lodging data
-  const { data: bookingsRaw } = await supabase
-    .from('bookings')
-    .select(`
-      id, reference_code, status, booking_type, num_guests, total_amount, notes,
-      check_in, check_out,
-      rooms(name),
-      lodging_types(name, occupancy_type),
-      persons(full_name, email, gender)
-    `)
-    .eq('retreat_id', id)
-    .not('status', 'in', '("cancelled","no_show")')
-    .order('check_in');
+  // 2. Guest list: the SAME bookings list and table as the Bookings page (Geoff, 2026-Dec-07),
+  // limited to this retreat, so +1 sharers, Ref#, status and payment read identically in both places.
+  const bookings = await getBookings({ retreatId: id });
 
-  const bookings = (bookingsRaw ?? []) as Array<Record<string, unknown>>;
-
-  // 3. Get booking IDs for transaction + participant lookups
-  const bookingIds = bookings.map((b) => b.id as string);
-
-  // 4-6. Run transactions, participants, and dietary lookups in PARALLEL
-  const depositMap = new Map<string, { amount: number; date: string | null }>();
-  const participantMap = new Map<string, Record<string, unknown>>();
-  const dietaryMap = new Map<string, string>();
-
-  if (bookingIds.length > 0) {
-    const [txResult, partResult, personResult, roleDefResult] = await Promise.all([
-      // Money actually received (complete payments minus refunds): one shared definition, see docs/finance-data-flow.md
-      supabase.from('payments_received').select('booking_id, amount, trans_date')
-        .in('booking_id', bookingIds).order('trans_date'),
-      supabase.from('booking_participants').select('booking_id, transport_arrival, arrival_notes, arrival_time')
-        .in('booking_id', bookingIds).eq('is_primary', true),
-      supabase.from('bookings').select('id, person_id').in('id', bookingIds),
-      supabase.from('roles').select('id').eq('slug', 'guest').single(),
-    ]);
-
-    // Process transactions
-    for (const tx of (txResult.data ?? []) as Array<{ booking_id: string; amount: number | string; trans_date: string | null }>) {
-      const existing = depositMap.get(tx.booking_id);
-      depositMap.set(tx.booking_id, { amount: (existing?.amount ?? 0) + Number(tx.amount), date: existing?.date ?? tx.trans_date });
-    }
-
-    // Process participants
-    for (const p of (partResult.data ?? []) as Array<Record<string, unknown>>) {
-      participantMap.set(p.booking_id as string, p);
-    }
-
-    // Process dietary (remaining sequential queries, but first batch was parallel)
-    const pIds = (personResult.data ?? []).map((b: Record<string, unknown>) => b.person_id as string).filter(Boolean);
-    const bookingToPersonId = new Map((personResult.data ?? []).map((b: Record<string, unknown>) => [b.id as string, b.person_id as string]));
-
-    if (pIds.length > 0 && roleDefResult.data) {
-      const [personRolesResult] = await Promise.all([
-        supabase.from('person_roles').select('id, person_id').in('person_id', pIds)
-          .eq('role_id', roleDefResult.data.id).eq('status', 'active'),
-      ]);
-      const personRoles = (personRolesResult.data ?? []) as Array<Record<string, unknown>>;
-      const prIds = personRoles.map((pr) => pr.id as string);
-      const personToRole = new Map(personRoles.map((pr) => [pr.person_id as string, pr.id as string]));
-
-      if (prIds.length > 0) {
-        const { data: guestDetails } = await supabase.from('guest_details')
-          .select('person_role_id, dietary_restrictions').in('person_role_id', prIds);
-        const roleToDietary = new Map((guestDetails ?? []).map((gd: Record<string, unknown>) => [gd.person_role_id as string, gd.dietary_restrictions as string]));
-        for (const [bookingId, personId] of bookingToPersonId) {
-          const roleId = personToRole.get(personId);
-          if (roleId) { const d = roleToDietary.get(roleId); if (d) dietaryMap.set(bookingId, d); }
-        }
-      }
-    }
-  }
-
-  // 7. Build roster rows
-  const rows: RosterRow[] = bookings.map((b) => {
-    const room = b.rooms as Record<string, unknown> | null;
-    const person = b.persons as Record<string, unknown> | null;
-    const deposit = depositMap.get(b.id as string);
-    const participant = participantMap.get(b.id as string);
-    const totalAmount = Number(b.total_amount) || 0;
-    const depositAmount = deposit?.amount ?? 0;
-
-    return {
-      bookingId: b.id as string,
-      roomName: (room?.name as string) ?? '—',
-      bookingType: (b.booking_type as string) ?? null,
-      guestName: (person?.full_name as string) ?? null,
-      notes: (b.notes as string) ?? null,
-      email: (person?.email as string) ?? null,
-      gender: (person?.gender as string) ?? null,
-      totalAmount,
-      depositAmount,
-      depositDate: deposit?.date ?? null,
-      balance: Math.max(0, totalAmount - depositAmount),
-      pickupLocation: (participant?.transport_arrival as string) ?? null,
-      operator: (participant?.arrival_notes as string) ?? null,
-      arrivalTime: (participant?.arrival_time as string) ?? null,
-      dietary: dietaryMap.get(b.id as string) ?? null,
-    };
-  });
-
-  // Sort by room name
-  rows.sort((a, b) => a.roomName.localeCompare(b.roomName));
-
-  // Compute totals for header
-  const totalRevenue = rows.reduce((s, r) => s + r.totalAmount, 0);
-  const totalDeposits = rows.reduce((s, r) => s + r.depositAmount, 0);
-  const totalBalance = rows.reduce((s, r) => s + r.balance, 0);
+  // Totals for the header: active bookings only, money from the shared payments_received view
+  const active = bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'no_show');
+  const totalRevenue = active.reduce((s, b) => s + (Number(b.total_amount) || 0), 0);
+  const totalDeposits = active.reduce((s, b) => s + b.amount_paid, 0);
+  const totalBalance = active.reduce((s, b) => s + b.balance_due, 0);
 
   // Optional workshops on this retreat
   const { data: workshopsRaw } = await supabase
@@ -201,7 +106,11 @@ export default async function RetreatDetailPage({
         </div>
       </div>
 
-      <RetreatRoster rows={rows} currency={currency} locale={locale} />
+      <Card>
+        <CardContent className="pt-6">
+          <BookingTable bookings={bookings} dict={getDictionary(locale)} locale={locale} />
+        </CardContent>
+      </Card>
 
       <RetreatRoomsSection rooms={roomCards} occupants={Object.fromEntries(occupancy)} dict={getDictionary(locale)} />
 

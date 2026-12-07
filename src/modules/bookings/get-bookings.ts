@@ -23,10 +23,12 @@ const LIST_COLUMNS = 'id, reference_code, status, check_in, check_out, num_guest
 interface GetBookingsOptions {
   limit?: number;
   orderBy?: 'check_in' | 'created_at';
+  /** Only this retreat's bookings (retreat page guest list, same table as Bookings) */
+  retreatId?: string;
 }
 
 export async function getBookings(options: GetBookingsOptions = {}): Promise<BookingListItem[]> {
-  const { limit = 2000, orderBy = 'check_in' } = options;
+  const { limit = 2000, orderBy = 'check_in', retreatId } = options;
 
   try {
     const supabase = createServiceClient();
@@ -39,6 +41,7 @@ export async function getBookings(options: GetBookingsOptions = {}): Promise<Boo
     if (orderBy === 'created_at') {
       query = query.order('check_in', { ascending: false });
     }
+    if (retreatId) query = query.eq('retreat_id', retreatId);
 
     const { data, error } = await query.limit(limit);
 
@@ -47,12 +50,12 @@ export async function getBookings(options: GetBookingsOptions = {}): Promise<Boo
     // Money actually received per booking (complete payments minus refunds; discounts are
     // already off the booking total). Shared definition: docs/finance-data-flow.md. Paged,
     // because a plain select stops at 1000 rows without saying so.
-    const txData = await allRows<{ booking_id: string; amount: number | string }>((f, t) => supabase
-      .from('payments_received')
-      .select('booking_id, amount')
-      .not('booking_id', 'is', null)
-      .order('id')
-      .range(f, t));
+    const ids = retreatId ? data.map((r) => (r as Record<string, unknown>).id as string) : null;
+    const txData = await allRows<{ booking_id: string; amount: number | string }>((f, t) => {
+      let q = supabase.from('payments_received').select('booking_id, amount').not('booking_id', 'is', null);
+      if (ids) q = q.in('booking_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+      return q.order('id').range(f, t);
+    });
 
     const paymentsByBooking = new Map<string, number>();
     for (const tx of txData) {
