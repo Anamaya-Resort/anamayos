@@ -7,6 +7,7 @@ import { traceShapePath, traceInnerPath, traceRemovedWalls, traceOutlineSkipping
 import {
   BED_PRESETS, DEFAULT_RESORT_CONFIG,
   type LayoutJson, type ResortConfig, type TextStyle,
+  BASE_SCALE,
 } from './types';
 import {
   WALL_COLOR, WALL_THICKNESS_M,
@@ -29,6 +30,8 @@ export interface RoomBaseRendererProps {
   showOpenings?: boolean;
   /** Bed name + code on beds (off for small room-card snapshots) */
   showBedLabels?: boolean;
+  /** No text at all: titles, labels, bed and furniture text (small room-card snapshots) */
+  textless?: boolean;
   children?: React.ReactNode;
 }
 
@@ -41,9 +44,13 @@ export interface RoomBaseRendererProps {
 export function RoomBaseRenderer({
   layoutJson, beds, scale, offsetX: ox, offsetY: oy,
   resortConfig,
-  showLabels = true, showTitles = true, showArrows = true, showOpenings = true, showBedLabels = true,
+  showLabels: showLabelsProp = true, showTitles: showTitlesProp = true, showArrows = true, showOpenings = true, showBedLabels: showBedLabelsProp = true,
+  textless = false,
   children,
 }: RoomBaseRendererProps) {
+  const showLabels = showLabelsProp && !textless;
+  const showTitles = showTitlesProp && !textless;
+  const showBedLabels = showBedLabelsProp && !textless;
   const allShapes = layoutJson.shapes ?? [];
   const allBeds = layoutJson.beds ?? [];
   const allLabels = layoutJson.labels ?? [];
@@ -158,7 +165,7 @@ export function RoomBaseRenderer({
           const fw = item.width * scale, fd = item.depth * scale;
           const isCircle = item.shape === 'circle';
           const isSemiCircle = item.shape === 'semicircle';
-          const noText = !item.label;
+          const noText = !item.label || textless;
           return (
             <Group key={item.id} x={item.x * scale + ox} y={item.y * scale + oy} rotation={item.rotation}>
               {isCircle ? (
@@ -264,13 +271,15 @@ export function RoomBaseRenderer({
             const ax1 = ar.x1 * scale + ox, ay1 = ar.y1 * scale + oy;
             const ax2 = ar.x2 * scale + ox, ay2 = ar.y2 * scale + oy;
             const angle = Math.atan2(ay2 - ay1, ax2 - ax1);
-            const headLen = 10;
+            // Arrows scale with the drawing (Geoff, 2026-Dec-07: they stayed full size in small snapshots)
+            const k = Math.max(0.2, Math.min(2.5, scale / BASE_SCALE));
+            const headLen = 10 * k;
             const h1x = ax2 - headLen * Math.cos(angle - 0.4), h1y = ay2 - headLen * Math.sin(angle - 0.4);
             const h2x = ax2 - headLen * Math.cos(angle + 0.4), h2y = ay2 - headLen * Math.sin(angle + 0.4);
             return (
               <Group key={ar.id}>
-                <Line points={[ax1, ay1, ax2, ay2]} stroke={TEXT_PRIMARY} strokeWidth={2} lineCap="round" />
-                <Line points={[h1x, h1y, ax2, ay2, h2x, h2y]} stroke={TEXT_PRIMARY} strokeWidth={2} lineCap="round" lineJoin="round" />
+                <Line points={[ax1, ay1, ax2, ay2]} stroke={TEXT_PRIMARY} strokeWidth={2 * k} lineCap="round" />
+                <Line points={[h1x, h1y, ax2, ay2, h2x, h2y]} stroke={TEXT_PRIMARY} strokeWidth={2 * k} lineCap="round" lineJoin="round" />
               </Group>
             );
           })}

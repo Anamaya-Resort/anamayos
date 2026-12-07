@@ -38,7 +38,7 @@ export function RoomCardFooter({ room, dict, occupants, hideExtra, onGuestClick 
                 queenPairs={queenPairsOf(room)}
                 occupancy={diagramOccupancy(room, occupants)}
                 occupiedTone="brand"
-                showBedLabels={false}
+                textless
                 aspectRatio={CARD_SNAPSHOT_H / (CARD_SNAPSHOT_W - 12)}
                 minHeight={CARD_SNAPSHOT_H}
                 maxHeight={CARD_SNAPSHOT_H}
