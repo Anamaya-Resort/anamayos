@@ -1,3 +1,4 @@
+import { shapeBounds } from './path-utils';
 /**
  * Thumbnail generation — exports a room layout as a data URL image.
  * Shows ONLY: room shapes (walls), bed rectangles + pillows, furniture shapes.
@@ -61,7 +62,7 @@ export function generateThumbnailDataUrl(params: ThumbnailParams): string | null
 
   // Compute content bounds
   const allItems: { x: number; y: number; r: number; b: number }[] = [];
-  for (const s of shapes) allItems.push({ x: s.x, y: s.y, r: s.x + s.width, b: s.y + s.depth });
+  for (const s of shapes) allItems.push(shapeBounds(s)); // includes bulging walls
   for (const bp of bedPlacements) {
     const bed = beds.find((b) => b.id === bp.bedId);
     const preset = bed ? BED_PRESETS.find((p) => p.type === bed.bedType) : null;

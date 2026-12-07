@@ -1,4 +1,5 @@
 'use client';
+import { shapeBounds } from './path-utils';
 
 import { useEffect, useRef, useState } from 'react';
 import { BED_PRESETS, BASE_SCALE, type LayoutJson } from './types';
@@ -43,7 +44,7 @@ export function RoomLayoutContainer({ layoutJson, beds, maxHeight = 500, aspectR
 
   // Compute bounding box across ALL element types
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const s of allShapes) { minX = Math.min(minX, s.x); minY = Math.min(minY, s.y); maxX = Math.max(maxX, s.x + s.width); maxY = Math.max(maxY, s.y + s.depth); }
+  for (const s of allShapes) { const e = shapeBounds(s); minX = Math.min(minX, e.x); minY = Math.min(minY, e.y); maxX = Math.max(maxX, e.r); maxY = Math.max(maxY, e.b); } // includes bulging walls
   for (const bp of allBeds) {
     const bed = beds.find((b) => b.id === bp.bedId);
     const preset = bed ? BED_PRESETS.find((p) => p.type === bed.bedType) : null;

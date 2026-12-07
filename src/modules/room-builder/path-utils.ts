@@ -208,3 +208,18 @@ function traceQuarter(ctx: PathCtxNoBegin, sw: number, sh: number, corner: strin
 function ctxBez(ctx: PathCtxNoBegin, c1: [number, number], c2: [number, number], e: [number, number]) {
   ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], e[0], e[1]);
 }
+
+/** A room's outer edges in meters, including any wall bulged outward with a curve
+ *  (Geoff, 2026-Dec-07: snapshots cut off Ananda's bulging wall). Generous by design. */
+export function shapeBounds(s: { x: number; y: number; width: number; depth: number; wallCurves?: Record<string, { offset: number; along: number } | number> }): { x: number; y: number; r: number; b: number } {
+  let x = s.x, y = s.y, r = s.x + s.width, b = s.y + s.depth;
+  for (const [side, raw] of Object.entries(s.wallCurves ?? {})) {
+    const off = Math.abs(parseWallCurve(raw).offset);
+    if (!off) continue;
+    if (side === 'top') y = Math.min(y, s.y - off);
+    else if (side === 'bottom') b = Math.max(b, s.y + s.depth + off);
+    else if (side === 'left') x = Math.min(x, s.x - off);
+    else if (side === 'right') r = Math.max(r, s.x + s.width + off);
+  }
+  return { x, y, r, b };
+}
