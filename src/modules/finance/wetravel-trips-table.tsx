@@ -118,9 +118,10 @@ export function WeTravelTripsTable({ trips, retreats, dict, locale }: { trips: T
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              {linked && (
-                <Link href={`/dashboard/retreats/${linked.id}`} className="shrink-0 text-sm text-primary hover:underline">{t.open}</Link>
-              )}
+              {/* fixed slot so every row's picker lines up, linked or not */}
+              <div className="w-12 shrink-0">
+                {linked && <Link href={`/dashboard/retreats/${linked.id}`} className="text-sm text-primary hover:underline">{t.open}</Link>}
+              </div>
             </div>
           );
         })}
