@@ -320,6 +320,10 @@ const es: TranslationKeys = {
     incomplete: 'Incompleto — por favor complete',
   },
   retreats: {
+    revenue: 'Ingresos',
+    deposits: 'Depósitos',
+    balanceDue: 'Saldo pendiente',
+    atAGlance: 'De un vistazo',
     currentlyRunning: 'En curso',
     upcomingList: 'Lista de próximos retiros',
     headClass_independent: 'INDEPENDIENTE',

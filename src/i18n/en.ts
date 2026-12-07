@@ -326,6 +326,10 @@ const en = {
     incomplete: 'Incomplete — please fill in',
   },
   retreats: {
+    revenue: 'Revenue',
+    deposits: 'Deposits',
+    balanceDue: 'Balance due',
+    atAGlance: 'At a Glance',
     currentlyRunning: 'Currently Running',
     upcomingList: 'Upcoming Retreats List',
     headClass_independent: 'INDEPENDENT',

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
-import { RetreatHeader, RetreatRoster, type RosterRow } from '@/modules/retreats';
+import { RetreatHeader, RetreatAtAGlance, RetreatRoster, type RosterRow } from '@/modules/retreats';
+import type { RoomOcc } from '@/modules/retreats/retreat-class';
 import { PageHeader } from '@/components/shared';
 import { RetreatCard } from '@/components/shared/retreat-card';
 import { decodeHtml } from '@/lib/decode-html';
@@ -28,9 +29,12 @@ export default async function RetreatDetailPage({
   // 1. Retreat header
   const { data: retreat } = await supabase
     .from('retreats')
-    .select('*, persons!retreats_leader_person_id_fkey(full_name)')
+    .select('*, persons!retreats_leader_person_id_fkey(full_name), retreat_teachers(role, sort_order, persons(full_name)), bookings(room_id)')
     .eq('id', id)
+    .eq('bookings.status', 'confirmed')
     .single();
+  // Room sizes for the Avail count (same as the retreats list)
+  const { data: roomOcc } = await supabase.from('rooms').select('id, name, regular_occupancy, max_occupancy');
 
   if (!retreat) notFound();
   const r = retreat as Record<string, unknown>;
@@ -178,22 +182,18 @@ export default async function RetreatDetailPage({
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:col-span-2">
           <RetreatHeader
-            name={decodeHtml(r.name as string)}
-            teacher={(leader?.full_name as string) ?? null}
-            startDate={r.start_date as string | null}
-            endDate={r.end_date as string | null}
-            status={r.status as string}
-            maxCapacity={r.max_capacity as number | null}
-            bookedCount={rows.filter((row) => row.guestName).length}
+            retreat={r}
+            rooms={(roomOcc ?? []) as RoomOcc[]}
+            dict={getDictionary(locale)}
+            locale={locale}
             totalRevenue={totalRevenue}
             totalDeposits={totalDeposits}
             totalBalance={totalBalance}
             currency={currency}
-            categories={(r.categories as string[]) ?? []}
-            locale={locale}
           />
+          <RetreatAtAGlance dict={getDictionary(locale)} />
         </div>
         <div>
           <RetreatCard retreat={retreatCardData} variant="default" statusBorder locale={locale} />
