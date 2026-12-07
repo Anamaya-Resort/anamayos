@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { PageHeader, EmptyState } from '@/components/shared';
@@ -122,11 +121,7 @@ export function RetreatsListClient({ retreats, rooms, dict, locale }: Props) {
       {regular.length === 0 && active.length === 0 ? (
         <EmptyState title={dict.retreats.noRetreats} description={dict.retreats.noRetreatsDesc} />
       ) : regular.length > 0 && (
-        <Card>
-          <CardContent className="pt-6">
-            <RetreatsTable retreats={regular} rooms={rooms} dict={dict} locale={locale} today={now} />
-          </CardContent>
-        </Card>
+        <RetreatsTable retreats={regular} rooms={rooms} dict={dict} locale={locale} today={now} />
       )}
 
       {/* Trash bin — at the very bottom */}

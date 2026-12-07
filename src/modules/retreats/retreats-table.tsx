@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { decodeHtml } from '@/lib/decode-html';
 import { formatDateLong } from '@/lib/format-date';
 import { availableSlots } from './retreat-slots';
-import { retreatClass, isLong, orderByDate, CLASS_TAGS, teacherNames, bookedCount, spotsLeft } from './retreat-class';
+import { retreatClass, isLong, CLASS_TAGS, teacherNames, bookedCount, spotsLeft } from './retreat-class';
+import { groupByWeek } from './retreat-weeks';
 import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
 import type { RoomOcc } from './retreat-class';
@@ -26,103 +27,118 @@ const statusColors: Record<string, string> = {
   completed: 'text-muted-foreground',
 };
 
+/** The retreat's main picture (same order of choice as the current-retreat cards). */
+function imageOf(r: Record<string, unknown>): string | null {
+  const img = r.images as Record<string, { url?: string }> | null;
+  return (r.feature_image_url as string | null) || img?.medium?.url || img?.large?.url || img?.full?.url || null;
+}
+
 /**
- * Retreats by date: dates first, soonest upcoming at the top, then past.
- * Retreats that share dates sit between double lines; teacher trainings
- * and anything longer than a week get a slightly darker row.
+ * Retreats by week (Geoff, 2026-Dec-07): one full-width panel per Saturday-to-Saturday week,
+ * holding a smaller panel for each retreat that week, picture on the far left (100x80, 5:4).
+ * Teacher trainings and anything spanning several weeks show in every week they cover, last.
+ * Upcoming weeks first (soonest at the top), then past weeks (most recent first).
  */
 export function RetreatsTable({ retreats, rooms, dict, locale, today }: Props) {
   const router = useRouter();
-  const rows = orderByDate([...retreats, ...availableSlots(retreats, today)], today);
+  const { upcoming, past, undated } = groupByWeek([...retreats, ...availableSlots(retreats, today)], today);
+  const t = dict.retreats;
+
+  const row = (r: Record<string, unknown>) => {
+    const slot = r.__slot as 'upper' | 'lower' | 'whole' | undefined;
+    const dates = r.start_date
+      ? `${formatDateLong(r.start_date as string, locale)}${r.end_date ? ` – ${formatDateLong(r.end_date as string, locale)}` : ''}`
+      : '';
+    if (slot) {
+      return (
+        <div key={r.id as string} className="flex items-center gap-4 rounded border border-dashed border-border bg-background p-2">
+          <div className="h-20 w-[100px] shrink-0 rounded bg-muted" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div className="font-medium text-status-warning">{t.available}</div>
+            <div className="text-xs text-muted-foreground">{t[`deck_${slot}`]}</div>
+          </div>
+        </div>
+      );
+    }
+    const status = r.status as string;
+    const statusLabel = (t[`status_${status}` as keyof typeof t] as string) ?? status;
+    const cls = retreatClass(r);
+    const tags = ((r.categories as string[]) ?? []).filter((c) => !CLASS_TAGS.has(c.toLowerCase()));
+    const shaded = cls === 'ytt' || isLong(r);
+    const teachers = teacherNames(r);
+    const booked = bookedCount(r);
+    const avail = spotsLeft(r, rooms);
+    const rental = cls === 'private' || cls === 'independent';
+    const img = imageOf(r);
+
+    return (
+      <div key={r.id as string}
+        role="link" tabIndex={0}
+        onClick={() => router.push(`/dashboard/retreats/${r.id}`)}
+        onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/dashboard/retreats/${r.id}`); }}
+        className={`flex cursor-pointer flex-col gap-3 rounded border border-border p-2 transition-colors sm:flex-row sm:items-center sm:gap-4 ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'bg-background hover:bg-muted/50'}`}>
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt={decodeHtml(r.name as string)} className="h-20 w-[100px] shrink-0 rounded object-cover" />
+        ) : (
+          <div className="h-20 w-[100px] shrink-0 rounded bg-muted" aria-hidden />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="font-medium text-primary">{decodeHtml(r.name as string)}</div>
+          <div className="text-xs text-muted-foreground">{dates}</div>
+          {status !== 'confirmed' && (
+            <div className={`text-xs ${statusColors[status] ?? 'text-muted-foreground'}`}>{statusLabel}</div>
+          )}
+          {tags.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {tags.slice(0, 3).map((cat) => <Badge key={cat} variant="outline" className="text-xs">{cat}</Badge>)}
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:flex sm:shrink-0 sm:items-start sm:gap-6">
+          <div className="sm:w-32">
+            <div className="text-xs text-muted-foreground">{t.retreatClass}</div>
+            <div className="whitespace-nowrap">{t[`class_${cls}` as keyof typeof t] as string}</div>
+            {r.resort_half ? <div className="text-xs text-muted-foreground">{t[`deck_${r.resort_half as 'upper' | 'lower' | 'whole'}`]}</div> : null}
+          </div>
+          <div className="sm:w-44">
+            <div className="text-xs text-muted-foreground">{t.teachers}</div>
+            {teachers.length ? teachers.map((n) => <div key={n}>{n}</div>) : '—'}
+          </div>
+          <div className="sm:w-16 sm:text-right">
+            <div className="text-xs text-muted-foreground">{t.booked}</div>
+            <div className="tabular-nums">{rental && booked === 0 ? '—' : booked}</div>
+          </div>
+          <div className="sm:w-16 sm:text-right">
+            <div className="text-xs text-muted-foreground">{t.avail}</div>
+            <div className="tabular-nums">{avail ?? '—'}</div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const weekPanel = (w: { start: string; end: string; items: Array<Record<string, unknown>> }) => (
+    <section key={w.start} className="rounded-lg border border-border bg-card p-3 sm:p-4">
+      <h4 className="mb-3 text-sm font-semibold text-foreground">
+        {formatDateLong(w.start, locale)} – {formatDateLong(w.end, locale)}
+      </h4>
+      <div className="space-y-2">{w.items.map(row)}</div>
+    </section>
+  );
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="pb-3 pr-4 pl-2 font-medium w-36">{dict.retreats.dates}</th>
-            <th className="pb-3 pr-4 font-medium w-80">{dict.retreats.name}</th>
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.retreatClass}</th>
-            <th className="pb-3 pr-4 font-medium">{dict.retreats.teachers}</th>
-            <th className="pb-3 pr-4 font-medium text-right">{dict.retreats.booked}</th>
-            <th className="pb-3 pr-2 font-medium text-right">{dict.retreats.avail}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ r, groupStart, groupEnd, firstPast }) => {
-            const slot = r.__slot as 'upper' | 'lower' | 'whole' | undefined;
-            const edge = `${groupStart ? 'border-t-4 border-double' : ''} ${groupEnd ? 'border-b-4 border-double' : 'border-b'} border-border`;
-            if (slot) {
-              return (
-                <tr key={r.id as string} className={edge}>
-                  <td className="py-3 pr-4 pl-2 w-36 whitespace-nowrap align-top text-muted-foreground">
-                    <div>{formatDateLong(r.start_date as string, locale)}</div>
-                    <div>{formatDateLong(r.end_date as string, locale)}</div>
-                  </td>
-                  <td className="py-3 pr-4 w-80 align-top font-medium text-status-warning">{dict.retreats.available}</td>
-                  <td className="py-3 pr-4 whitespace-nowrap align-top">{dict.retreats[`deck_${slot}`]}</td>
-                  <td className="py-3 pr-4 align-top">—</td>
-                  <td className="py-3 pr-4 text-right align-top">—</td>
-                  <td className="py-3 pr-2 text-right align-top">—</td>
-                </tr>
-              );
-            }
-            const status = r.status as string;
-            const statusLabel = (dict.retreats[`status_${status}` as keyof typeof dict.retreats] as string) ?? status;
-            const cls = retreatClass(r);
-            const tags = ((r.categories as string[]) ?? []).filter((c) => !CLASS_TAGS.has(c.toLowerCase()));
-            const shaded = cls === 'ytt' || isLong(r);
-            const teachers = teacherNames(r);
-            const booked = bookedCount(r);
-            const avail = spotsLeft(r, rooms);
-            const rental = cls === 'private' || cls === 'independent';
-
-            return [
-              firstPast && (
-                <tr key={`past-${r.id}`}>
-                  <td colSpan={6} className="pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {dict.retreats.pastRetreats}
-                  </td>
-                </tr>
-              ),
-              <tr key={r.id as string}
-                className={`${edge} last:border-b-0 cursor-pointer ${shaded ? 'bg-foreground/5 hover:bg-foreground/10' : 'hover:bg-muted/50'}`}
-                onClick={() => router.push(`/dashboard/retreats/${r.id}`)}>
-                <td className="py-3 pr-4 pl-2 w-36 whitespace-nowrap align-top text-muted-foreground">
-                  <div>{formatDateLong(r.start_date as string | null, locale)}</div>
-                  {r.end_date ? <div>{formatDateLong(r.end_date as string, locale)}</div> : null}
-                </td>
-                <td className="py-3 pr-4 w-80 align-top">
-                  <span className="font-medium text-primary">{decodeHtml(r.name as string)}</span>
-                  {status !== 'confirmed' && (
-                    <div className={`text-xs ${statusColors[status] ?? 'text-muted-foreground'}`}>{statusLabel}</div>
-                  )}
-                  {tags.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {tags.slice(0, 3).map((cat) => (
-                        <Badge key={cat} variant="outline" className="text-xs">{cat}</Badge>
-                      ))}
-                    </div>
-                  )}
-                </td>
-                <td className="py-3 pr-4 whitespace-nowrap align-top">
-                  {dict.retreats[`class_${cls}` as keyof typeof dict.retreats] as string}
-                  {r.resort_half ? (
-                    <div className="text-xs text-muted-foreground">{dict.retreats[`deck_${r.resort_half as 'upper' | 'lower' | 'whole'}`]}</div>
-                  ) : null}
-                </td>
-                <td className="py-3 pr-4 align-top">
-                  {teachers.length ? teachers.map((n) => <div key={n}>{n}</div>) : '—'}
-                </td>
-                <td className="py-3 pr-4 text-right align-top tabular-nums">{rental && booked === 0 ? '—' : booked}</td>
-                <td className="py-3 pr-2 text-right align-top whitespace-nowrap tabular-nums">
-                  {avail ?? '—'}
-                </td>
-              </tr>,
-            ];
-          })}
-        </tbody>
-      </table>
+    <div className="space-y-4">
+      {upcoming.map(weekPanel)}
+      {past.length > 0 && (
+        <h3 className="pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t.pastRetreats}</h3>
+      )}
+      {past.map(weekPanel)}
+      {undated.length > 0 && (
+        <section className="rounded-lg border border-border bg-card p-3 sm:p-4">
+          <div className="space-y-2">{undated.map(row)}</div>
+        </section>
+      )}
     </div>
   );
 }
