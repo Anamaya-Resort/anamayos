@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Settings } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { RetreatSummary } from './retreat-summary';
 import type { RoomOcc } from './retreat-class';
@@ -28,7 +30,12 @@ function fmtCurrency(amount: number, currency: string): string {
 export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, totalDeposits, totalBalance, currency }: RetreatHeaderProps) {
   const t = dict.retreats;
   return (
-    <Card>
+    <Card className="relative">
+      {/* Second Edit button, top-right of this panel (Geoff, 2026-Dec-07); same look as the page's Edit */}
+      <Link href={`/dashboard/retreats/${retreat.id as string}/edit`}
+        className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+        <Settings className="h-3.5 w-3.5" /> {dict.common.edit}
+      </Link>
       <CardContent className="space-y-4 py-5">
         <RetreatSummary r={retreat} rooms={rooms} dict={dict} locale={locale} />
         <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-4 text-lg">
