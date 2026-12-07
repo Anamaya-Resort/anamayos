@@ -111,7 +111,7 @@ export function BuilderCanvas({
   const [showTitles, setShowTitles] = useState(true);
   const [showInfo, setShowInfo] = useState(true);
   const [resizingFurnitureId, setResizingFurnitureId] = useState<string | null>(null);
-  const [drawingOpening, setDrawingOpening] = useState<{ type: 'door' | 'window'; seg: WallSegment; x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const [drawingOpening, setDrawingOpening] = useState<{ type: 'door' | 'window'; seg: WallSegment | null; x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [drawingArrow, setDrawingArrow] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [drawingWall, setDrawingWall] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [furnitureSizeModal, setFurnitureSizeModal] = useState<{ id: string; width: string; depth: string; color: string; shape: string; label: string; labelRotation: number } | null>(null);
@@ -197,6 +197,19 @@ export function BuilderCanvas({
     setZoom(newZoom);
   }, [zoom, pan, editingText]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Nearest room wall or drawn wall within one wall width (min a few pixels so it's easy to hit)
+  const nearestOpeningWall = useCallback((px: number, py: number, straightOnly: boolean) => {
+    const maxDist = Math.max(WALL_THICKNESS_M, 6 / scale);
+    let best = findNearestWall(px, py, shapes, maxDist, straightOnly);
+    let bestDist = best ? Math.hypot(best.proj.x - px, best.proj.y - py) : Infinity;
+    for (const w of walls) {
+      const seg = { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 };
+      const pr = projectOntoSegment(px, py, seg);
+      if (pr.dist < maxDist && pr.dist < bestDist) { best = { seg, proj: { x: pr.x, y: pr.y, t: pr.t } }; bestDist = pr.dist; }
+    }
+    return best;
+  }, [shapes, walls, scale]);
+
   const handleMouseDown = useCallback((e: KonvaEventObject<MouseEvent>) => {
     if (e.evt.button === 2) { e.evt.preventDefault(); return; }
     if (e.evt.button === 1) { e.evt.preventDefault(); return; }
@@ -223,18 +236,8 @@ export function BuilderCanvas({
       const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
       setDrawingArrow({ x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y });
     } else if (activeTool === 'wall') {
-      let pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
-      // Snap to nearby existing wall endpoint (within 15 pixels)
-      const snapDist = 15 / scale;
-      const nearest = findNearestWall(pos.x, pos.y, shapes, snapDist);
-      if (nearest) { pos = { x: nearest.proj.x, y: nearest.proj.y }; }
-      // Also check standalone wall endpoints
-      for (const w of walls) {
-        for (const pt of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
-          const d = Math.sqrt((pos.x - pt.x) ** 2 + (pos.y - pt.y) ** 2);
-          if (d < snapDist) { pos = pt; break; }
-        }
-      }
+      // No snapping (Geoff, 2026-Dec-07): it pulled walls to the middle of other walls and left gaps
+      const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
       setDrawingWall({ x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y });
     } else if (activeTool === 'wallRemove') {
       // Wall Remover: click a straight wall of the selected room to take it away (floor stays).
@@ -254,13 +257,12 @@ export function BuilderCanvas({
         setShapes((p) => p.map((s) => s.id === target.id ? { ...s, removedWalls: [...(s.removedWalls ?? []), side] } : s));
       }
     } else if (activeTool === 'door' || activeTool === 'window') {
+      // Doors and windows can go anywhere; within one wall width of a room wall or a drawn wall
+      // they snap onto it (Geoff, 2026-Dec-07). Windows never go on a C-Room's curved wall.
       const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
-      const maxDistMeters = 10 / scale; // 10 pixels in meters
-      // Windows only go on straight walls (not a C-Room's curved wall)
-      const nearest = findNearestWall(pos.x, pos.y, shapes, maxDistMeters, activeTool === 'window');
-      if (nearest) {
-        setDrawingOpening({ type: activeTool, seg: nearest.seg, x1: nearest.proj.x, y1: nearest.proj.y, x2: nearest.proj.x, y2: nearest.proj.y });
-      }
+      const near = nearestOpeningWall(pos.x, pos.y, activeTool === 'window');
+      if (near) setDrawingOpening({ type: activeTool, seg: near.seg, x1: near.proj.x, y1: near.proj.y, x2: near.proj.x, y2: near.proj.y });
+      else setDrawingOpening({ type: activeTool, seg: null, x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y });
     } else if (activeTool === 'select') {
       const t = e.target;
       const clickedEmpty = t === stageRef.current || (t.getClassName?.() === 'Rect' && t.attrs.name === 'grid-bg');
@@ -271,7 +273,7 @@ export function BuilderCanvas({
         panStart.current = { x: e.evt.clientX - pan.x, y: e.evt.clientY - pan.y };
       }
     }
-  }, [activeTool, shapePreset, geometryPreset, furniturePreset, shapes, walls, scale, screenToMeters, setLabels, setSelectedId, setActiveTool, pan, selectedId, setShapes]);
+  }, [activeTool, shapePreset, geometryPreset, furniturePreset, shapes, walls, scale, screenToMeters, nearestOpeningWall, setLabels, setSelectedId, setActiveTool, pan, selectedId, setShapes]);
 
   const handleMouseMove = useCallback((e: KonvaEventObject<MouseEvent>) => {
     if (drawingArrow) {
@@ -292,7 +294,7 @@ export function BuilderCanvas({
       if (e.evt.shiftKey) {
         const dx = pos.x - drawingWall.x1, dy = pos.y - drawingWall.y1;
         const angle = Math.atan2(dy, dx);
-        const snapAngle = Math.round(angle / (Math.PI / 12)) * (Math.PI / 12);
+        const snapAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4); // Shift: 45° / 90° only
         const len = Math.sqrt(dx * dx + dy * dy);
         pos = { x: drawingWall.x1 + len * Math.cos(snapAngle), y: drawingWall.y1 + len * Math.sin(snapAngle) };
       }
@@ -300,10 +302,18 @@ export function BuilderCanvas({
       return;
     }
     if (drawingOpening) {
-      const pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
-      // Project mouse onto the wall segment (constrain to 1D along wall)
-      const proj = projectOntoSegment(pos.x, pos.y, drawingOpening.seg);
-      setDrawingOpening((p) => p ? { ...p, x2: proj.x, y2: proj.y } : null);
+      let pos = screenToMeters(e.evt.offsetX, e.evt.offsetY);
+      if (drawingOpening.seg) {
+        // On a wall: slide along it only
+        const proj = projectOntoSegment(pos.x, pos.y, drawingOpening.seg);
+        pos = { x: proj.x, y: proj.y };
+      } else if (e.evt.shiftKey) {
+        const dx = pos.x - drawingOpening.x1, dy = pos.y - drawingOpening.y1;
+        const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        pos = { x: drawingOpening.x1 + len * Math.cos(a), y: drawingOpening.y1 + len * Math.sin(a) };
+      }
+      setDrawingOpening((p) => p ? { ...p, x2: pos.x, y2: pos.y } : null);
       return;
     }
     if (!drawing) return;
@@ -379,7 +389,9 @@ export function BuilderCanvas({
       const len = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
       if (len > 0.05) {
         const { seg } = drawingOpening;
-        const opening: LayoutOpening = { id: generateId(), type, x1, y1, x2, y2, wallX1: seg.x1, wallY1: seg.y1, wallX2: seg.x2, wallY2: seg.y2 };
+        const opening: LayoutOpening = seg
+          ? { id: generateId(), type, x1, y1, x2, y2, wallX1: seg.x1, wallY1: seg.y1, wallX2: seg.x2, wallY2: seg.y2 }
+          : { id: generateId(), type, x1, y1, x2, y2 };
         setOpenings((p) => [...p, opening]);
       }
       setDrawingOpening(null);
@@ -921,6 +933,8 @@ export function BuilderCanvas({
             if (wlen < 1) return null;
             const nx = -wdy / wlen, ny = wdx / wlen;
             const hw = (w.thickness ?? WALL_THICKNESS_M) * scale / 2;
+            // Square ends: each end reaches out half a wall, so two walls meeting at a corner fill it
+            const ex = wdx / wlen * hw, ey = wdy / wlen * hw;
             const isSel = selectedId === w.id;
             return (
               <Group key={w.id}
@@ -930,17 +944,11 @@ export function BuilderCanvas({
                   const dx = (e.target.x()) / scale;
                   const dy = (e.target.y()) / scale;
                   e.target.x(0); e.target.y(0);
-                  // Snap endpoints to nearby room walls
-                  const snapDist = 15 / scale;
-                  let nx1 = w.x1 + dx, ny1 = w.y1 + dy, nx2 = w.x2 + dx, ny2 = w.y2 + dy;
-                  const near1 = findNearestWall(nx1, ny1, shapes, snapDist);
-                  if (near1) { nx1 = near1.proj.x; ny1 = near1.proj.y; }
-                  const near2 = findNearestWall(nx2, ny2, shapes, snapDist);
-                  if (near2) { nx2 = near2.proj.x; ny2 = near2.proj.y; }
+                  const nx1 = w.x1 + dx, ny1 = w.y1 + dy, nx2 = w.x2 + dx, ny2 = w.y2 + dy;
                   setWalls((p) => p.map((wl) => wl.id === w.id ? { ...wl, x1: nx1, y1: ny1, x2: nx2, y2: ny2 } : wl));
                 }}
               >
-                <Line points={[wx1 + nx * hw, wy1 + ny * hw, wx2 + nx * hw, wy2 + ny * hw, wx2 - nx * hw, wy2 - ny * hw, wx1 - nx * hw, wy1 - ny * hw]}
+                <Line points={[wx1 - ex + nx * hw, wy1 - ey + ny * hw, wx2 + ex + nx * hw, wy2 + ey + ny * hw, wx2 + ex - nx * hw, wy2 + ey - ny * hw, wx1 - ex - nx * hw, wy1 - ey - ny * hw]}
                   closed fill={isSel ? SELECT_COLOR : (resortConfig.wallColor ?? WALL_COLOR)} />
                 {/* Endpoint handles when selected */}
                 {isSel && (
@@ -953,9 +961,7 @@ export function BuilderCanvas({
                       onDragMove={(e) => { e.cancelBubble = true; }}
                       onDragEnd={(e) => {
                         e.cancelBubble = true;
-                        let nx = (e.target.x() - pan.x) / scale, ny = (e.target.y() - pan.y) / scale;
-                        const near = findNearestWall(nx, ny, shapes, 15 / scale);
-                        if (near) { nx = near.proj.x; ny = near.proj.y; }
+                        const nx = (e.target.x() - pan.x) / scale, ny = (e.target.y() - pan.y) / scale;
                         e.target.x(nx * scale + pan.x); e.target.y(ny * scale + pan.y);
                         setWalls((p) => p.map((wl) => wl.id === w.id ? { ...wl, x1: nx, y1: ny } : wl));
                       }}
@@ -968,9 +974,7 @@ export function BuilderCanvas({
                       onDragMove={(e) => { e.cancelBubble = true; }}
                       onDragEnd={(e) => {
                         e.cancelBubble = true;
-                        let nx = (e.target.x() - pan.x) / scale, ny = (e.target.y() - pan.y) / scale;
-                        const near = findNearestWall(nx, ny, shapes, 15 / scale);
-                        if (near) { nx = near.proj.x; ny = near.proj.y; }
+                        const nx = (e.target.x() - pan.x) / scale, ny = (e.target.y() - pan.y) / scale;
                         e.target.x(nx * scale + pan.x); e.target.y(ny * scale + pan.y);
                         setWalls((p) => p.map((wl) => wl.id === w.id ? { ...wl, x2: nx, y2: ny } : wl));
                       }}
@@ -988,9 +992,20 @@ export function BuilderCanvas({
             if (wlen < 1) return null;
             const nx = -wdy / wlen, ny = wdx / wlen;
             const hw = WALL_THICKNESS_M * scale / 2;
+            const ex = wdx / wlen * hw, ey = wdy / wlen * hw;
+            const lenM = Math.hypot(drawingWall.x2 - drawingWall.x1, drawingWall.y2 - drawingWall.y1);
+            const tag = fmtDim(lenM);
+            const tagW = tag.length * 7 + 12;
             return (
-              <Line points={[wx1 + nx * hw, wy1 + ny * hw, wx2 + nx * hw, wy2 + ny * hw, wx2 - nx * hw, wy2 - ny * hw, wx1 - nx * hw, wy1 - ny * hw]}
-                closed fill={resortConfig.wallColor ?? WALL_COLOR} opacity={0.6} listening={false} />
+              <Group listening={false}>
+                <Line points={[wx1 - ex + nx * hw, wy1 - ey + ny * hw, wx2 + ex + nx * hw, wy2 + ey + ny * hw, wx2 + ex - nx * hw, wy2 + ey - ny * hw, wx1 - ex - nx * hw, wy1 - ey - ny * hw]}
+                  closed fill={resortConfig.wallColor ?? WALL_COLOR} />
+                {/* Live length while drawing */}
+                <Group x={wx2 + 14} y={wy2 + 14}>
+                  <Rect width={tagW} height={20} fill={CANVAS_BG} stroke={SELECT_COLOR} strokeWidth={1} cornerRadius={4} />
+                  <Text width={tagW} height={20} text={tag} fontSize={12} fill={SELECT_COLOR} fontStyle="bold" align="center" verticalAlign="middle" />
+                </Group>
+              </Group>
             );
           })()}
         </Layer>
