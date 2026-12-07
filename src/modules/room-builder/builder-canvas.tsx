@@ -10,6 +10,7 @@ import type { TranslationKeys } from '@/i18n/en';
 import { RoomShape } from './room-shape';
 import { SplitKingConnectors } from './split-king-connector';
 import { snapBedInsideWalls as snapBedFn } from './bed-snapping';
+import { rotateLayout } from './rotate-layout';
 import { generateThumbnailDataUrl } from './thumbnail-generator';
 import { measureText, textKeyAction, normRotation, lineCount, textBoxHeight, TEXT_LINE_HEIGHT } from './text-measure';
 import {
@@ -455,6 +456,15 @@ export function BuilderCanvas({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      // Shift+Ctrl+[ / ]: turn the whole layout 90° (Geoff, 2026-Dec-07)
+      if (e.ctrlKey && e.shiftKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+        e.preventDefault();
+        const r = rotateLayout({ shapes, bedPlacements, furniture, labels, openings, arrows, walls }, e.code === 'BracketRight' ? 1 : -1,
+          (bedId) => beds.find((b) => b.id === bedId)?.bedType);
+        setShapes(r.shapes); setBedPlacements(r.bedPlacements); setFurniture(r.furniture); setLabels(r.labels);
+        setOpenings(r.openings); setArrows(r.arrows); setWalls(r.walls);
+        return;
+      }
       // + - resize and [ ] rotate the selected text: a bed's name, or the selected room's title
       const textAct = selectedId && !e.metaKey && !e.ctrlKey ? textKeyAction(e.key) : null;
       if (textAct && selectedId) {
@@ -501,7 +511,7 @@ export function BuilderCanvas({
       if (e.key === 'f' || e.key === 'F') setActiveTool('furniture');
     };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-  }, [selectedId, furniture, shapes, setShapes, setBedPlacements, setLabels, setFurniture, setOpenings, setArrows, setWalls, setSelectedId, setActiveTool]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedId, furniture, shapes, bedPlacements, labels, openings, arrows, walls, beds, setShapes, setBedPlacements, setLabels, setFurniture, setOpenings, setArrows, setWalls, setSelectedId, setActiveTool]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bed snap
   const snapBedInsideWalls = useCallback(

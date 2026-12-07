@@ -213,7 +213,8 @@ export function ToolPanel({
         <p><kbd className="font-mono bg-muted px-1 rounded">Cmd+S</kbd> Save</p>
         <p><kbd className="font-mono bg-muted px-1 rounded">Dbl-click</kbd> Rotate bed / Resize furniture</p>
         <p><kbd className="font-mono bg-muted px-1 rounded">Right-click</kbd> Edit furniture dimensions</p>
-        <p><kbd className="font-mono bg-muted px-1 rounded">Shift</kbd> Snap arrow/wall to 15°</p>
+        <p><kbd className="font-mono bg-muted px-1 rounded">Shift</kbd> Snap wall/door/window to 45°, arrow to 15°</p>
+        <p><kbd className="font-mono bg-muted px-1 rounded">Shift+Ctrl+[ ]</kbd> Rotate whole layout 90°</p>
         <p>Drag background to pan, scroll to zoom</p>
       </div>
     </div>
