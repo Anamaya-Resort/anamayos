@@ -41,6 +41,8 @@ export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, tota
       <CardContent className="space-y-4 py-5">
         <RetreatSummary r={retreat} rooms={rooms} dict={dict} locale={locale} />
         <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-4 text-lg">
+          {/* A rental week with no guest money of its own shows only what the leader paid */}
+          {!(rental && totalRevenue === 0 && totalDeposits === 0 && totalBalance === 0) && (<>
           <div>
             <span className="text-muted-foreground">{t.revenue}:</span>
             <span className="ml-1.5 font-semibold tabular-nums">{fmtCurrency(totalRevenue, currency)}</span>
@@ -53,6 +55,7 @@ export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, tota
             <span className="text-muted-foreground">{t.balanceDue}:</span>
             <span className={`ml-1.5 font-semibold tabular-nums ${totalBalance > 0 ? 'text-status-destructive' : ''}`}>{fmtCurrency(totalBalance, currency)}</span>
           </div>
+          </>)}
           {rental && (
             <>
               <div>

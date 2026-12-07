@@ -30,13 +30,21 @@ function leaderFrom(name: string): string {
     .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*\d{1,2}(\s*-\s*\d{1,2})?\b/gi, ' ')
     .replace(/[-–(),]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/^(and|&)\s+|\s+(and|&)$/gi, '')
+    .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(and|&)(\s+|$)|(^|\s+)(and|&)$/gi, '')
     .trim();
 }
 
 const STOP = new Set(['and', 'the', 'retreat', 'private', 'independent', 'independant', 'yoga', 'with']);
 function words(s: string | null | undefined): Set<string> {
   return new Set(((s ?? '').toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !STOP.has(w)));
+}
+
+/** Whole resort = 14 guest rooms; Independent = the 8 lower rooms. */
+function isNormalHold(cls: Cls, rooms: number): boolean {
+  return cls === 'Private' ? rooms >= 14 : rooms === 8;
 }
 
 const DAY = 86_400_000;
@@ -67,7 +75,10 @@ export async function linkBlockRetreats(supabase: SupabaseClient): Promise<{ lin
     if (/^tba$/i.test(leader)) continue; // placeholder hold, nobody booked
     const lw = words(leader);
     const byLeader = live.filter((r) => near(r.start_date, b.start_date) && near(r.end_date, b.end_date) && [...words(r.name)].some((w) => lw.has(w)));
-    const pick = same.find((r) => (r.retreat_type_custom ?? '').toLowerCase() === cls.toLowerCase()) ?? same[0] ?? (byLeader.length === 1 ? byLeader[0] : undefined);
+    // A block with no leader name ("Independant upgraded to Private") belongs to whatever retreat runs that week.
+    const weekOnly = lw.size === 0 ? live.filter((r) => near(r.start_date, b.start_date) && near(r.end_date, b.end_date)) : [];
+    const pick = same.find((r) => (r.retreat_type_custom ?? '').toLowerCase() === cls.toLowerCase()) ?? same[0]
+      ?? (byLeader.length === 1 ? byLeader[0] : undefined) ?? weekOnly[0];
     let retreatId = pick?.id ?? null;
     if (retreatId) {
       linked++;
@@ -83,7 +94,9 @@ export async function linkBlockRetreats(supabase: SupabaseClient): Promise<{ lin
         is_public: false,
         is_private_retreat: true,
         rg_push_enabled: false,
-        rooms_held: b.retreat_room_block_rooms.map((r) => r.room_id),
+        // Only an unusual hold is stored as a room list; the normal one for the class (whole resort
+        // for Private, the 8 lower rooms for Independent) reads as All / Lower in Rooms Group.
+        rooms_held: isNormalHold(cls, b.retreat_room_block_rooms.length) ? [] : b.retreat_room_block_rooms.map((r) => r.room_id),
         notes: `Class: ${cls}.\nRetreat Guru room block: "${b.name.replace(/&amp;/g, '&').trim()}"`,
       }).select('id, name, start_date, end_date, retreat_type_custom, status').single();
       if (error || !data) { errors.push(`${b.name}: ${error?.message ?? 'insert failed'}`); continue; }
