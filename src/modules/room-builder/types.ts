@@ -188,7 +188,7 @@ export const BED_PRESETS: BedPreset[] = [
   // One side of a queen (one person's spot). Paired as Queen Shared it's drawn as ONE queen (Geoff, 2026-Dec-06).
   { type: 'queen_half',  label: 'Queen Half',   width: 0.76, length: 2.00, capacity: 1, pillows: 1 },
   // Bali-style sofa daybed (Geoff, 2026-Dec-03). Size is a guess.
-  { type: 'bali_sofa',   label: 'Bali Sofa',    width: 0.90, length: 2.00, capacity: 1, pillows: 1 },
+  { type: 'bali_sofa',   label: 'Bali Sofa',    width: 1.00, length: 2.00, capacity: 1, pillows: 1 },
 ];
 
 // ============================================================
