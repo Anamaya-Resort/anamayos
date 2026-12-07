@@ -1,4 +1,5 @@
 import { getSession } from '@/lib/session';
+import { linkBlockRetreats } from '@/lib/rg-block-retreats';
 import { allRows } from '@/lib/supabase/all-rows';
 import { checkCronOrSessionAuth } from '@/lib/cron-auth';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -473,6 +474,15 @@ export async function POST(request: Request) {
           send({ step: 'room_blocks', status: 'importing', count: `${i + 1}/${rgBlocks.length}` });
         }
         send({ step: 'room_blocks', status: 'done', count: `${blocksImported}/${rgBlocks.length}` });
+
+        // Private / Independent weeks exist in Retreat Guru only as room blocks: give each one its retreat.
+        try {
+          const rb = await linkBlockRetreats(supabase);
+          for (const e of rb.errors) sendError('room_blocks', e);
+          send({ step: 'room_blocks', status: 'done', count: `${blocksImported}/${rgBlocks.length}`, detail: `${rb.created} Private/Independent weeks added, ${rb.linked} linked` });
+        } catch (e) {
+          sendError('room_blocks', e instanceof Error ? e.message : String(e));
+        }
 
         // ============================================================
         // 7. REGISTRATIONS → BOOKINGS

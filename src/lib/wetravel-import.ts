@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchWTTransactions } from '@/lib/wetravel';
 import { allRows } from '@/lib/supabase/all-rows';
+import { syncWeTravelTrips } from '@/lib/wetravel-trips';
 
 export type WeTravelImportResult = {
   imported: number;
@@ -169,6 +170,14 @@ export async function importWeTravelTransactions(
     }
 
     onProgress?.(i + 1, wtTrans.length);
+  }
+
+  // Link every trip to its retreat and label each payment (space fee, meal plan...).
+  // Runs over the FULL list so older payments get linked too, not only new ones.
+  try {
+    await syncWeTravelTrips(supabase, allTrans);
+  } catch (e) {
+    errors.push(`trips: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   return { imported: transImported, total: wtTrans.length, skipped, errors };

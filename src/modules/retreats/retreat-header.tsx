@@ -16,6 +16,8 @@ interface RetreatHeaderProps {
   totalDeposits: number;
   totalBalance: number;
   currency: string;
+  /** Private / Independent: what the leader has paid for the space and the meal plan (WeTravel) */
+  rental?: { spaceFee: number; mealPlan: number } | null;
 }
 
 function fmtCurrency(amount: number, currency: string): string {
@@ -27,7 +29,7 @@ function fmtCurrency(amount: number, currency: string): string {
  * (picture, name, dates, Class, Teachers, Rooms Group, Booked, Avail), plus the money,
  * shown 3 points larger than before.
  */
-export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, totalDeposits, totalBalance, currency }: RetreatHeaderProps) {
+export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, totalDeposits, totalBalance, currency, rental }: RetreatHeaderProps) {
   const t = dict.retreats;
   return (
     <Card className="relative">
@@ -51,6 +53,18 @@ export function RetreatHeader({ retreat, rooms, dict, locale, totalRevenue, tota
             <span className="text-muted-foreground">{t.balanceDue}:</span>
             <span className={`ml-1.5 font-semibold tabular-nums ${totalBalance > 0 ? 'text-status-destructive' : ''}`}>{fmtCurrency(totalBalance, currency)}</span>
           </div>
+          {rental && (
+            <>
+              <div>
+                <span className="text-muted-foreground">{t.spaceFeePaid}:</span>
+                <span className="ml-1.5 font-semibold tabular-nums">{fmtCurrency(rental.spaceFee, currency)}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">{t.mealPlanPaid}:</span>
+                <span className="ml-1.5 font-semibold tabular-nums">{fmtCurrency(rental.mealPlan, currency)}</span>
+              </div>
+            </>
+          )}
         </div>
       </CardContent>
     </Card>

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
-import { RetreatHeader, RetreatAtAGlance } from '@/modules/retreats';
+import { RetreatHeader, RetreatAtAGlance, RentalPayments, rentalGroups, type RentalPayment } from '@/modules/retreats';
+import { retreatClass } from '@/modules/retreats/retreat-class';
 import { BookingTable, getBookings } from '@/modules/bookings';
 import { Card, CardContent } from '@/components/ui/card';
 import type { RoomOcc } from '@/modules/retreats/retreat-class';
@@ -53,6 +54,29 @@ export default async function RetreatDetailPage({
   const totalDeposits = active.reduce((s, b) => s + b.amount_paid, 0);
   const totalBalance = active.reduce((s, b) => s + b.balance_due, 0);
 
+  // Private / Independent rental payments (space fee, meal plan...) from WeTravel, linked through
+  // wetravel_trips; read from payments_received like every other money figure.
+  const { data: rentalRaw } = await supabase
+    .from('payments_received')
+    .select('id, trans_date, amount, currency, payment_kind, payment_stage, person_id, description')
+    .eq('retreat_id', id)
+    .not('payment_kind', 'is', null)
+    .order('trans_date');
+  const payerIds = Array.from(new Set((rentalRaw ?? []).map((p) => p.person_id).filter(Boolean))) as string[];
+  const { data: payers } = payerIds.length
+    ? await supabase.from('persons').select('id, full_name').in('id', payerIds)
+    : { data: [] as Array<{ id: string; full_name: string | null }> };
+  const payerName = new Map((payers ?? []).map((p) => [p.id, p.full_name]));
+  const rentalPayments: RentalPayment[] = (rentalRaw ?? []).map((p) => ({
+    id: p.id, trans_date: p.trans_date, amount: Number(p.amount) || 0, currency: p.currency,
+    payment_kind: p.payment_kind, payment_stage: p.payment_stage,
+    payer: p.person_id ? payerName.get(p.person_id) ?? null : null, description: p.description,
+  }));
+  const cls = retreatClass(r);
+  const isRental = cls === 'private' || cls === 'independent';
+  const showRental = isRental || rentalPayments.length > 0;
+  const rg = rentalGroups(rentalPayments);
+
   // Optional workshops on this retreat
   const { data: workshopsRaw } = await supabase
     .from('retreat_workshops')
@@ -98,6 +122,7 @@ export default async function RetreatDetailPage({
             totalDeposits={totalDeposits}
             totalBalance={totalBalance}
             currency={currency}
+            rental={showRental ? { spaceFee: rg.spaceTotal, mealPlan: rg.mealTotal } : null}
           />
           <RetreatAtAGlance dict={getDictionary(locale)} />
         </div>
@@ -105,6 +130,8 @@ export default async function RetreatDetailPage({
           <RetreatCard retreat={retreatCardData} variant="default" statusBorder locale={locale} />
         </div>
       </div>
+
+      {showRental && <RentalPayments payments={rentalPayments} dict={getDictionary(locale)} locale={locale} currency={currency} />}
 
       <Card>
         <CardContent className="pt-6">

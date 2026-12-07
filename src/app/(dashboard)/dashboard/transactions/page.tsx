@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,7 @@ interface Transaction {
 const CLASS_FILTERS = ['all', 'item', 'card_payment', 'non_cc_payment', 'discount', 'card_refund'];
 
 export default function TransactionsPage() {
-  const { locale } = useAuth();
+  const { locale, accessLevel } = useAuth();
   const dict = getDictionary((locale ?? 'en') as Locale);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,6 +69,12 @@ export default function TransactionsPage() {
       <PageHeader
         title={dict.transactions.title}
         description={loading ? '...' : `${transactions.length} ${dict.transactions.title.toLowerCase()}`}
+        actions={(accessLevel ?? 0) >= 5 ? (
+          <Link href="/dashboard/transactions/wetravel-trips"
+            className="inline-flex items-center rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            {dict.wetravelTrips.button}
+          </Link>
+        ) : undefined}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -13,7 +13,7 @@ One job, `/api/cron/sync-all` (Vercel cron, every 4 hours, also the dashboard "U
 | Source | Code | What it brings | How it's attached |
 |---|---|---|---|
 | Retreat Guru | `src/app/api/admin/import/retreat-guru/route.ts` (step 9) | Guest payments for in-house / special / YTT retreats (guests pay by PayPal or card inside RG), line items, discounts, refunds | `booking_id` from the RG registration id, `retreat_id` from the RG program id, `person_id` from the RG person id |
-| WeTravel | `src/lib/wetravel-import.ts` | Private and Independent retreat payments (venue rental, meal plans, deposits paid by the leader), payouts, wires | `person_id` by email. NOT yet attached to a booking or retreat (see open items) |
+| WeTravel | `src/lib/wetravel-import.ts` | Private and Independent retreat payments (venue rental, meal plans, deposits paid by the leader), payouts, wires | `person_id` by email; `retreat_id`, `payment_kind`, `payment_stage` via the WeTravel trips link below |
 
 PayPal: guest PayPal payments are already recorded in Retreat Guru and arrive through it. There is no direct PayPal sync, and none is needed unless money is taken in PayPal outside RG.
 
@@ -33,7 +33,23 @@ Migration `supabase/migrations/00092_payments_received_view.sql`. It counts only
 Every screen that shows paid / deposits / balance / collected reads this view: retreat page, booking folio (page + API), bookings list, marketing dashboard, Onix chat. Never add up raw `transactions` rows in a screen.
 Why (2026-Dec-07): Retreat Guru also stores declined card attempts (status `fail`, 207 rows, some with junk amounts up to $10 million). Screens were counting them as paid. The bookings list was also counting discounts as payments, so discounts were taken off twice.
 
+## WeTravel trips -> retreats (2026-Dec-07)
+Private and Independent leaders pay through WeTravel payment links, one WeTravel "trip" per link.
+`wetravel_trips` (migration 00093) is the ONE place saying which retreat a trip belongs to.
+- Filled at the end of every WeTravel sync by `syncWeTravelTrips` in `src/lib/wetravel-trips.ts`, over the full list.
+- New trips auto-match: same week (within 3 days), then the class named in the title, then a payer-name word in the retreat name or leader. Still unclear = `none`.
+- Payments already linked by an earlier import count as `manual`. Loan repayments are `not_retreat`.
+- Admins fix links at /dashboard/transactions/wetravel-trips. A manual pick is never overwritten by the sync.
+- Every payment of a trip gets the trip's retreat copied to `transactions.retreat_id`, plus `payment_kind` (space_fee, meal_plan, extras, security_deposit, loan_repayment, other) and `payment_stage` (deposit / balance), read from the title.
+- The retreat page lists them as Retreat Space Fee and Meal Plan (`src/modules/retreats/rental-payments.tsx`).
+
+## Private / Independent weeks from Retreat Guru room blocks
+These weeks exist in Retreat Guru only as room blocks. After importing blocks, the Retreat Guru sync runs `linkBlockRetreats` (`src/lib/rg-block-retreats.ts`):
+- each block named Private / Independent links to the same-week Private/Independent retreat, or a same-week retreat whose name shares the leader's name;
+- otherwise it creates the retreat (custom type, class tag, not public, rooms held from the block);
+- `retreat_room_blocks.retreat_id` records the link, so each block is handled once.
+
 ## Open items
-1. WeTravel payments have no `booking_id` / `retreat_id` (all 113). They belong to Private / Independent retreats, which usually have no per-guest bookings, so they need to be tied to the retreat (WeTravel trip, matched to the AnamayOS retreat) instead.
+1. (Done 2026-Dec-07) WeTravel payments tied to retreats through `wetravel_trips`, see above.
 2. Of the 108 RG payments with no guest, 96 are declined card attempts (status fail, now ignored by the view). 12 completed ones (about $20,900) have no guest, registration or program in RG's API, so they can't be attached.
 3. WeTravel 'partially_refunded' (1 row, $1,660) counts at full amount; WeTravel's transaction list has `refunded_amount`, not yet stored.
