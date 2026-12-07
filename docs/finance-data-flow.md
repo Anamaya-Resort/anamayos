@@ -17,6 +17,8 @@ One job, `/api/cron/sync-all` (Vercel cron, every 4 hours, also the dashboard "U
 
 PayPal: guest PayPal payments are already recorded in Retreat Guru and arrive through it. There is no direct PayPal sync, and none is needed unless money is taken in PayPal outside RG.
 
+Fixed and verified 2026-Dec-07: after the fix, Chloe Haddad Dec 12 shows $13,237.97 paid / $12,339.58 due, matching RG exactly; unattached RG payments dropped from 413 to 108.
+
 ## Retreat Guru payments are re-saved in full every run
 The payments step fetches the whole RG payment list each time (not "since last sync") and saves it in batches of 500.
 This re-attaches any payment that was saved before its booking existed here, and catches payments that appear in the API late.
@@ -31,4 +33,5 @@ This trap caused the 2026-Dec-07 bug: the payments step's booking lookup saw onl
 
 ## Open items
 1. WeTravel payments have no `booking_id` / `retreat_id` (all 113). They belong to Private / Independent retreats, which usually have no per-guest bookings, so they need to be tied to the retreat (WeTravel trip, matched to the AnamayOS retreat) instead.
-2. Refunds (`card_refund`) aren't subtracted from "paid" on the retreat page yet (4 rows in total so far).
+2. 108 Retreat Guru payments (about $153,000, 2024 to 2026-Dec-03) come from RG's API with no guest, no registration and no program: just "Payment" and an amount (e.g. RG transaction 3151, $525.88, 2026-Dec-03). They can't be attached until we learn from RG's admin screen what they are.
+3. Refunds (`card_refund`) aren't subtracted from "paid" on the retreat page yet (4 rows in total so far).
