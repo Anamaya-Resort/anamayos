@@ -127,8 +127,7 @@ async function buildContext(): Promise<{ knowledge: string; live: string }> {
   const [sold, paid, bookings, leads, spend, goals, knowledgeRows] = await Promise.all([
     sb.from('transactions').select('charge_amount, discount_amount')
       .eq('class', 'item').gte('trans_date', from).lte('trans_date', to),
-    sb.from('transactions').select('grand_total')
-      .in('class', ['card_payment', 'non_cc_payment']).gte('trans_date', from).lte('trans_date', to),
+    sb.from('payments_received').select('amount').gte('trans_date', from).lte('trans_date', to),
     sb.from('bookings').select('id').gte('created_at', from),
     sb.from('leads').select('id').gte('created_at', from),
     sb.from('ad_spend_daily').select('platform_key, spend').gte('stat_date', from),
@@ -141,7 +140,7 @@ async function buildContext(): Promise<{ knowledge: string; live: string }> {
 
   const revenue = (sold.data ?? []).reduce(
     (s, t) => s + Number(t.charge_amount ?? 0) - Number(t.discount_amount ?? 0), 0);
-  const collected = (paid.data ?? []).reduce((s, t) => s + Number(t.grand_total ?? 0), 0);
+  const collected = (paid.data ?? []).reduce((s, t) => s + Number(t.amount ?? 0), 0);
   const bookingCount = (bookings.data ?? []).length;
   const leadCount = (leads.data ?? []).length;
 

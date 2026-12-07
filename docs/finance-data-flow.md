@@ -28,10 +28,12 @@ Supabase (PostgREST) returns at most 1000 rows per request and does not warn.
 Every whole-table read must use `allRows()` from `src/lib/supabase/all-rows.ts`.
 This trap caused the 2026-Dec-07 bug: the payments step's booking lookup saw only 1000 of 1359 bookings, so most newer RG payments were stored with no booking, and retreat pages showed far too little paid (Chloe Haddad Dec 12: $2,618.78 shown vs $13,237.97 in RG).
 
-## How the retreat page adds it up
-`src/app/(dashboard)/dashboard/retreats/[id]/page.tsx`: per booking, paid = sum of `credit_amount` of `card_payment` + `non_cc_payment` rows with that `booking_id`; balance = booking total minus paid.
+## "Money received" has ONE definition: the `payments_received` view
+Migration `supabase/migrations/00092_payments_received_view.sql`. It counts only payments that went through (status complete), subtracts completed refunds, and leaves out discounts (booking totals already have them taken off).
+Every screen that shows paid / deposits / balance / collected reads this view: retreat page, booking folio (page + API), bookings list, marketing dashboard, Onix chat. Never add up raw `transactions` rows in a screen.
+Why (2026-Dec-07): Retreat Guru also stores declined card attempts (status `fail`, 207 rows, some with junk amounts up to $10 million). Screens were counting them as paid. The bookings list was also counting discounts as payments, so discounts were taken off twice.
 
 ## Open items
 1. WeTravel payments have no `booking_id` / `retreat_id` (all 113). They belong to Private / Independent retreats, which usually have no per-guest bookings, so they need to be tied to the retreat (WeTravel trip, matched to the AnamayOS retreat) instead.
-2. 108 Retreat Guru payments (about $153,000, 2024 to 2026-Dec-03) come from RG's API with no guest, no registration and no program: just "Payment" and an amount (e.g. RG transaction 3151, $525.88, 2026-Dec-03). They can't be attached until we learn from RG's admin screen what they are.
-3. Refunds (`card_refund`) aren't subtracted from "paid" on the retreat page yet (4 rows in total so far).
+2. Of the 108 RG payments with no guest, 96 are declined card attempts (status fail, now ignored by the view). 12 completed ones (about $20,900) have no guest, registration or program in RG's API, so they can't be attached.
+3. WeTravel 'partially_refunded' (1 row, $1,660) counts at full amount; WeTravel's transaction list has `refunded_amount`, not yet stored.

@@ -65,13 +65,12 @@ export async function GET(
 
   // Fetch payments from transactions
   const { data: transactions } = await supabase
-    .from('transactions')
-    .select('credit_amount')
-    .eq('booking_id', bookingId)
-    .in('class', ['card_payment', 'non_cc_payment']);
+    .from('payments_received') // money actually received, see docs/finance-data-flow.md
+    .select('amount')
+    .eq('booking_id', bookingId);
 
   const paymentsApplied = (transactions ?? []).reduce(
-    (sum, t) => sum + (Number(t.credit_amount) || 0),
+    (sum, t) => sum + (Number(t.amount) || 0),
     0,
   );
 

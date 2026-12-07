@@ -67,8 +67,9 @@ export default async function RetreatDetailPage({
 
   if (bookingIds.length > 0) {
     const [txResult, partResult, personResult, roleDefResult] = await Promise.all([
-      supabase.from('transactions').select('booking_id, credit_amount, trans_date, class')
-        .in('booking_id', bookingIds).in('class', ['card_payment', 'non_cc_payment']),
+      // Money actually received (complete payments minus refunds): one shared definition, see docs/finance-data-flow.md
+      supabase.from('payments_received').select('booking_id, amount, trans_date')
+        .in('booking_id', bookingIds).order('trans_date'),
       supabase.from('booking_participants').select('booking_id, transport_arrival, arrival_notes, arrival_time')
         .in('booking_id', bookingIds).eq('is_primary', true),
       supabase.from('bookings').select('id, person_id').in('id', bookingIds),
@@ -76,9 +77,9 @@ export default async function RetreatDetailPage({
     ]);
 
     // Process transactions
-    for (const tx of (txResult.data ?? []) as Array<{ booking_id: string; credit_amount: number; trans_date: string | null }>) {
+    for (const tx of (txResult.data ?? []) as Array<{ booking_id: string; amount: number | string; trans_date: string | null }>) {
       const existing = depositMap.get(tx.booking_id);
-      depositMap.set(tx.booking_id, { amount: (existing?.amount ?? 0) + tx.credit_amount, date: existing?.date ?? tx.trans_date });
+      depositMap.set(tx.booking_id, { amount: (existing?.amount ?? 0) + Number(tx.amount), date: existing?.date ?? tx.trans_date });
     }
 
     // Process participants

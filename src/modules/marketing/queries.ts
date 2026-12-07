@@ -54,9 +54,9 @@ export async function getOutcomes(range: DashRange): Promise<OutcomeTotals> {
       .lte('trans_date', range.to),
     // What was COLLECTED. Payment rows carry grand_total. Payouts
     // (wire_transfer) are money going out and are excluded on purpose.
-    sb.from('transactions')
-      .select('grand_total, trans_date')
-      .in('class', ['card_payment', 'non_cc_payment'])
+    // Shared definition of money received (no declined cards, refunds subtracted): docs/finance-data-flow.md
+    sb.from('payments_received')
+      .select('amount, trans_date')
       .gte('trans_date', range.from)
       .lte('trans_date', range.to),
     sb.from('leads')
@@ -74,7 +74,7 @@ export async function getOutcomes(range: DashRange): Promise<OutcomeTotals> {
     (sum, t) => sum + Number(t.charge_amount ?? 0) - Number(t.discount_amount ?? 0),
     0,
   );
-  const collected = paid.reduce((sum, t) => sum + Number(t.grand_total ?? 0), 0);
+  const collected = paid.reduce((sum, t) => sum + Number(t.amount ?? 0), 0);
   const withAmount = bookings.filter((b) => Number(b.total_amount ?? 0) > 0);
   const bookedValue = withAmount.reduce((s, b) => s + Number(b.total_amount ?? 0), 0);
 

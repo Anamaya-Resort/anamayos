@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import type { BookingListItem, PaymentState } from './types';
 
 /**
@@ -43,20 +44,20 @@ export async function getBookings(options: GetBookingsOptions = {}): Promise<Boo
 
     if (error || !data) return [];
 
-    // Fetch payment totals per booking from transactions.
-    // NOTE: unpaginated, so PostgREST's silent 1000-row cap applies. There
-    // are 394 such rows today, so it is correct now and will silently start
-    // undercounting `amount_paid` once it passes 1000. Needs .range() paging
-    // before then.
-    const { data: txData } = await supabase
-      .from('transactions')
-      .select('booking_id, credit_amount')
-      .not('booking_id', 'is', null);
+    // Money actually received per booking (complete payments minus refunds; discounts are
+    // already off the booking total). Shared definition: docs/finance-data-flow.md. Paged,
+    // because a plain select stops at 1000 rows without saying so.
+    const txData = await allRows<{ booking_id: string; amount: number | string }>((f, t) => supabase
+      .from('payments_received')
+      .select('booking_id, amount')
+      .not('booking_id', 'is', null)
+      .order('id')
+      .range(f, t));
 
     const paymentsByBooking = new Map<string, number>();
-    for (const tx of (txData ?? []) as Array<{ booking_id: string; credit_amount: number }>) {
+    for (const tx of txData) {
       const current = paymentsByBooking.get(tx.booking_id) ?? 0;
-      paymentsByBooking.set(tx.booking_id, current + (tx.credit_amount ?? 0));
+      paymentsByBooking.set(tx.booking_id, current + Number(tx.amount ?? 0));
     }
 
     const today = new Date().toISOString().split('T')[0];
