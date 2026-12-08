@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { createServiceClient } from '@/lib/supabase/server';
 import { WaiverForm } from '@/modules/waiver';
 import { WAIVER } from '@/config/waiver';
@@ -23,7 +22,8 @@ export default async function WaiverPage({ params }: { params: Promise<{ token: 
   return (
     <div className="min-h-screen bg-brand-subtle px-4 py-10">
       <div className="mx-auto w-full max-w-2xl space-y-6">
-        <Image src="/AnamayaOS_full_logo_800px_black.webp" alt="Anamaya" width={260} height={52} className="mx-auto" priority />
+        {/* Guests see Anamaya, not the internal AnamayOS logo */}
+        <div className="text-center text-3xl font-semibold tracking-widest text-primary">ANAMAYA</div>
         {w ? (
           <WaiverForm
             token={w.token}

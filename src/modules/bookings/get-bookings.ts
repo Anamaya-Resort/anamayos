@@ -107,6 +107,9 @@ export async function getBookings(options: GetBookingsOptions = {}): Promise<Boo
       let paymentState: PaymentState;
       if (isSub && totalAmount === 0) {
         paymentState = 'not_applicable';
+      } else if (row.booking_type === 'leader_guest' && totalAmount === 0) {
+        // A Private / Independent leader's guest: the leader pays Anamaya the rental, the guest owes only their folio
+        paymentState = 'not_applicable';
       } else if (status === 'cancelled' || status === 'no_show') {
         paymentState = 'not_applicable';
       } else if (totalAmount === 0 && amountPaid === 0) {

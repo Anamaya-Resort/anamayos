@@ -16,21 +16,24 @@ import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
 
 const fmt = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const noSpin = '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 const field = 'flex w-full items-center justify-between gap-2 rounded border border-border bg-background px-3 py-2 text-left text-sm hover:bg-muted';
-const today = () => new Date().toISOString().slice(0, 10);
+// The browser's own date (Costa Rica for staff), not the UTC date, which is already tomorrow in the evening
+const today = () => new Date().toLocaleDateString('en-CA');
 
 /** Free beds grouped by room, for the bed pickers. The guest's own bed counts as free for them. */
 function BedPicker({ beds, value, own, onPick, placeholder }: { beds: BedOption[]; value: string | null; own?: string | null; onPick: (id: string) => void; placeholder: string }) {
   const rooms = [...new Set(beds.map((b) => b.room))];
   const cur = beds.find((b) => b.id === value);
+  const [open, setOpen] = useState(false);
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger className={field}>
         <span className="truncate">{cur ? `${cur.room} · ${cur.code ?? cur.label}` : placeholder}</span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-80 min-w-64 overflow-y-auto">
-        <DropdownMenuRadioGroup value={value ?? ''} onValueChange={(v) => onPick(String(v))}>
+        <DropdownMenuRadioGroup value={value ?? ''} onValueChange={(v) => { setOpen(false); onPick(String(v)); }}>
           {rooms.map((room) => (
             <DropdownMenuGroup key={room}>
               <DropdownMenuLabel>{room}</DropdownMenuLabel>
@@ -141,7 +144,7 @@ export function LeaderGuestsPanel({ retreatId, guests, payments, beds, dict, loc
                     </div>
                     <div className="flex items-center gap-2 lg:w-36">
                       <Input type="number" min={0} step="0.01" inputMode="decimal" aria-label={t.price} placeholder={t.price}
-                        defaultValue={x.price ?? ''} className="tabular-nums"
+                        defaultValue={x.price ?? ''} className={`tabular-nums ${noSpin}`}
                         onBlur={(e) => {
                           const v = e.currentTarget.value.trim();
                           const n = v === '' ? null : Number(v);
@@ -200,7 +203,7 @@ export function LeaderGuestsPanel({ retreatId, guests, payments, beds, dict, loc
             <Input type="email" placeholder={t.email} value={g.email} onChange={(e) => setG({ ...g, email: e.target.value })} />
             <Input type="tel" placeholder={t.phone} value={g.phone} onChange={(e) => setG({ ...g, phone: e.target.value })} />
             <BedPicker beds={beds} value={g.bedId} placeholder={t.pickBed} onPick={(bedId) => setG({ ...g, bedId })} />
-            <Input type="number" min={0} step="0.01" inputMode="decimal" placeholder={t.priceOptional} value={g.price} onChange={(e) => setG({ ...g, price: e.target.value })} />
+            <Input type="number" min={0} step="0.01" inputMode="decimal" className={noSpin} placeholder={t.priceOptional} value={g.price} onChange={(e) => setG({ ...g, price: e.target.value })} />
           </div>
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => setAdding(false)}>{t.cancel}</Button>
@@ -218,7 +221,7 @@ export function LeaderGuestsPanel({ retreatId, guests, payments, beds, dict, loc
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{t.addPayment}: {payFor?.full_name}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input type="number" step="0.01" inputMode="decimal" placeholder={t.amount} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+            <Input type="number" step="0.01" inputMode="decimal" className={noSpin} placeholder={t.amount} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
             <DatePicker value={pay.paidOn} onChange={(d) => setPay({ ...pay, paidOn: d })} locale={locale} label={t.paidOn} prevLabel={t.prevMonth} nextLabel={t.nextMonth} />
             <DropdownMenu>
               <DropdownMenuTrigger className={field}><span>{kindLabel(pay.kind)}</span><ChevronDown className="size-4 text-muted-foreground" /></DropdownMenuTrigger>
