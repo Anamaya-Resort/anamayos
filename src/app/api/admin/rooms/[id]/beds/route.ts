@@ -144,6 +144,8 @@ export async function PUT(
   if (bed_type !== undefined) {
     const preset = BED_SIZES[bed_type as string];
     if (!preset) return NextResponse.json({ error: 'unknown bed type' }, { status: 400 });
+    // Queen Half isn't a bed you can pick: halves only come from a Queen Shared pair (pairs route)
+    if (bed_type === 'queen_half') return NextResponse.json({ error: 'queen_half_only_via_pair' }, { status: 400 });
     // Keep size and sleeps in step with the type, as the room builder does.
     Object.assign(update, { bed_type, capacity: preset.capacity, width_m: preset.width, length_m: preset.length });
   }
