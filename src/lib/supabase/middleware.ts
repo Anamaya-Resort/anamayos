@@ -15,7 +15,28 @@ import { unsealSession } from '@/lib/session-edge';
  * must answer 401/403 as JSON rather than be redirected to an HTML login.
  */
 // /greenair is the guest-facing flight search: public on purpose, no internal data.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/api', '/greenair'] as const;
+// /waiver/<token> is the guest's waiver page, opened from a private link without signing in.
+const PUBLIC_PREFIXES = ['/login', '/auth', '/api', '/greenair', '/waiver'] as const;
+
+/**
+ * Below staff level (guests, retreat leaders, collaborators) the dashboard is
+ * closed except for the pages meant for them (Geoff, 2026-Dec-07): the main
+ * dashboard shows recent bookings, guests and transactions, and leaders must
+ * only ever see their own retreats.
+ */
+const STAFF_LEVEL = 3;
+const LOW_LEVEL_ALLOWED = ['/dashboard/leader', '/dashboard/profile', '/dashboard/book'];
+const ROLE_ALLOWED: Record<string, string[]> = {
+  visuals_manager: ['/dashboard/images', '/dashboard/galleries', '/dashboard/video'],
+  visuals_creative: ['/dashboard/images', '/dashboard/galleries'],
+};
+function lowLevelHome(roles: string[]): string {
+  return roles.includes('retreat_leader') ? '/dashboard/leader' : '/dashboard/profile';
+}
+function lowLevelMayOpen(pathname: string, roles: string[]): boolean {
+  const ok = [...LOW_LEVEL_ALLOWED, ...roles.flatMap((r) => ROLE_ALLOWED[r] ?? [])];
+  return ok.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 function isPublic(pathname: string): boolean {
   if (pathname === '/') return true;
@@ -26,9 +47,13 @@ export async function protectRoutes(request: NextRequest) {
   const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
   let isAuthenticated = false;
 
+  let accessLevel = 0;
+  let roles: string[] = [];
   if (sessionCookie) {
     const session = await unsealSession(sessionCookie);
     isAuthenticated = !!session;
+    accessLevel = session?.accessLevel ?? 0;
+    roles = session?.roleSlugs ?? [];
   }
 
   const { pathname } = request.nextUrl;
@@ -41,6 +66,15 @@ export async function protectRoutes(request: NextRequest) {
     url.pathname = '/login';
     url.search = '';
     if (pathname !== '/') url.searchParams.set('next', pathname + request.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
+
+  // Below staff level: only their own pages inside the dashboard
+  if (isAuthenticated && accessLevel < STAFF_LEVEL && (pathname === '/dashboard' || pathname.startsWith('/dashboard/'))
+      && !lowLevelMayOpen(pathname, roles)) {
+    const url = request.nextUrl.clone();
+    url.pathname = lowLevelHome(roles);
+    url.search = '';
     return NextResponse.redirect(url);
   }
 

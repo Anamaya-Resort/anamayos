@@ -6,6 +6,16 @@ export const mainNavItems: NavItem[] = [
     labelKey: 'nav.dashboard',
     href: '/dashboard',
     icon: 'LayoutDashboard',
+    minAccessLevel: ACCESS_LEVELS.staff,
+  },
+  {
+    // Leader portal: a Private / Independent retreat leader's own retreats and guests.
+    // Superadmins see it too (level 7), to look at what a leader sees.
+    labelKey: 'nav.myRetreats',
+    href: '/dashboard/leader',
+    icon: 'Mountain',
+    minAccessLevel: 7,
+    anyRole: ['retreat_leader'],
   },
   {
     labelKey: 'nav.people',
@@ -113,6 +123,12 @@ export const mainNavItems: NavItem[] = [
     href: '/smm_tracking',
     icon: 'TrendingUp',
     minAccessLevel: ACCESS_LEVELS.manager,
+  },
+  {
+    labelKey: 'nav.users',
+    href: '/dashboard/users',
+    icon: 'UserCog',
+    minAccessLevel: ACCESS_LEVELS.admin,
   },
   {
     labelKey: 'nav.settings',

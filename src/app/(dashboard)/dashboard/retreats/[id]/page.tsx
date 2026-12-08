@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
-import { RetreatHeader, RetreatAtAGlance, RentalPayments, rentalGroups, type RentalPayment } from '@/modules/retreats';
+import { RetreatHeader, RetreatAtAGlance, RentalPayments, rentalGroups } from '@/modules/retreats';
+import { fetchRentalPayments } from '@/modules/retreats/rental-payments-data';
 import { retreatClass } from '@/modules/retreats/retreat-class';
 import { BookingTable, getBookings } from '@/modules/bookings';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +10,9 @@ import { PageHeader } from '@/components/shared';
 import { RetreatCard } from '@/components/shared/retreat-card';
 import { decodeHtml } from '@/lib/decode-html';
 import { RetreatActions } from '@/modules/retreats/retreat-actions';
-import { getSessionLocale } from '@/lib/session';
+import { getSession, getSessionLocale } from '@/lib/session';
+import { isSuperadmin } from '@/lib/leader-access';
+import Link from 'next/link';
 import type { Locale } from '@/config/app';
 import { fetchRoomData, fetchRetreatOccupancy, RetreatRoomsSection } from '@/modules/rooms';
 import { getDictionary } from '@/i18n';
@@ -56,22 +59,7 @@ export default async function RetreatDetailPage({
 
   // Private / Independent rental payments (space fee, meal plan...) from WeTravel, linked through
   // wetravel_trips; read from payments_received like every other money figure.
-  const { data: rentalRaw } = await supabase
-    .from('payments_received')
-    .select('id, trans_date, amount, currency, payment_kind, payment_stage, person_id, description')
-    .eq('retreat_id', id)
-    .not('payment_kind', 'is', null)
-    .order('trans_date');
-  const payerIds = Array.from(new Set((rentalRaw ?? []).map((p) => p.person_id).filter(Boolean))) as string[];
-  const { data: payers } = payerIds.length
-    ? await supabase.from('persons').select('id, full_name').in('id', payerIds)
-    : { data: [] as Array<{ id: string; full_name: string | null }> };
-  const payerName = new Map((payers ?? []).map((p) => [p.id, p.full_name]));
-  const rentalPayments: RentalPayment[] = (rentalRaw ?? []).map((p) => ({
-    id: p.id, trans_date: p.trans_date, amount: Number(p.amount) || 0, currency: p.currency,
-    payment_kind: p.payment_kind, payment_stage: p.payment_stage,
-    payer: p.person_id ? payerName.get(p.person_id) ?? null : null, description: p.description,
-  }));
+  const rentalPayments = await fetchRentalPayments(supabase, id);
   const cls = retreatClass(r);
   const isRental = cls === 'private' || cls === 'independent';
   const showRental = isRental || rentalPayments.length > 0;
@@ -130,6 +118,13 @@ export default async function RetreatDetailPage({
           <RetreatCard retreat={retreatCardData} variant="default" statusBorder locale={locale} />
         </div>
       </div>
+
+      {/* The leader's own guest prices and payments: leader portal only, superadmins can open it from here */}
+      {isRental && isSuperadmin(await getSession()) && (
+        <Link href={`/dashboard/leader/${id}`} className="inline-flex items-center rounded border border-border bg-card px-4 py-2 text-sm font-medium text-primary hover:bg-muted">
+          {getDictionary(locale).leader.leaderView}
+        </Link>
+      )}
 
       {showRental && <RentalPayments payments={rentalPayments} dict={getDictionary(locale)} locale={locale} currency={currency} />}
 
