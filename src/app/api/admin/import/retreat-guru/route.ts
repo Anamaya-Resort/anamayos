@@ -685,6 +685,11 @@ export async function POST(request: Request) {
           sendError('transactions', (e as Error).message);
         }
         let transImported = 0;
+        // Links we already have, so a payment Retreat Guru sends with no booking / guest / program
+        // keeps the link AnamayOS had instead of being wiped (seen in the retreat log 2026-Dec-08).
+        const haveTx = await allRows<{ rg_id: number | null; person_id: string | null; booking_id: string | null; retreat_id: string | null }>((f, t) =>
+          supabase.from('transactions').select('rg_id, person_id, booking_id, retreat_id').not('rg_id', 'is', null).order('id').range(f, t));
+        const txLinks = new Map(haveTx.map((x) => [x.rg_id as number, x]));
         const txRows: Array<Record<string, unknown>> = [];
         for (const tx of rgTrans) {
           const txClass = TX_CLASS_MAP[tx.class ?? ''];
@@ -697,7 +702,9 @@ export async function POST(request: Request) {
             rg_id: tx.id, submitted_at: tx.submitted ?? new Date().toISOString(),
             trans_date: tx.trans_date ?? null, class: txClass, category: txCat,
             status: tx.status ?? 'complete', description: tx.description ?? null,
-            person_id: personId ?? null, booking_id: bookingId ?? null, retreat_id: retreatId ?? null,
+            person_id: personId ?? txLinks.get(tx.id)?.person_id ?? null,
+            booking_id: bookingId ?? txLinks.get(tx.id)?.booking_id ?? null,
+            retreat_id: retreatId ?? txLinks.get(tx.id)?.retreat_id ?? null,
             charge_amount: tx.charge_amount ?? 0, credit_amount: tx.credit_amount ?? 0,
             tax_1_info: tx.tax_1_info ?? null, tax_1_amount: tx.tax_1_amount ?? 0,
             tax_2_info: tx.tax_2_info ?? null, tax_2_amount: tx.tax_2_amount ?? 0,
