@@ -140,3 +140,11 @@ export function spotsLeft(r: Record<string, unknown>, rooms: RoomOcc[]): number 
   }
   return spots;
 }
+
+/**
+ * Rooms a class gets by default in the Rooms Allotment panel (Geoff, 2026-Dec-08):
+ * Private = the whole resort, Independent = the Lower rooms, everything else = the Upper rooms.
+ */
+export function defaultRoomGroup(c: RetreatClass): 'all' | 'lower' | 'upper' {
+  return c === 'private' ? 'all' : c === 'independent' ? 'lower' : 'upper';
+}

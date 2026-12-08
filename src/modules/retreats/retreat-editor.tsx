@@ -16,6 +16,7 @@ import { MediaPanel } from './panels/media-panel';
 import { SeoPanel } from './panels/seo-panel';
 import { SettingsPanel } from './panels/settings-panel';
 import { CollapsiblePanel } from './panels/collapsible-panel';
+import { RoomAllotmentPanel } from './panels/room-allotment-panel';
 
 export interface RetreatData {
   id?: string;
@@ -188,6 +189,10 @@ export function RetreatEditor({ retreatId, sessionAccessLevel, sessionPersonId }
 
       <CollapsiblePanel title="Description & Content">
         <ContentPanel retreat={retreat} onChange={updateField} />
+      </CollapsiblePanel>
+
+      <CollapsiblePanel title="Rooms Allotment">
+        {rid && <RoomAllotmentPanel retreatId={rid} />}
       </CollapsiblePanel>
 
       <CollapsiblePanel title="Itinerary">

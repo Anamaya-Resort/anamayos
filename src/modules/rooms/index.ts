@@ -7,3 +7,4 @@ export type { RoomData, RoomCardMode, BedAvailability } from './types';
 export { RoomsPageBody } from './rooms-page-body';
 export { RetreatRoomsSection } from './retreat-rooms-section';
 export { fetchRetreatOccupancy } from './retreat-occupancy';
+export { queenPairsOf } from './room-facts';
