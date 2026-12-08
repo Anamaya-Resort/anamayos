@@ -155,7 +155,7 @@ export function BedListPanel({
             className="w-full rounded border px-2 py-1 text-sm"
             onKeyDown={(e) => e.key === 'Enter' && handleAddBed()} autoFocus />
           <select value={newType} onChange={(e) => setNewType(e.target.value)} className="w-full rounded border px-2 py-1 text-sm">
-            {BED_PRESETS.filter((p) => p.type !== 'queen_half').map((p) => <option key={p.type} value={p.type}>{p.label} ({p.width}m x {p.length}m)</option>)}
+            {BED_PRESETS.map((p) => <option key={p.type} value={p.type}>{p.label} ({p.width}m x {p.length}m)</option>)}
           </select>
           <div className="flex gap-1">
             <Button size="sm" onClick={handleAddBed} className="flex-1 text-xs">{rb.addBed}</Button>
@@ -231,7 +231,7 @@ export function BedListPanel({
               <select value={editingBed?.bedType ?? 'single'}
                 onChange={(e) => setEditingBed((p) => p ? { ...p, bedType: e.target.value } : null)}
                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/50">
-                {BED_PRESETS.filter((p) => p.type !== 'queen_half' || editingBed?.bedType === 'queen_half').map((p) => <option key={p.type} value={p.type}>{p.label} ({p.width}m x {p.length}m)</option>)}
+                {BED_PRESETS.map((p) => <option key={p.type} value={p.type}>{p.label} ({p.width}m x {p.length}m)</option>)}
               </select>
             </div>
             {editingBed && <div className="flex items-center justify-center py-2"><BedTypeIcon type={editingBed.bedType} /></div>}

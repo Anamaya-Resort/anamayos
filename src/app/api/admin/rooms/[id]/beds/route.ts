@@ -144,8 +144,6 @@ export async function PUT(
   if (bed_type !== undefined) {
     const preset = BED_SIZES[bed_type as string];
     if (!preset) return NextResponse.json({ error: 'unknown bed type' }, { status: 400 });
-    // Queen Half isn't a bed you can pick: halves only come from a Queen Shared pair (pairs route)
-    if (bed_type === 'queen_half') return NextResponse.json({ error: 'queen_half_only_via_pair' }, { status: 400 });
     // Keep size and sleeps in step with the type, as the room builder does.
     Object.assign(update, { bed_type, capacity: preset.capacity, width_m: preset.width, length_m: preset.length });
   }
@@ -168,7 +166,19 @@ export async function PUT(
   if (error?.code === '23505') return NextResponse.json({ error: 'code_taken' }, { status: 409 });
   if (error) return dbError(error);
 
-  return NextResponse.json({ success: true });
+  // Keep a sharing pair's kind in step with its beds: two Queen Halves = Queen Shared, anything else = Split King
+  let pairKind: { pairId: string; kind: 'split_king' | 'queen_shared' } | null = null;
+  if (bed_type !== undefined) {
+    const { data: pair } = await supabase.from('bed_pairs').select('id, kind, bed_a, bed_b').or(`bed_a.eq.${bedId},bed_b.eq.${bedId}`).maybeSingle();
+    if (pair) {
+      const { data: both } = await supabase.from('beds').select('bed_type').in('id', [pair.bed_a, pair.bed_b]);
+      const kind = (both ?? []).length === 2 && (both ?? []).every((b) => b.bed_type === 'queen_half') ? 'queen_shared' : 'split_king';
+      if (kind !== pair.kind) await supabase.from('bed_pairs').update({ kind }).eq('id', pair.id);
+      pairKind = { pairId: pair.id as string, kind };
+    }
+  }
+
+  return NextResponse.json({ success: true, pairKind });
 }
 
 export async function DELETE(

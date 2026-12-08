@@ -49,7 +49,12 @@ export function RoomsMasterTable({ rooms: initial, dict, onRoomsChange }: Props)
         // Keep the page's copy in step, so the normal view shows the new value after Done.
         const key = ({ label: 'label', bed_type: 'bedType', code: 'code', is_extra: 'isExtra' } as const)[field];
         const v = field === 'code' && typeof value === 'string' ? (value.trim().toUpperCase() || null) : value;
-        setRooms((rs) => rs.map((r) => (r.id !== roomId ? r : { ...r, beds: r.beds.map((b) => (b.id === bedId ? { ...b, [key]: v } : b)) })));
+        const { pairKind } = (await res.json().catch(() => ({}))) as { pairKind?: { pairId: string; kind: 'split_king' | 'queen_shared' } | null };
+        setRooms((rs) => rs.map((r) => (r.id !== roomId ? r : {
+          ...r,
+          beds: r.beds.map((b) => (b.id === bedId ? { ...b, [key]: v } : b)),
+          pairs: pairKind ? (r.pairs ?? []).map((p) => (p.id === pairKind.pairId ? { ...p, kind: pairKind.kind } : p)) : r.pairs,
+        })));
         announceBedsChanged(roomId); // open layout diagrams refresh
         return 'ok';
       }
@@ -119,11 +124,13 @@ export function RoomsMasterTable({ rooms: initial, dict, onRoomsChange }: Props)
     setRooms((rs) => rs.map((r) => {
       if (r.id !== roomId) return r;
       const pair = (r.pairs ?? []).find((p) => p.id === pairId);
-      const halves = kind === 'queen_shared' && pair ? new Set([pair.bedA, pair.bedB]) : new Set<string>();
+      const both = pair ? new Set([pair.bedA, pair.bedB]) : new Set<string>();
       return {
         ...r,
         pairs: (r.pairs ?? []).map((p) => (p.id === pairId ? { ...p, kind } : p)),
-        beds: r.beds.map((b) => (halves.has(b.id) ? { ...b, bedType: 'queen_half', capacity: 1, widthM: 0.76, lengthM: 2 } : b)),
+        beds: r.beds.map((b) => (!both.has(b.id) ? b
+          : kind === 'queen_shared' ? { ...b, bedType: 'queen_half', capacity: 1, widthM: 0.76, lengthM: 2 }
+          : b.bedType === 'queen_half' ? { ...b, bedType: 'single_long', capacity: 1, widthM: 1, lengthM: 2 } : b)),
       };
     }));
     announceBedsChanged(roomId);

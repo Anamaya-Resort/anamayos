@@ -77,6 +77,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .update({ bed_type: 'queen_half', capacity: 1, width_m: 0.76, length_m: 2.0 })
       .in('id', [pair.bed_a, pair.bed_b]);
     if (bErr) return dbError(bErr);
+  } else {
+    // A Split King is two separate beds: halves of a queen become Single Long
+    const { error: bErr } = await supabase.from('beds')
+      .update({ bed_type: 'single_long', capacity: 1, width_m: 1.0, length_m: 2.0 })
+      .in('id', [pair.bed_a, pair.bed_b]).eq('bed_type', 'queen_half');
+    if (bErr) return dbError(bErr);
   }
   return NextResponse.json({ success: true });
 }

@@ -8,11 +8,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * Bed types staff can pick. Queen Half is left out on purpose (Geoff, 2026-Dec-08): it's one side of a
- * queen, never a bed of its own. Two halves only come from a Queen Shared pair (pairs route), which
- * draws them as one queen. Existing halves still show their name.
+ * Bed types staff can pick. Queen Half = one person's side of a queen: two halves paired in the Sharing
+ * column become a Queen Shared pair, drawn as ONE queen (the beds API keeps the pair kind in step).
  */
-export const BED_TYPES = ['single', 'single_long', 'double', 'queen', 'king', 'bali_sofa', 'bunk_bottom', 'bunk_top'] as const;
+export const BED_TYPES = ['single', 'single_long', 'double', 'queen', 'queen_half', 'king', 'bali_sofa', 'bunk_bottom', 'bunk_top'] as const;
 
 type SaveResult = 'ok' | 'taken' | 'failed';
 

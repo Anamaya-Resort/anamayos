@@ -106,7 +106,8 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - This retreat's section is always first, titled "This Retreat - <name>"; other retreats follow (Upper-heavy first), then Not allotted.
 - The Rooms Group shown on the retreats list and retreat page now comes from the saved allotment (Whole resort / Upper / Lower / Custom (n rooms)), falling back to rooms_held, then resort_half / class default. Saving an allotment also writes resort_half so the calendar's open-slot logic agrees.
 
-### Queen Half is not a pickable bed type (2026-Dec-08, v2.5.184)
-- A Queen Half is one person's side of a queen, never a separate bed. Halves only exist as a Queen Shared pair (bed_pairs kind queen_shared), which draws as ONE queen at the first bed's spot; the second half has no layout placement (Mantra, Prana, and now Garuda Loft GT3+GT4).
-- Removed from the Rooms table bed-type dropdown and the layout editor's Add Bed list; the beds API rejects it. An existing half still shows its name.
-- Garuda Loft was two unpaired halves drawn as two skinny beds: paired them and dropped GT4's placement.
+### Queen Half and Queen Shared (2026-Dec-08, v2.5.185)
+- A Queen Half is one person's side of a queen. Pick it in the Rooms table bed-type dropdown; pair two halves in the Sharing column and the pair is Queen Shared, drawn as ONE queen at the first bed's spot (Mantra, Prana, Garuda Loft GT3+GT4).
+- The Sharing column has a dropdown (Split King / Queen Shared). Queen Shared turns both beds into Queen Halves; Split King turns Queen Halves back into Single Long.
+- Changing a paired bed's type keeps the pair in step: both halves = Queen Shared, anything else = Split King.
+- (v2.5.184 briefly removed Queen Half from the pickers; Geoff wanted to set it directly, so it's back.)
