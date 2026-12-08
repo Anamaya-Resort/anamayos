@@ -111,3 +111,4 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - The Sharing column has a dropdown (Split King / Queen Shared). Queen Shared turns both beds into Queen Halves; Split King turns Queen Halves back into Single Long.
 - Changing a paired bed's type keeps the pair in step: both halves = Queen Shared, anything else = Split King.
 - (v2.5.184 briefly removed Queen Half from the pickers; Geoff wanted to set it directly, so it's back.)
+- (v2.5.186) Occupancy Type labels read bed first: Queen Single, Queen Double, King Single, King Double (stored values unchanged). Ganesh GN1+GN2 set to Queen Shared. Every bed type is selectable; nothing blocks a choice.
