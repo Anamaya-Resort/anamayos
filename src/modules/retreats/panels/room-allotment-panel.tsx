@@ -152,6 +152,7 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
                   holderRetreat={s.retreat && s.retreat.id !== retreatId ? s.retreat : null}
                   targets={sections.filter((x) => x.id !== s.id).map((x) => ({ id: x.id, label: x.retreat ? (x.retreat.id === retreatId ? t.thisRetreat : x.retreat.name) : t.openRooms }))}
                   moveLabel={t.moveTo}
+                  countLabel={(b, k) => (k ? t.bedsBooked.replace('{b}', String(b)).replace('{k}', String(k)) : t.bedsOnly.replace('{b}', String(b)))}
                   dragging={dragRoom === room.id}
                   onDragStart={() => setDragRoom(room.id)}
                   onDragEnd={() => { setDragRoom(null); setOverSection(null); }}
@@ -165,12 +166,13 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
   );
 }
 
-function AllotmentCard({ room, booked, holderRetreat, targets, moveLabel, dragging, onDragStart, onDragEnd, onMove }: {
+function AllotmentCard({ room, booked, holderRetreat, targets, moveLabel, countLabel, dragging, onDragStart, onDragEnd, onMove }: {
   room: RoomData;
   booked: string[];
   holderRetreat: RetreatInfo | null;
   targets: Array<{ id: string; label: string }>;
   moveLabel: string;
+  countLabel: (beds: number, booked: number) => string;
   dragging: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
@@ -188,7 +190,7 @@ function AllotmentCard({ room, booked, holderRetreat, targets, moveLabel, draggi
       <div className="flex items-start justify-between gap-1">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{room.name}</p>
-          <p className="text-[11px] text-muted-foreground">{beds} · {booked.length > 0 ? `${new Set(booked).size} ✓` : '—'}</p>
+          <p className="text-[11px] text-muted-foreground">{countLabel(beds, new Set(booked).size)}</p>
           {holderRetreat && (
             <>
               <p className="truncate text-[11px] font-medium text-brand-btn">{holderRetreat.name}</p>

@@ -367,6 +367,8 @@ const es: TranslationKeys = {
     status_tentative: 'TENTATIVO',
     retreatClass: 'Clase',
     class_ytt: 'YTT',
+    bedsBooked: '{b} camas · {k} reservadas',
+    bedsOnly: '{b} camas',
     class_private: 'Privado',
     class_independent: 'Independiente',
     class_special: 'Especial',

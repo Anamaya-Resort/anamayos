@@ -373,6 +373,8 @@ const en = {
     status_tentative: 'TENTATIVE',
     retreatClass: 'Class',
     class_ytt: 'YTT',
+    bedsBooked: '{b} beds · {k} booked',
+    bedsOnly: '{b} beds',
     class_private: 'Private',
     class_independent: 'Independent',
     class_special: 'Special',
