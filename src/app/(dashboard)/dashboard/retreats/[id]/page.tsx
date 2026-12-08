@@ -119,12 +119,17 @@ export default async function RetreatDetailPage({
         </div>
       </div>
 
-      {/* The leader's own guest prices and payments: leader portal only, superadmins can open it from here */}
-      {isRental && isSuperadmin(await getSession()) && (
-        <Link href={`/dashboard/leader/${id}`} className="inline-flex items-center rounded border border-border bg-card px-4 py-2 text-sm font-medium text-primary hover:bg-muted">
-          {getDictionary(locale).leader.leaderView}
+      {/* Retreat log for everyone with staff access; the leader's own guest prices and payments: leader portal only, superadmins can open it from here */}
+      <div className="flex flex-wrap gap-3">
+        <Link href={`/dashboard/retreats/${id}/log`} className="inline-flex items-center rounded border border-border bg-card px-4 py-2 text-sm font-medium text-primary hover:bg-muted">
+          {getDictionary(locale).retreatLog.open}
         </Link>
-      )}
+        {isRental && isSuperadmin(await getSession()) && (
+          <Link href={`/dashboard/leader/${id}`} className="inline-flex items-center rounded border border-border bg-card px-4 py-2 text-sm font-medium text-primary hover:bg-muted">
+            {getDictionary(locale).leader.leaderView}
+          </Link>
+        )}
+      </div>
 
       {showRental && <RentalPayments payments={rentalPayments} dict={getDictionary(locale)} locale={locale} currency={currency} />}
 

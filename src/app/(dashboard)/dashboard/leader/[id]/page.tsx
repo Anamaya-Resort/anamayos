@@ -50,6 +50,9 @@ export default async function LeaderRetreatPage({ params }: { params: Promise<{ 
       </Link>
       <PageHeader title={decodeHtml(retreat.name)}
         description={`${cls === 'private' ? t.class_private : cls === 'independent' ? t.class_independent : ''} · ${formatDateRange(retreat.start_date, retreat.end_date, locale)}`} />
+      <Link href={`/dashboard/leader/${id}/log`} className="inline-flex items-center self-start rounded border border-border bg-card px-4 py-2 text-sm font-medium text-primary hover:bg-muted">
+        {dict.retreatLog.open}
+      </Link>
       <LeaderGuestsPanel retreatId={id} guests={guests} payments={payments} beds={beds} dict={dict} locale={locale} />
       <RentalPayments payments={rental} dict={dict} locale={locale} currency="USD" />
     </div>

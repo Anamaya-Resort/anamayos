@@ -85,5 +85,8 @@ export async function protectRoutes(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  // Tell the retreat log which screen or API made a change (set here so a browser can't fake it)
+  const headers = new Headers(request.headers);
+  headers.set('x-ao-path', pathname.replace(/^\/(waiver|invite|api\/invite)\/[^/]+/, '/$1/…').slice(0, 200));
+  return NextResponse.next({ request: { headers } });
 }
