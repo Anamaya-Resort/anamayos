@@ -11,6 +11,7 @@ export const templateEventSchema = z.object({
   description: z.string().optional(),
   plan: z.string().optional(),
   layer: z.enum(['program', 'booking']).optional(),
+  dayOffset: z.number().int().min(0).max(366).optional(),
 });
 
 export const planEventSchema = z.object({
@@ -25,7 +26,7 @@ export const planEventSchema = z.object({
   durationMin: z.number().int().min(1).max(1440),
 });
 
-export const templateEventsSchema = z.array(templateEventSchema).max(500);
+export const templateEventsSchema = z.array(templateEventSchema).max(5000);
 export const planEventsSchema = z.array(planEventSchema).max(5000);
 
 export const createTemplateSchema = z.object({

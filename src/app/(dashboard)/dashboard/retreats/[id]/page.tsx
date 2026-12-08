@@ -16,6 +16,7 @@ import Link from 'next/link';
 import type { Locale } from '@/config/app';
 import { fetchRoomData, fetchRetreatOccupancy, RetreatRoomsSection } from '@/modules/rooms';
 import { getDictionary } from '@/i18n';
+import { PlannerView } from '@/modules/planner';
 
 export const metadata = { title: 'Retreat Detail — AO Platform' };
 
@@ -140,6 +141,10 @@ export default async function RetreatDetailPage({
       </Card>
 
       <RetreatRoomsSection rooms={roomCards} occupants={Object.fromEntries(occupancy)} dict={getDictionary(locale)} />
+
+      {/* Retreat Schedule: the Experience Planner for this retreat only (Geoff 2026-Dec-08) */}
+      <PlannerView dict={getDictionary(locale)} locale={locale}
+        retreat={{ id, name: retreatCardData.name, start_date: retreatCardData.start_date, end_date: retreatCardData.end_date, status: retreatCardData.status }} />
 
       {workshops.length > 0 && (
         <div className="space-y-3">

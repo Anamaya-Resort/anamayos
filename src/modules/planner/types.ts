@@ -70,6 +70,11 @@ export interface TemplateEvent {
   /** Operational text shown on the card. Optional for now. */
   plan?: string;
   layer?: EventLayer;
+  /**
+   * Multi-day templates (saved from a retreat schedule, Geoff 2026-Dec-08): which retreat day
+   * this item belongs to, 0 = first day. Left out = repeats every day (the Basic Template).
+   */
+  dayOffset?: number;
 }
 
 /** A saved planner template row (planner_templates). */

@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, FolderOpen, Loader2, Plus, Save } from 'lucide-react';
+import { useAuth } from '@/modules/auth/auth-provider';
+import { LoadTemplateDialog, SaveAsTemplateDialog } from './retreat-template-dialogs';
 import { PageHeader } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { t } from '@/i18n';
 import type { TranslationKeys } from '@/i18n/en';
 import type { Locale } from '@/config/app';
-import type { PlannerEvent, PlannerViewMode } from './types';
+import type { PlannerEvent, PlannerRetreat, PlannerViewMode } from './types';
 import { TimeGrid } from './time-grid';
 import { DayView } from './day-view';
 import { MonthView } from './month-view';
@@ -32,11 +34,16 @@ import {
 interface PlannerViewProps {
   dict: TranslationKeys;
   locale?: Locale;
+  /** Retreat page: show and edit only this retreat's schedule (Geoff 2026-Dec-08) */
+  retreat?: PlannerRetreat;
 }
 
-export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
+export function PlannerView({ dict, locale = 'en', retreat }: PlannerViewProps) {
   const [view, setView] = useState<PlannerViewMode>('week');
-  const [anchor, setAnchor] = useState<string>(todayStr());
+  const [anchor, setAnchor] = useState<string>(retreat?.start_date ?? todayStr());
+  const { accessLevel } = useAuth();
+  const [loadOpen, setLoadOpen] = useState(false);
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
 
   // The dated cards shown on the grid. Persistence (which template / retreat
   // plan is loaded, and back-filling program items as you navigate) is owned
@@ -61,7 +68,7 @@ export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
     return [];
   }, [view, anchor]);
 
-  const store = usePlannerPersistence({ dict, events, setEvents, visibleDates, setAnchor });
+  const store = usePlannerPersistence({ dict, events, setEvents, visibleDates, setAnchor, retreat });
   const { seedMissingDates } = store;
 
   // Back-fill program cards for any newly-visited date (template mode only;
@@ -157,6 +164,34 @@ export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
 
   return (
     <div className="space-y-4">
+      {retreat ? (
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold">{t(dict, 'experience.planner.retreatScheduleTitle')}</h2>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              {store.saveState === 'saving' && <><Loader2 className="h-3 w-3 animate-spin" />{t(dict, 'experience.planner.saving')}</>}
+              {store.saveState === 'saved' && <><Check className="h-3 w-3" />{t(dict, 'experience.planner.saved')}</>}
+              {store.saveState === 'error' && <span className="text-destructive">{t(dict, 'experience.planner.saveFailed')}</span>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => setLoadOpen(true)}>
+              <FolderOpen className="h-3.5 w-3.5" />
+              {t(dict, 'experience.planner.loadTpl')}
+            </Button>
+            {accessLevel >= 5 && (
+              <Button variant="outline" size="sm" onClick={() => setSaveAsOpen(true)}>
+                <Save className="h-3.5 w-3.5" />
+                {t(dict, 'experience.planner.saveAsTpl')}
+              </Button>
+            )}
+            <Button size="sm" onClick={() => openCreate(anchor, 9 * 60)}>
+              <Plus className="h-4 w-4" />
+              {t(dict, 'experience.planner.add')}
+            </Button>
+          </div>
+        </div>
+      ) : (<>
       <PageHeader
         title={t(dict, 'experience.planner.title')}
         description={t(dict, 'experience.planner.subtitle')}
@@ -179,6 +214,7 @@ export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
         template={store.template}
         plan={store.plan}
       />
+      </>)}
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={view} onValueChange={(v) => setView(v as PlannerViewMode)}>
@@ -194,8 +230,8 @@ export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
             aria-label={t(dict, 'experience.planner.prev')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setAnchor(todayStr())}>
-            {t(dict, 'experience.planner.today')}
+          <Button variant="outline" size="sm" onClick={() => setAnchor(retreat?.start_date ?? todayStr())}>
+            {retreat?.start_date ? t(dict, 'experience.planner.retreatStart') : t(dict, 'experience.planner.today')}
           </Button>
           <Button variant="outline" size="icon-sm" onClick={() => navigate(1)}
             aria-label={t(dict, 'experience.planner.next')}>
@@ -253,6 +289,15 @@ export function PlannerView({ dict, locale = 'en' }: PlannerViewProps) {
           {t(dict, 'experience.planner.bookings')}
         </span>
       </div>
+
+      {retreat && (
+        <>
+          <LoadTemplateDialog open={loadOpen} onOpenChange={setLoadOpen} dict={dict}
+            templates={store.templates} onRefresh={store.refreshLists} onLoad={store.applyTemplateToPlan} />
+          <SaveAsTemplateDialog open={saveAsOpen} onOpenChange={setSaveAsOpen} dict={dict}
+            templates={store.templates} onRefresh={store.refreshLists} onSave={store.saveAsTemplate} />
+        </>
+      )}
 
       <EventDialog
         open={dialogOpen}

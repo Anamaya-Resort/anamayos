@@ -14,6 +14,7 @@ import type {
 import {
   eventsForDates,
   fallbackTemplateEvents,
+  isMultiDay,
   materializeTemplate,
   templateEventsFromEvents,
 } from './template';
@@ -34,6 +35,8 @@ interface Args {
   setEvents: React.Dispatch<React.SetStateAction<PlannerEvent[]>>;
   visibleDates: string[];
   setAnchor: (date: string) => void;
+  /** Retreat page (Geoff 2026-Dec-08): edit this retreat's schedule only, saving on its own */
+  retreat?: PlannerRetreat;
 }
 
 /**
@@ -45,7 +48,7 @@ interface Args {
  * visible date (and back-filled as the user navigates weeks). Plan mode: the
  * retreat's dated events are shown as-is, no back-fill.
  */
-export function usePlannerPersistence({ dict, events, setEvents, visibleDates, setAnchor }: Args) {
+export function usePlannerPersistence({ dict, events, setEvents, visibleDates, setAnchor, retreat }: Args) {
   const [mode, setMode] = useState<PlannerMode>('template');
   const [template, setTemplate] = useState<PlannerTemplate | null>(null);
   const [plan, setPlan] = useState<PlanMeta | null>(null);
@@ -58,6 +61,8 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
 
   // Current template's date-agnostic items, used for template-mode back-fill.
   const templateEventsRef = useRef<TemplateEvent[]>([]);
+  // Day 1 for a multi-day template shown in template mode
+  const baseDateRef = useRef<string | undefined>(undefined);
   const seededRef = useRef<Set<string>>(new Set());
   const modeRef = useRef<PlannerMode>('template');
   const visibleRef = useRef<string[]>(visibleDates);
@@ -74,11 +79,12 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
     (tpl: PlannerTemplate) => {
       templateEventsRef.current = tpl.events;
       const dates = visibleRef.current;
+      baseDateRef.current = isMultiDay(tpl.events) ? dates[0] : undefined;
       seededRef.current = new Set(dates);
       setTemplate(tpl);
       setPlan(null);
       setMode('template');
-      setEvents(eventsForDates(tpl.events, dates));
+      setEvents(eventsForDates(tpl.events, dates, baseDateRef.current));
     },
     [setEvents],
   );
@@ -94,6 +100,12 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
           if (!cancelled && Array.isArray(list)) {
             setTemplates(list);
             const std = list.find((x) => x.is_standard) ?? list[0];
+            if (std && retreat) {
+              templateEventsRef.current = std.events;
+              await loadRetreatPlan(retreat, std.id);
+              setReady(true);
+              return;
+            }
             if (std) {
               adoptTemplate(std);
               setReady(true);
@@ -123,7 +135,7 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
       const missing = dates.filter((d) => !seededRef.current.has(d));
       if (missing.length === 0) return;
       missing.forEach((d) => seededRef.current.add(d));
-      setEvents((prev) => [...prev, ...eventsForDates(templateEventsRef.current, missing)]);
+      setEvents((prev) => [...prev, ...eventsForDates(templateEventsRef.current, missing, baseDateRef.current)]);
     },
     [ready, setEvents],
   );
@@ -149,7 +161,7 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
 
   /** Load (or seed) a retreat's experience plan into plan mode. */
   const loadRetreatPlan = useCallback(
-    async (retreat: PlannerRetreat) => {
+    async (retreat: PlannerRetreat, standardId?: string) => {
       setSaveState('idle');
       let planRow: ExperiencePlan | null = null;
       try {
@@ -168,7 +180,7 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
           ? templateEventsRef.current
           : fallbackTemplateEvents(dict);
         planEvents = materializeTemplate(stdEvents, retreat.start_date, retreat.end_date);
-        const stdId = templates.find((x) => x.is_standard)?.id;
+        const stdId = standardId ?? templates.find((x) => x.is_standard)?.id;
         try {
           const res = await fetch('/api/planner/plan', {
             method: 'PUT',
@@ -245,7 +257,7 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
     setSaveState('saving');
     try {
       if (mode === 'template') {
-        const tplEvents = templateEventsFromEvents(events);
+        const tplEvents = templateEventsFromEvents(events, baseDateRef.current);
         templateEventsRef.current = tplEvents;
         if (template?.id) {
           const res = await fetch(`/api/planner/templates/${template.id}`, {
@@ -285,10 +297,79 @@ export function usePlannerPersistence({ dict, events, setEvents, visibleDates, s
     }
   }, [mode, events, template, plan, dict, markSaved]);
 
+  /** Retreat page: replace this retreat's schedule with a template laid across its dates. */
+  const applyTemplateToPlan = useCallback(
+    async (tpl: PlannerTemplate) => {
+      if (!plan) return false;
+      const planEvents = materializeTemplate(tpl.events, plan.startDate, plan.endDate);
+      setEvents(planEvents);
+      seededRef.current = new Set(planEvents.map((e) => e.date));
+      setSaveState('saving');
+      try {
+        const res = await fetch('/api/planner/plan', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ retreatId: plan.retreatId, name: plan.name, events: planEvents, status: plan.status, sourceTemplateId: tpl.id || null }),
+        });
+        if (!res.ok) { setSaveState('error'); return false; }
+        skipAutosaveRef.current = true;
+        markSaved();
+        return true;
+      } catch {
+        setSaveState('error');
+        return false;
+      }
+    },
+    [plan, setEvents, markSaved],
+  );
+
+  /** Retreat page (admins): save this whole schedule, day by day, as a new template or over an existing one. */
+  const saveAsTemplate = useCallback(
+    async (target: { name: string; description?: string } | { replaceId: string }) => {
+      const tplEvents = templateEventsFromEvents(events, plan?.startDate ?? null);
+      try {
+        const res = 'replaceId' in target
+          ? await fetch(`/api/planner/templates/${target.replaceId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ events: tplEvents }),
+            })
+          : await fetch('/api/planner/templates', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: target.name, description: target.description, events: tplEvents }),
+            });
+        if (!res.ok) return false;
+        const { template: saved } = (await res.json()) as { template: PlannerTemplate };
+        setTemplates((prev) => [saved, ...prev.filter((x) => x.id !== saved.id)]);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [events, plan],
+  );
+
+  // Retreat page: save changes on their own, a moment after the last edit
+  const skipAutosaveRef = useRef(true);
+  const lastSavedRef = useRef<string>('');
+  useEffect(() => {
+    if (!retreat || !ready || mode !== 'plan') return;
+    const snapshot = JSON.stringify(events);
+    if (skipAutosaveRef.current) { skipAutosaveRef.current = false; lastSavedRef.current = snapshot; return; }
+    if (snapshot === lastSavedRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastSavedRef.current = snapshot;
+      void save();
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [retreat, ready, mode, events, save]);
+
   return {
     mode, template, plan, saveState, ready,
     templates, retreats, listsLoading,
     refreshLists, loadTemplate, loadRetreatPlan, createTemplate, useRetreatAsTemplate, save,
+    applyTemplateToPlan, saveAsTemplate,
     seedMissingDates,
   };
 }
