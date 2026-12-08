@@ -111,7 +111,7 @@ export function bookedCount(r: Record<string, unknown>): number {
   return ((r.bookings as Array<{ room_id: string | null }> | null) ?? []).length;
 }
 
-export interface RoomOcc { id: string; name: string; regular_occupancy: number | null; max_occupancy: number | null }
+export interface RoomOcc { id: string; name: string; regular_occupancy: number | null; max_occupancy: number | null; room_group?: string | null }
 
 /**
  * Guest spots still for sale at each room's REGULAR occupancy (Geoff,

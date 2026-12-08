@@ -40,9 +40,10 @@ export function RetreatSummary({ r, rooms, dict, locale }: { r: Record<string, u
   const avail = spotsLeft(r, rooms);
   const rental = cls === 'private' || cls === 'independent';
   const img = retreatImage(r);
-  // Rooms Group: particular rooms if set, otherwise the half (Upper / Lower / All)
+  // Rooms Group: the saved Rooms Allotment first, then particular rooms held, then the half (Upper / Lower / All)
+  const allotted = ((r.retreat_room_allotments as Array<{ room_id: string }> | null) ?? []).map((a) => a.room_id);
   const held = ((r.rooms_held as string[] | null) ?? []).map((id) => rooms.find((rm) => rm.id === id)?.name).filter(Boolean) as string[];
-  const roomsGroup = held.length ? held.join(', ') : t[`roomsGroup_${halfOf(r)}`];
+  const roomsGroup = allotted.length ? allotmentLabel(allotted, rooms, t) : held.length ? held.join(', ') : t[`roomsGroup_${halfOf(r)}`];
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
@@ -89,4 +90,14 @@ export function RetreatSummary({ r, rooms, dict, locale }: { r: Record<string, u
       </div>
     </div>
   );
+}
+
+/** Whole resort / Upper / Lower when the allotment is exactly one of those, otherwise Custom with the room count. */
+function allotmentLabel(ids: string[], rooms: RoomOcc[], t: TranslationKeys['retreats']): string {
+  const mine = new Set(ids);
+  const same = (list: RoomOcc[]) => list.length === mine.size && list.every((rm) => mine.has(rm.id));
+  if (same(rooms)) return t.roomsGroup_whole;
+  if (same(rooms.filter((rm) => rm.room_group === 'upper'))) return t.roomsGroup_upper;
+  if (same(rooms.filter((rm) => rm.room_group === 'lower'))) return t.roomsGroup_lower;
+  return t.roomsGroup_custom.replace('{n}', String(mine.size));
 }

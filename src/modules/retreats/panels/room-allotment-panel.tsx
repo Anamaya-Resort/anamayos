@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRightLeft, Loader2 } from 'lucide-react';
+import { ArrowRightLeft, ChevronDown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LayoutViewer } from '@/modules/room-builder';
@@ -14,7 +14,9 @@ import { useAuth } from '@/modules/auth/auth-provider';
 
 /**
  * Rooms Allotment (Geoff, 2026-Dec-08): every room as a card with its diagram, in one section per retreat
- * running on these dates (this one + up to 3 overlapping), Upper-room sections first, then Lower.
+ * running on these dates (this one + up to 3 overlapping). This retreat is always on top, the others below it
+ * (Upper-room retreats before Lower). The Rooms dropdown sets this retreat to the whole resort, the Upper
+ * or the Lower rooms in one go; moving single cards after that makes it Custom.
  * Drag a card (or use its move menu on a phone) to give the room to another retreat.
  * Diagrams show booked beds in terra cotta, never guest names.
  * A retreat with nothing saved shows its class default (Private = all rooms, Independent = Lower,
@@ -66,7 +68,9 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
       const list = roomsOf(rid);
       return list.length ? list.filter((r) => r.roomGroup === 'upper').length / list.length : 0.5;
     };
-    const retreats = [...data.retreats].sort((a, b) => upperShare(b.id) - upperShare(a.id) || (a.id === retreatId ? -1 : b.id === retreatId ? 1 : 0));
+    const me = data.retreats.filter((r) => r.id === retreatId);
+    const others = data.retreats.filter((r) => r.id !== retreatId).sort((a, b) => upperShare(b.id) - upperShare(a.id));
+    const retreats = [...me, ...others];
     return [
       ...retreats.map((r) => ({ id: r.id, retreat: r as RetreatInfo | null, rooms: roomsOf(r.id) })),
       { id: OPEN, retreat: null, rooms: roomsOf(OPEN) },
@@ -82,13 +86,36 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
     // Save every retreat whose rooms changed (and this retreat's default the first time)
     const touched = new Set([from, to].filter((x) => x !== OPEN));
     if (!savedMine) touched.add(retreatId);
+    await saveSets(next, touched);
+  }
+
+  /** Give this retreat exactly one standard set of rooms; rooms it had outside the set become Not allotted. */
+  async function applyPlan(plan: 'whole' | 'upper' | 'lower') {
+    if (!data) return;
+    const next = new Map(holder);
+    const touched = new Set([retreatId]);
+    for (const room of data.rooms) {
+      const want = plan === 'whole' || room.roomGroup === plan;
+      const cur = next.get(room.id);
+      if (want) {
+        if (cur && cur !== retreatId) touched.add(cur);
+        next.set(room.id, retreatId);
+      } else if (cur === retreatId) next.delete(room.id);
+    }
+    setHolder(next);
+    await saveSets(next, touched);
+  }
+
+  async function saveSets(next: Map<string, string>, touched: Set<string>) {
+    if (!data) return;
+    const prev = holder;
     const sets = [...touched].map((rid) => ({ retreatId: rid, roomIds: data.rooms.filter((r) => next.get(r.id) === rid).map((r) => r.id) }));
     setSaving(true); setFailed(false);
     const res = await fetch(`/api/admin/retreats/${retreatId}/allotment`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sets }),
     }).catch(() => null);
     setSaving(false);
-    if (!res?.ok) { setFailed(true); setHolder(holder); return; }
+    if (!res?.ok) { setFailed(true); setHolder(prev); return; }
     setSavedMine(true);
   }
 
@@ -116,9 +143,29 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
     return up === rooms.length ? t.upper : up === 0 ? t.lower : t.mixed;
   };
 
+  const mine = data.rooms.filter((r) => holder.get(r.id) === retreatId);
+  const exactly = (list: RoomData[]) => list.length === mine.length && list.every((r) => holder.get(r.id) === retreatId);
+  const plan = exactly(data.rooms) ? 'whole' : exactly(data.rooms.filter((r) => r.roomGroup === 'upper')) ? 'upper'
+    : exactly(data.rooms.filter((r) => r.roomGroup === 'lower')) ? 'lower' : 'custom';
+  const myName = data.retreats.find((r) => r.id === retreatId)?.name ?? '';
+  const thisLabel = t.thisRetreat.replace('{name}', myName);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span className="text-sm font-medium text-foreground">{t.planLabel}</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm text-foreground hover:bg-muted" disabled={saving}>
+            {t[`plan_${plan}`]}<ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {(['whole', 'upper', 'lower'] as const).map((p) => (
+              <DropdownMenuItem key={p} onClick={() => void applyPlan(p)}>{t[`plan_${p}`]}</DropdownMenuItem>
+            ))}
+            <DropdownMenuItem disabled>{t.plan_custom}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span className="flex-1" />
         {saving && <span className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{t.saving}</span>}
         {failed && <span className="text-destructive">{t.saveFailed}</span>}
         {!savedMine && (
@@ -137,7 +184,7 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
           className={`rounded-lg border p-3 transition-colors ${overSection === s.id ? 'border-primary bg-primary/5' : s.retreat?.id === retreatId ? 'border-brand-btn/50' : 'border-border'} ${s.retreat ? '' : 'border-dashed'}`}>
           <header className="mb-2 flex flex-wrap items-baseline gap-x-2">
             <h3 className="text-sm font-semibold">
-              {s.retreat ? (s.retreat.id === retreatId ? t.thisRetreat : s.retreat.name) : t.openRooms}
+              {s.retreat ? (s.retreat.id === retreatId ? thisLabel : s.retreat.name) : t.openRooms}
             </h3>
             {s.retreat && <span className="rounded-full bg-muted px-2 text-[11px] text-muted-foreground">{t[`class_${s.retreat.klass}`]}</span>}
             {s.retreat?.leader && s.retreat.id !== retreatId && <span className="text-xs text-muted-foreground">{s.retreat.leader}</span>}
@@ -150,7 +197,7 @@ export function RoomAllotmentPanel({ retreatId }: { retreatId: string }) {
               {s.rooms.map((room) => (
                 <AllotmentCard key={room.id} room={room} booked={data.booked[room.id] ?? []}
                   holderRetreat={s.retreat && s.retreat.id !== retreatId ? s.retreat : null}
-                  targets={sections.filter((x) => x.id !== s.id).map((x) => ({ id: x.id, label: x.retreat ? (x.retreat.id === retreatId ? t.thisRetreat : x.retreat.name) : t.openRooms }))}
+                  targets={sections.filter((x) => x.id !== s.id).map((x) => ({ id: x.id, label: x.retreat ? (x.retreat.id === retreatId ? thisLabel : x.retreat.name) : t.openRooms }))}
                   moveLabel={t.moveTo}
                   countLabel={(b, k) => (k ? t.bedsBooked.replace('{b}', String(b)).replace('{k}', String(k)) : t.bedsOnly.replace('{b}', String(b)))}
                   dragging={dragRoom === room.id}

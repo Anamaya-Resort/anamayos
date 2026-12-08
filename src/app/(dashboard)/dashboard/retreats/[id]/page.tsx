@@ -37,12 +37,12 @@ export default async function RetreatDetailPage({
   // 1. Retreat header
   const { data: retreat } = await supabase
     .from('retreats')
-    .select('*, persons!retreats_leader_person_id_fkey(full_name), retreat_teachers(role, sort_order, persons(full_name)), bookings(room_id)')
+    .select('*, persons!retreats_leader_person_id_fkey(full_name), retreat_teachers(role, sort_order, persons(full_name)), bookings(room_id), retreat_room_allotments(room_id)')
     .eq('id', id)
     .eq('bookings.status', 'confirmed')
     .single();
   // Room sizes for the Avail count (same as the retreats list)
-  const { data: roomOcc } = await supabase.from('rooms').select('id, name, regular_occupancy, max_occupancy');
+  const { data: roomOcc } = await supabase.from('rooms').select('id, name, regular_occupancy, max_occupancy, room_group');
 
   if (!retreat) notFound();
   const r = retreat as Record<string, unknown>;

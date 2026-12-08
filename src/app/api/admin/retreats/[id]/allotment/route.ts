@@ -101,5 +101,14 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       }
     }
   }
+  // Keep the retreat's Rooms Group (resort_half) in step with its rooms, for the list and calendar slots
+  const { data: roomRows } = await supabase.from('rooms').select('id, room_group');
+  const groupOf = new Map((roomRows ?? []).map((r) => [r.id as string, r.room_group as string]));
+  for (const set of parsed.data.sets) {
+    const up = set.roomIds.filter((r) => groupOf.get(r) === 'upper').length;
+    const low = set.roomIds.length - up;
+    const half = set.roomIds.length === 0 ? null : set.roomIds.length === groupOf.size ? 'whole' : up >= low ? 'upper' : 'lower';
+    await supabase.from('retreats').update({ resort_half: half }).eq('id', set.retreatId);
+  }
   return Response.json({ ok: true });
 }
