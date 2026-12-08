@@ -5,7 +5,9 @@ import { ArrowRightLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LayoutViewer } from '@/modules/room-builder';
-import { queenPairsOf, type RoomData } from '@/modules/rooms';
+// Direct imports: the rooms barrel also exports server-only data loaders
+import { queenPairsOf } from '@/modules/rooms/room-facts';
+import type { RoomData } from '@/modules/rooms/types';
 import { defaultRoomGroup, type RetreatClass } from '../retreat-class';
 import { getDictionary } from '@/i18n';
 import { useAuth } from '@/modules/auth/auth-provider';
