@@ -58,7 +58,7 @@ function Entry({ e, t }: { e: LogEntry; t: TranslationKeys['retreatLog'] }) {
       </div>
 
       {/* What changed */}
-      <div className="grid grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 rounded bg-muted/40 px-3 py-2">
+      <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 rounded bg-muted/40 px-3 py-2">
         {e.fields.map((f) => (
           <div key={f.field} className="contents">
             <span className="text-muted-foreground">{human(f.field)}</span>
