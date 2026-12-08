@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { getSession } from '@/lib/session';
 import { createServiceClient } from '@/lib/supabase/server';
-import { fetchRoomData, fetchRetreatOccupancy } from '@/modules/rooms';
+// Direct imports: the rooms barrel also carries the Konva diagram components, which can't load in a route
+import { fetchRoomData } from '@/modules/rooms/fetch-rooms';
+import { fetchRetreatOccupancy } from '@/modules/rooms/retreat-occupancy';
 import { retreatClass } from '@/modules/retreats/retreat-class';
 
 /**
