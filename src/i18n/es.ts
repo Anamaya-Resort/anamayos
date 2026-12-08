@@ -579,6 +579,8 @@ const es: TranslationKeys = {
     via: 'vía',
     blank: '(vacío)',
     movedOut: 'Movido a otro retiro',
+    colWho: 'Quién y cuándo', colRecord: 'Huésped y registro', colChange: 'Qué cambió',
+    system: 'Sistema (automático)', database: 'Cambio directo en la base de datos', guestTag: 'huésped', srcPricing: 'Precios del retiro',
     showMore: 'Ver más',
     actions: { insert: 'Agregado', update: 'Cambiado', delete: 'Eliminado' },
     tables: {

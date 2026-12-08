@@ -585,6 +585,8 @@ const en = {
     via: 'via',
     blank: '(empty)',
     movedOut: 'Moved to another retreat',
+    colWho: 'Who and when', colRecord: 'Guest and record', colChange: 'What changed',
+    system: 'System (automatic)', database: 'Direct database change', guestTag: 'guest', srcPricing: 'Retreat pricing',
     showMore: 'Show more',
     actions: { insert: 'Added', update: 'Changed', delete: 'Deleted' },
     tables: {

@@ -14,7 +14,8 @@ export interface LogEntry {
   table: string;
   action: 'insert' | 'update' | 'delete';
   actor: string | null;
-  actorKind: 'user' | 'system' | 'database';
+  /** 'guest' = the guest themselves, e.g. signing their waiver */
+  actorKind: 'user' | 'system' | 'database' | 'guest';
   /** Screen or API path the change came from */
   source: string | null;
   guestId: string | null;

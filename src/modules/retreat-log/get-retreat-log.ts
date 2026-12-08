@@ -5,7 +5,12 @@ import type { LogEntry, LogField, LogViewer } from './types';
 
 /** Tables a retreat leader may see in their log (no Anamaya-internal notes, folios or pricing). */
 const LEADER_TABLES = ['bookings', 'booking_participants', 'booking_bed_assignments', 'waiver_signatures', 'leader_guest_payments', 'leader_guest_prices', 'persons'];
-const LEADER_PERSON_FIELDS = ['full_name', 'email', 'phone', 'whatsapp_number'];
+/** Fields a leader may see, per table (bookings carry Anamaya's own notes and prices; profiles carry passports). */
+const LEADER_FIELDS: Record<string, string[]> = {
+  bookings: ['status', 'check_in', 'check_out', 'room_id', 'person_id', 'num_guests', 'reference_code', 'retreat_id'],
+  persons: ['full_name', 'email', 'phone', 'whatsapp_number'],
+};
+const MONEY = /(^|_)(amount|price|total|subtotal|charge|credit)(_|$)/;
 /** Never shown as a field: internal keys and timestamps. */
 const HIDDEN = new Set(['id', 'created_at', 'updated_at', 'retreat_id', 'booking_id', 'token', 'ip', 'user_agent', 'auth_user_id', 'raw', 'questions', 'structured_data', 'lodging_availability', 'availability_checked_at']);
 /** Columns holding a link to another row, shown by name. */
@@ -60,16 +65,29 @@ export async function fetchRetreatLog(supabase: SupabaseClient, retreatId: strin
     for (const src of [r.new_row, r.old_row]) for (const [k, v] of Object.entries(src ?? {})) if (REF[k] && typeof v === 'string') ids[REF[k]].add(v);
   }
   const names = new Map<string, string>();
+  // A person deleted since: use the name the log itself last saw
+  for (const r of rows) if (r.table_name === 'persons' && r.person_id) {
+    const n = (r.new_row ?? r.old_row)?.full_name;
+    if (typeof n === 'string' && !names.has(r.person_id)) names.set(r.person_id, n);
+  }
   const nameCol = { persons: 'full_name', beds: 'code', rooms: 'name', products: 'name', retreats: 'name' } as const;
   await Promise.all(Object.entries(ids).map(async ([table, set]) => {
     if (!set.size) return;
+    if (table === 'beds') {  // "Bali · B1", the same way the bed pickers show it
+      const { data } = await supabase.from('beds').select('id, code, rooms(name)').in('id', [...set]);
+      for (const d of (data ?? []) as unknown as { id: string; code: string; rooms: { name: string } | null }[]) names.set(d.id, d.rooms ? `${d.rooms.name} · ${d.code}` : d.code);
+      return;
+    }
     const col = nameCol[table as keyof typeof nameCol];
     const { data } = await supabase.from(table).select(`id, ${col}`).in('id', [...set]);
     for (const d of (data ?? []) as unknown as Record<string, string>[]) names.set(d.id, d[col]);
   }));
 
-  const show = (k: string, v: unknown): string | null => {
+  const show = (k: string, v: unknown, cur?: unknown): string | null => {
     if (v === null || v === undefined || v === '') return null;
+    if (MONEY.test(k) && (typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)))) {
+      try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: typeof cur === 'string' && cur ? cur : 'USD' }).format(Number(v)); } catch { return String(v); }
+    }
     if (REF[k] && typeof v === 'string') return names.get(v) ?? v;
     if (typeof v === 'boolean') return v ? '✓' : '✗';
     if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return formatDate(v, locale);
@@ -77,24 +95,27 @@ export async function fetchRetreatLog(supabase: SupabaseClient, retreatId: strin
     if (typeof v === 'object') { const s = JSON.stringify(v); return s.length > 160 ? `${s.slice(0, 157)}...` : s; }
     return String(v);
   };
-  const leaderPerson = (r: Row, k: string) => viewer !== 'leader' || r.table_name !== 'persons' || LEADER_PERSON_FIELDS.includes(k);
+  const leaderPerson = (r: Row, k: string) => viewer !== 'leader' || !LEADER_FIELDS[r.table_name] || LEADER_FIELDS[r.table_name].includes(k);
 
   return rows.flatMap((r): LogEntry[] => {
     let fields: LogField[];
     if (r.action === 'update') {
       fields = Object.entries(r.changes ?? {}).filter(([k]) => !HIDDEN.has(k) || k === 'retreat_id').filter(([k]) => leaderPerson(r, k))
-        .map(([k, [a, b]]) => ({ field: k, before: show(k, a), after: show(k, b) }));
+        .map(([k, [a, b]]) => ({ field: k, before: show(k, a, r.old_row?.currency), after: show(k, b, r.new_row?.currency) }));
       if (!fields.length) return [];
     } else {
       const src = (r.action === 'insert' ? r.new_row : r.old_row) ?? {};
       fields = Object.entries(src).filter(([k]) => !HIDDEN.has(k) && leaderPerson(r, k))
-        .map(([k, v]) => ({ field: k, before: r.action === 'delete' ? show(k, v) : null, after: r.action === 'insert' ? show(k, v) : null }))
+        .map(([k, v]) => ({ field: k, before: r.action === 'delete' ? show(k, v, src.currency) : null, after: r.action === 'insert' ? show(k, v, src.currency) : null }))
         .filter((f) => f.before !== null || f.after !== null);
     }
     const guestId = r.table_name === 'persons' ? r.person_id : (r.booking_id && bookingPerson.get(r.booking_id)) || r.person_id;
     return [{
       id: r.id, at: crTime(r.at, locale), table: r.table_name, action: r.action,
-      actor: r.actor_name, actorKind: r.actor_kind, source: r.source,
+      ...(r.actor_kind === 'system' && r.source?.startsWith('/api/waiver') && guestId && names.get(guestId)
+        ? { actor: names.get(guestId) ?? null, actorKind: 'guest' as const }
+        : { actor: r.actor_name, actorKind: r.actor_kind }),
+      source: r.source,
       guestId: guestId ?? null, guest: guestId ? names.get(guestId) ?? null : null,
       bookingRef: r.booking_id ? refCode.get(r.booking_id) ?? null : null,
       movedOut: r.prev_retreat_id === retreatId && r.retreat_id !== retreatId,

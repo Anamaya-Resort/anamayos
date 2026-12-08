@@ -46,27 +46,33 @@ export async function PUT(request: Request) {
 
   const supabase = createServiceClient();
 
-  // Delete existing tiers
-  await supabase.from('retreat_pricing_tiers').delete().eq('retreat_id', retreatId);
-
-  // Insert new tiers
+  // Update tiers in place (matched by position) instead of delete-all + re-insert, so the
+  // retreat log shows only what really changed: unchanged tiers write nothing.
   const tiers = (body.tiers as Array<Record<string, unknown>>) ?? [];
-  if (tiers.length > 0) {
-    const rows = tiers.map((t, i) => ({
-      retreat_id: retreatId,
-      name: (t.name as string) ?? `Tier ${i + 1}`,
-      tier_order: i,
-      price: Number(t.price) || 0,
-      currency: (t.currency as string) ?? 'USD',
-      cutoff_date: (t.cutoff_date as string) || null,
-      spaces_total: t.spaces_total != null ? Number(t.spaces_total) : null,
-      spaces_sold: Number(t.spaces_sold) || 0,
-      description: (t.description as string) || null,
-      is_active: t.is_active !== false,
-    }));
-
-    const { error } = await supabase.from('retreat_pricing_tiers').insert(rows);
+  const rows = tiers.map((t, i) => ({
+    retreat_id: retreatId,
+    name: (t.name as string) ?? `Tier ${i + 1}`,
+    tier_order: i,
+    price: Number(t.price) || 0,
+    currency: (t.currency as string) ?? 'USD',
+    cutoff_date: (t.cutoff_date as string) || null,
+    spaces_total: t.spaces_total != null ? Number(t.spaces_total) : null,
+    spaces_sold: Number(t.spaces_sold) || 0,
+    description: (t.description as string) || null,
+    is_active: t.is_active !== false,
+  }));
+  const { data: existing } = await supabase.from('retreat_pricing_tiers').select('id').eq('retreat_id', retreatId).order('tier_order').order('id');
+  const have = existing ?? [];
+  for (let i = 0; i < Math.min(have.length, rows.length); i++) {
+    const { error } = await supabase.from('retreat_pricing_tiers').update(rows[i]).eq('id', have[i].id);
     if (error) return Response.json({ error: error.message }, { status: 500 });
+  }
+  if (rows.length > have.length) {
+    const { error } = await supabase.from('retreat_pricing_tiers').insert(rows.slice(have.length));
+    if (error) return Response.json({ error: error.message }, { status: 500 });
+  }
+  if (have.length > rows.length) {
+    await supabase.from('retreat_pricing_tiers').delete().in('id', have.slice(rows.length).map((h) => h.id));
   }
 
   // Re-fetch
