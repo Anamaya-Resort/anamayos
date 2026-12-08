@@ -60,7 +60,7 @@ export async function fetchRetreatLog(supabase: SupabaseClient, retreatId: strin
     for (const src of [r.new_row, r.old_row]) for (const [k, v] of Object.entries(src ?? {})) if (REF[k] && typeof v === 'string') ids[REF[k]].add(v);
   }
   const names = new Map<string, string>();
-  const nameCol = { persons: 'full_name', beds: 'name', rooms: 'name', products: 'name', retreats: 'name' } as const;
+  const nameCol = { persons: 'full_name', beds: 'code', rooms: 'name', products: 'name', retreats: 'name' } as const;
   await Promise.all(Object.entries(ids).map(async ([table, set]) => {
     if (!set.size) return;
     const col = nameCol[table as keyof typeof nameCol];
@@ -72,6 +72,8 @@ export async function fetchRetreatLog(supabase: SupabaseClient, retreatId: strin
     if (v === null || v === undefined || v === '') return null;
     if (REF[k] && typeof v === 'string') return names.get(v) ?? v;
     if (typeof v === 'boolean') return v ? '✓' : '✗';
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return formatDate(v, locale);
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return crTime(v, locale);
     if (typeof v === 'object') { const s = JSON.stringify(v); return s.length > 160 ? `${s.slice(0, 157)}...` : s; }
     return String(v);
   };
