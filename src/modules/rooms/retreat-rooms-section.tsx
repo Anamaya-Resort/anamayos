@@ -19,7 +19,7 @@ export function RetreatRoomsSection({ rooms, occupants, dict }: {
         {dict.rooms.retreatRoomsCount.replace('{n}', String(total))}
         {estimated ? ` ${dict.rooms.retreatRoomsEstimated}` : ''}
       </p>
-      <RoomGrid rooms={rooms} mode="display" dict={dict} occupants={new Map(Object.entries(occupants))} />
+      <RoomGrid rooms={rooms} mode="display" largeLabels dict={dict} occupants={new Map(Object.entries(occupants))} />
     </section>
   );
 }

@@ -8,8 +8,9 @@ import {
   WORK_START_MIN,
   WORK_END_MIN,
   PX_PER_MIN,
-  minToPx,
+  timeToPx,
   gridHeight,
+  GRID_START_MIN,
   rowHeight,
   computeLanes,
   nowMinutesIfToday,
@@ -102,8 +103,8 @@ export function DayColumn({
             <button
               key={i}
               type="button"
-              aria-label={`${date} ${Math.floor((i * ROW_MIN) / 60)}:${String((i * ROW_MIN) % 60).padStart(2, '0')}`}
-              onClick={() => onCreateAt(date, i * ROW_MIN)}
+              aria-label={`${date} ${Math.floor((GRID_START_MIN + i * ROW_MIN) / 60) % 24}:${String((i * ROW_MIN) % 60).padStart(2, '0')}`}
+              onClick={() => onCreateAt(date, GRID_START_MIN + i * ROW_MIN)}
               className={`block w-full border-t ${
                 isHour ? 'border-border/50' : 'border-border/15'
               } transition-colors hover:bg-muted/50`}
@@ -116,13 +117,13 @@ export function DayColumn({
       {/* Darkened out-of-window bands (before 5 AM / after 10 PM) */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 bg-foreground/[0.06]"
-        style={{ height: minToPx(WORK_START_MIN, pxPerMin) }}
+        style={{ height: Math.max(0, timeToPx(WORK_START_MIN, pxPerMin)) }}
       />
       <div
         className="pointer-events-none absolute inset-x-0 bg-foreground/[0.06]"
         style={{
-          top: minToPx(WORK_END_MIN, pxPerMin),
-          height: GRID_HEIGHT - minToPx(WORK_END_MIN, pxPerMin),
+          top: timeToPx(WORK_END_MIN, pxPerMin),
+          height: GRID_HEIGHT - timeToPx(WORK_END_MIN, pxPerMin),
         }}
       />
 
@@ -166,7 +167,7 @@ export function DayColumn({
       {nowMin !== null && (
         <div
           className="pointer-events-none absolute inset-x-0"
-          style={{ top: minToPx(nowMin, pxPerMin), zIndex: 30 }}
+          style={{ top: timeToPx(nowMin, pxPerMin), zIndex: 30 }}
         >
           <div className="relative h-px bg-destructive">
             <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full bg-destructive" />

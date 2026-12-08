@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { t } from '@/i18n';
 import type { TranslationKeys } from '@/i18n/en';
 import type { BookingType } from './types';
-import { ROW_MIN, ROWS_PER_DAY } from './utils';
+import { ROW_MIN, ROWS_PER_DAY, GRID_START_MIN } from './utils';
 import { minuteToClock } from './format';
 
 export interface DraftBlock {
@@ -92,7 +92,7 @@ function EventForm({ dict, initial, onSave, onCancel }: EventFormProps) {
   const [startMin, setStartMin] = useState(initial.startMin);
   const [durationMin, setDurationMin] = useState(60);
 
-  const startOptions = Array.from({ length: ROWS_PER_DAY }, (_, i) => i * ROW_MIN);
+  const startOptions = Array.from({ length: ROWS_PER_DAY }, (_, i) => GRID_START_MIN + i * ROW_MIN);
   const durationOptions = Array.from({ length: 32 }, (_, i) => (i + 1) * ROW_MIN);
 
   function handleSave() {

@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import type { TranslationKeys } from '@/i18n/en';
 import type { PlannerEvent } from './types';
 import { DayColumn, type PlannerCardActions } from './day-column';
-import { PX_PER_MIN, todayStr } from './utils';
+import { PX_PER_MIN, todayStr, timeToPx, ROW_MIN } from './utils';
 import { weekdayAbbr } from './format';
 import { TimeAxis } from './time-axis';
 
@@ -29,8 +31,22 @@ export function TimeGrid({
 }: TimeGridProps) {
   const today = todayStr();
 
+  // Open scrolled to the first scheduled item (Geoff, 2026-Dec-08), once per date range so edits don't jump
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrolledFor = useRef('');
+  const rangeKey = dates.join(',');
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || scrolledFor.current === rangeKey) return;
+    const inRange = events.filter((e) => dates.includes(e.date));
+    if (inRange.length === 0) return;
+    scrolledFor.current = rangeKey;
+    const first = Math.min(...inRange.map((e) => e.startMin));
+    el.scrollTop = Math.max(0, timeToPx(first - ROW_MIN, pxPerMin));
+  }, [rangeKey, dates, events, pxPerMin]);
+
   return (
-    <div className="max-h-[calc(100vh-15rem)] overflow-auto rounded-lg border border-border bg-card">
+    <div ref={scrollRef} className="max-h-[calc(100vh-15rem)] overflow-auto rounded-lg border border-border bg-card">
       <div className="min-w-max">
         {/* Header row */}
         {showHeader && (

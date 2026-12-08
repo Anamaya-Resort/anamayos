@@ -4,7 +4,9 @@ import { useState } from 'react';
 import type { TranslationKeys } from '@/i18n/en';
 import type { PlannerEvent } from './types';
 import {
-  DAY_MINUTES,
+  GRID_END_MIN,
+  pxToTime,
+  timeToPx,
   clampStart,
   eventColor,
   minToPx,
@@ -67,7 +69,7 @@ export function EventCard({
     const startX = e.clientX;
     const startY = e.clientY;
     // Minutes between the grabbed point and the card's own start.
-    const grabOffsetMin = (e.clientY - rect.top) / pxPerMin - ev.startMin;
+    const grabOffsetMin = pxToTime(e.clientY - rect.top, pxPerMin) - ev.startMin;
     let dragging = false;
 
     const onMove = (me: PointerEvent) => {
@@ -87,9 +89,9 @@ export function EventCard({
           ?.closest<HTMLElement>('[data-planner-date]') ?? col;
       const r = targetCol.getBoundingClientRect();
       const date = targetCol.getAttribute('data-planner-date') ?? ev.date;
-      const raw = (me.clientY - r.top) / pxPerMin - grabOffsetMin;
+      const raw = pxToTime(me.clientY - r.top, pxPerMin) - grabOffsetMin;
       const startMin = clampStart(snapToRow(raw), ev.durationMin);
-      onDragMove(ev.id, date, Math.min(startMin, DAY_MINUTES - ev.durationMin));
+      onDragMove(ev.id, date, Math.min(startMin, GRID_END_MIN - ev.durationMin));
     };
 
     const onUp = () => {
@@ -127,7 +129,7 @@ export function EventCard({
           ghost ? 'pointer-events-none opacity-80' : 'cursor-grab active:cursor-grabbing'
         }`}
         style={{
-          top: minToPx(ev.startMin, pxPerMin),
+          top: timeToPx(ev.startMin, pxPerMin),
           height: Math.max(minToPx(ev.durationMin, pxPerMin) - 1, 14),
           left: `calc(${lane.lane * widthPct}% + 2px)`,
           width: `calc(${widthPct}% - 4px)`,

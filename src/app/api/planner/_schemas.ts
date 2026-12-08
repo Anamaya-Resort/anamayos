@@ -6,7 +6,7 @@ export const templateEventSchema = z.object({
   id: z.string().min(1),
   kind: z.string().min(1),
   title: z.string(),
-  startMin: z.number().int().min(0).max(1440),
+  startMin: z.number().int().min(0).max(1500),
   durationMin: z.number().int().min(1).max(1440),
   description: z.string().optional(),
   plan: z.string().optional(),
@@ -22,7 +22,7 @@ export const planEventSchema = z.object({
   description: z.string().optional(),
   plan: z.string().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startMin: z.number().int().min(0).max(1440),
+  startMin: z.number().int().min(0).max(1500),
   durationMin: z.number().int().min(1).max(1440),
 });
 

@@ -17,6 +17,7 @@ import type { Locale } from '@/config/app';
 import { fetchRoomData, fetchRetreatOccupancy, RetreatRoomsSection } from '@/modules/rooms';
 import { getDictionary } from '@/i18n';
 import { PlannerView } from '@/modules/planner';
+import { fetchAllottedRoomIds } from '@/modules/retreats/retreat-room-allotment';
 
 export const metadata = { title: 'Retreat Detail — AO Platform' };
 
@@ -76,7 +77,9 @@ export default async function RetreatDetailPage({
   const workshops = (workshopsRaw ?? []) as Array<Record<string, unknown>>;
 
   // Room cards with this retreat's guests in their beds
-  const [roomCards, occupancy] = await Promise.all([fetchRoomData(), fetchRetreatOccupancy(id)]);
+  // Only the rooms this retreat holds (Rooms Allotment, or its class default until one is saved)
+  const [allRooms, occupancy, allotted] = await Promise.all([fetchRoomData(), fetchRetreatOccupancy(id), fetchAllottedRoomIds(id)]);
+  const roomCards = allRooms.filter((room) => allotted.has(room.id));
 
   const retreatCardData = {
     id: r.id as string,

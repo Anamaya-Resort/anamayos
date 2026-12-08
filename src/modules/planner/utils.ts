@@ -3,7 +3,14 @@ import type { PlannerEvent, BookingType } from './types';
 /** Geometry constants for the time grid. */
 export const ROW_MIN = 15; // one grid row = 15 minutes
 export const DAY_MINUTES = 24 * 60;
-export const ROWS_PER_DAY = DAY_MINUTES / ROW_MIN; // 96
+/**
+ * The grid runs 5:00 AM to 1:00 AM the next night (Geoff, 2026-Dec-08): nothing is scheduled before 5 AM,
+ * so those hours aren't drawn. Minutes past midnight go above 1440 (1:00 AM = 1500).
+ */
+export const GRID_START_MIN = 5 * 60;
+export const GRID_END_MIN = 25 * 60;
+export const GRID_MINUTES = GRID_END_MIN - GRID_START_MIN;
+export const ROWS_PER_DAY = GRID_MINUTES / ROW_MIN; // 80
 /** A card can never be shorter than one grid row. */
 export const MIN_DURATION = ROW_MIN;
 
@@ -20,13 +27,21 @@ export const DAY_PX_PER_MIN = PX_PER_MIN * 1.5; // 1.2 → 18px per 15-min row
 export const WORK_START_MIN = 5 * 60;
 export const WORK_END_MIN = 22 * 60;
 
-/** Convert minutes-from-midnight to a pixel offset, at the given density. */
+/** A length in minutes as pixels, at the given density. */
 export const minToPx = (min: number, pxPerMin: number = PX_PER_MIN) =>
   min * pxPerMin;
 
+/** A clock time (minutes from midnight) as its pixel position on the grid. */
+export const timeToPx = (min: number, pxPerMin: number = PX_PER_MIN) =>
+  (min - GRID_START_MIN) * pxPerMin;
+
+/** A pixel position on the grid as a clock time (minutes from midnight). */
+export const pxToTime = (px: number, pxPerMin: number = PX_PER_MIN) =>
+  px / pxPerMin + GRID_START_MIN;
+
 /** Full-day grid height at the given density. */
 export const gridHeight = (pxPerMin: number = PX_PER_MIN) =>
-  DAY_MINUTES * pxPerMin;
+  GRID_MINUTES * pxPerMin;
 
 /** One 15-min row height at the given density. */
 export const rowHeight = (pxPerMin: number = PX_PER_MIN) => ROW_MIN * pxPerMin;
@@ -114,7 +129,8 @@ export function weekdayIndex(dateStr: string): number {
 export function nowMinutesIfToday(dateStr: string): number | null {
   if (dateStr !== todayStr()) return null;
   const n = new Date();
-  return n.getHours() * 60 + n.getMinutes();
+  const m = n.getHours() * 60 + n.getMinutes();
+  return m < GRID_START_MIN ? null : m;
 }
 
 /** Round a raw minute value to the nearest 15-min grid row. */
@@ -124,12 +140,12 @@ export function snapToRow(min: number): number {
 
 /** Clamp a start minute so the whole card stays inside the day. */
 export function clampStart(startMin: number, durationMin: number): number {
-  return Math.max(0, Math.min(startMin, DAY_MINUTES - durationMin));
+  return Math.max(GRID_START_MIN, Math.min(startMin, GRID_END_MIN - durationMin));
 }
 
 /** Clamp a duration to [MIN_DURATION, remaining space in the day]. */
 export function clampDuration(startMin: number, durationMin: number): number {
-  const maxDur = DAY_MINUTES - startMin;
+  const maxDur = GRID_END_MIN - startMin;
   return Math.max(MIN_DURATION, Math.min(durationMin, maxDur));
 }
 

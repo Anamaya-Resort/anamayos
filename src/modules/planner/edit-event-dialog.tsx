@@ -13,7 +13,7 @@ import { Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import type { TranslationKeys } from '@/i18n/en';
 import type { PlannerEvent } from './types';
-import { DAY_MINUTES, ROW_MIN } from './utils';
+import { GRID_END_MIN, GRID_START_MIN, ROWS_PER_DAY, ROW_MIN } from './utils';
 import { minuteToClock } from './format';
 
 const SELECT_CLASS =
@@ -53,10 +53,10 @@ export function EditEventDialog({
   onDelete,
 }: EditEventDialogProps) {
   const startOptions = Array.from(
-    { length: DAY_MINUTES / ROW_MIN },
-    (_, i) => i * ROW_MIN,
+    { length: ROWS_PER_DAY },
+    (_, i) => GRID_START_MIN + i * ROW_MIN,
   );
-  const maxDuration = event ? DAY_MINUTES - event.startMin : DAY_MINUTES;
+  const maxDuration = event ? GRID_END_MIN - event.startMin : GRID_END_MIN - GRID_START_MIN;
   const durationOptions = Array.from(
     { length: Math.floor(maxDuration / ROW_MIN) },
     (_, i) => (i + 1) * ROW_MIN,

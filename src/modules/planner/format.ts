@@ -26,7 +26,8 @@ export function monthFull(dict: TranslationKeys, dateStr: string): string {
 }
 
 /** Hour axis label, e.g. "5 AM" / "12 PM", localised AM/PM. */
-export function hourLabel(dict: TranslationKeys, hour: number): string {
+export function hourLabel(dict: TranslationKeys, hourIn: number): string {
+  const hour = hourIn % 24; // past midnight (the grid runs to 1 AM)
   const period =
     hour < 12
       ? t(dict, 'experience.planner.am')
@@ -37,7 +38,8 @@ export function hourLabel(dict: TranslationKeys, hour: number): string {
 }
 
 /** Compact clock time from minutes-from-midnight, e.g. "9:15 AM". */
-export function minuteToClock(dict: TranslationKeys, min: number): string {
+export function minuteToClock(dict: TranslationKeys, minIn: number): string {
+  const min = minIn % 1440;
   const hour = Math.floor(min / 60);
   const mm = min % 60;
   const period =
