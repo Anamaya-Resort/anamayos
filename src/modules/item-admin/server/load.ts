@@ -56,11 +56,14 @@ async function loadProducts(section: SectionSlug): Promise<ItemAdminData> {
 /** Spa: the Sales App books from service_catalog; products mirror it for history and commission rules. */
 async function loadSpa(): Promise<ItemAdminData> {
   const { topIds } = await tileCategories('spa');
-  const [{ data: services }, { data: cats }] = await Promise.all([
-    sb().from('service_catalog').select('id, name, price, commission_amount, duration_minutes, is_active, category_id, products ( id, sku )').eq('domain', 'spa').order('name'),
+  const [{ data: services, error }, { data: products }, { data: cats }] = await Promise.all([
+    sb().from('service_catalog').select('id, name, price, commission_amount, duration_minutes, is_active, category_id').eq('domain', 'spa').order('name'),
+    sb().from('products').select('id, sku, service_catalog_id').not('service_catalog_id', 'is', null),
     sb().from('spa_categories').select('id, name').order('sort_order'),
   ]);
-  const rows = (services ?? []).map((s) => ({ s, p: (s.products as unknown as { id: string; sku: string | null }[])[0] })).filter((r) => r.p);
+  if (error) throw new Error(error.message);
+  const mirror = new Map((products ?? []).map((p) => [p.service_catalog_id as string, { id: p.id as string, sku: p.sku as string | null }]));
+  const rows = (services ?? []).map((s) => ({ s, p: mirror.get(s.id)! })).filter((r) => r.p);
   const side = await sideData(rows.map((r) => r.p.id), topIds);
   const items: AdminItem[] = rows.map(({ s, p }) => ({
     id: p.id, serviceId: s.id, name: s.name, sku: p.sku, price: num(s.price), cost: num(s.commission_amount), minutes: s.duration_minutes,
