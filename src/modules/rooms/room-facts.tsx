@@ -1,6 +1,7 @@
 'use client';
 
 import { occTypeLabel } from './bed-field-editors';
+import { bedOutcomes, type BedOutcome } from './bed-outcome';
 import type { RoomData, Occupant, GuestInfo } from './types';
 import type { TranslationKeys } from '@/i18n/en';
 
@@ -23,6 +24,18 @@ export function RoomFacts({ room, dict, occupants, hideExtra, onGuestClick, size
   const beds = hideExtra ? room.beds.filter((b) => !b.isExtra || byBed.has(b.id)) : room.beds;
   const code = (bedId: string) => room.beds.find((b) => b.id === bedId)?.code ?? '?';
   const pairs = room.pairs ?? [];
+  // With guests: what each bed really is (whole queen, upgraded king...), see bed-outcome.ts
+  const outcome = bedOutcomes(room, occupants);
+  const typeText = (bedType: string, o: BedOutcome | undefined) => {
+    switch (o?.kind) {
+      case 'queen': return t.bedQueenWhole;
+      case 'queen_part': return t.bedQueenPart.replace('{code}', o.ofCode);
+      case 'king': return t.bedKingUpgraded;
+      case 'king_if_free': return `${label(`bedType_${bedType}`) ?? bedType} · ${t.bedKingIfFree.replace('{code}', o.partnerCode)}`;
+      case 'king_part': return t.bedKingPart.replace('{code}', o.ofCode);
+      default: return label(`bedType_${bedType}`) ?? bedType;
+    }
+  };
   const facts = [
     label(`group_${room.roomGroup}`) ?? room.roomGroup,
     room.sheetType ? occTypeLabel(t as unknown as Record<string, unknown>, room.sheetType) : null,
@@ -38,6 +51,8 @@ export function RoomFacts({ room, dict, occupants, hideExtra, onGuestClick, size
         <div className="flex flex-wrap gap-1">
           {beds.map((b) => {
             const occ = byBed.get(b.id);
+            const o = outcome.beds.get(b.id);
+            const partOfTaken = o?.kind === 'queen_part' || o?.kind === 'king_part';
             return (
               <span
                 key={b.id}
@@ -45,13 +60,14 @@ export function RoomFacts({ room, dict, occupants, hideExtra, onGuestClick, size
                 data-occupied={occ ? true : undefined}
                 className={`inline-flex flex-col rounded-sm border px-1.5 py-0.5 leading-tight ${
                   occ ? 'border-brand-btn bg-brand-btn text-brand-btn-text'
+                    : partOfTaken ? 'border-dashed border-brand-btn text-brand-btn'
                     : b.isExtra ? 'border-dashed border-warning text-foreground'
                     : 'border-primary/30 bg-primary/10 text-primary'
                 }`}
               >
                 <span className="font-medium">{b.code ? `${b.code}-${b.label}` : b.label}</span>
-                <span className={`text-[10px] ${occ ? '' : 'text-muted-foreground'}`}>
-                  {label(`bedType_${b.bedType}`) ?? b.bedType}{b.isExtra ? ` · ${t.bedExtra}` : ''}
+                <span className={`text-[10px] ${occ || partOfTaken ? '' : 'text-muted-foreground'}`}>
+                  {typeText(b.bedType, o)}{b.isExtra ? ` · ${t.bedExtra}` : ''}
                 </span>
                 {occ && (
                   <button type="button" onClick={(e) => { e.stopPropagation(); onGuestClick?.(occ.guest); }}
@@ -67,12 +83,18 @@ export function RoomFacts({ room, dict, occupants, hideExtra, onGuestClick, size
 
       {pairs.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-          {pairs.map((p) => (
-            <span key={p.id}>
-              <span className="text-muted-foreground">{p.kind === 'queen_shared' ? t.queenShared : t.splitKing}</span>{' '}
-              <span className="font-mono">{code(p.bedA)}+{code(p.bedB)}</span>
-            </span>
-          ))}
+          {pairs.map((p) => {
+            const push = outcome.pairs.find((x) => x.pairId === p.id)?.push;
+            return (
+              <span key={p.id} className="inline-flex items-center gap-1">
+                <span className="text-muted-foreground">{p.kind === 'queen_shared' ? t.queenShared : t.splitKing}</span>
+                <span className="font-mono">{code(p.bedA)}+{code(p.bedB)}</span>
+                {/* Tells staff to set up the king: now (retreat started, partner bed free) or only if it stays free */}
+                {push === 'now' && <span className="rounded-sm bg-status-warning px-1 font-medium text-status-warning">{t.pushTogetherNow}</span>}
+                {push === 'if_free' && <span className="rounded-sm border border-dashed border-border px-1 text-muted-foreground">{t.pushTogetherIfFree}</span>}
+              </span>
+            );
+          })}
         </div>
       )}
 
