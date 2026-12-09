@@ -8,11 +8,11 @@ Module: `src/modules/desk/` (settings in `config.ts`: spa hours 08:00-20:30,
 15-min slots, 30-min gap between sessions per room/therapist, tip presets).
 
 ## Screens
-- **Folio > Sales App** (`/dashboard/folio/desk`): guest list
+- **Folio > Sales App** (`/dashboard/incidentals/salesapp`): guest list
   (staying now + arriving within 60 days), tiles Spa / Excursions / Gift Shop
   / Snacks & Bar, guest folio with cancel. Phone = one step at a time; lg+ =
   guest list on the left.
-- **Folio > Spa** (`/dashboard/folio/spa`): digital version of the
+- **Folio > Spa** (`/dashboard/incidentals/spa-schedule`): digital version of the
   paper "Spa Services Bookings" sheet. Rooms across (facilities of type
   spa_room), 15-min rows, therapist hours (staff_availability, per day, split
   shifts allowed) as lanes + "On duty" chips, day note (spa_day_notes). Tap an
@@ -56,3 +56,13 @@ Migrations 00070 (folio completion) and 00071 (rooms, day notes, therapists).
   `desk_sales_history`.
 
 - **Misc item** (Folio header, "+ Misc item"): free-typed charge (name, description/note, price). Points at the placeholder product `desk-misc-item` (migration 00100); name in `booking_line_items.notes`, description in `staff_notes`. IVA applies like any item.
+
+## Incidentals (2026-Dec-08)
+
+The menu section is **Incidentals** (`/dashboard/incidentals/...`; old `/dashboard/folio` and `/dashboard/experience` links redirect).
+
+- **Sales App** `/salesapp`: the ring-up screen.
+- **Folios** `/folios`: every current guest A-Z, each folio in a collapsible panel (charges, misc item, payments). Header shows total and balance. `listFolios()` in `src/modules/desk/server/folios.ts`.
+- **Restaurant, Gift Shop, Transportation, Spa & Treatments, Tours, In House Activities** `/<section>`: the admin for what the Sales App sells. One shared module, `src/modules/item-admin/` (sections in `config.ts`). Each item: name, code, price, cost (gift shop cost, provider price, or therapist share for spa), supplier, category, receptionist commission, for sale or hidden. Spa edits write `service_catalog` (what the Sales App books from) and its product mirror; dated price changes (2027) still apply on top.
+- **Receptionist commission**: a section-wide rule (stored on the section's top-level product categories) plus an optional per-item rule, both in `desk_commission_rules`. Off for Restaurant and Gift Shop.
+- **Spa Schedule** `/spa-schedule` and **Suppliers** `/suppliers` are the old Spa day sheet and Excursions supplier directory, unchanged.

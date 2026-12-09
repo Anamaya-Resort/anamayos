@@ -68,6 +68,14 @@ export interface DeskCatalog {
   items: ShopItem[];
 }
 
+/** One guest's folio on the Folios page. */
+export interface FolioSummary {
+  guest: DeskGuest;
+  charges: number;
+  total: number;
+  paid: number;
+}
+
 export interface DeskCharge {
   id: string;
   /** Sales point the item belongs to, 'misc' for typed-in items. */

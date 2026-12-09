@@ -16,8 +16,10 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * Cash / card payments against the folio (walk-ins pay on the spot; staying
  * guests usually settle at checkout). Shows what's paid and the balance.
  */
-export function FolioPayments({ bookingId, total, labels, locale, currency }: {
+export function FolioPayments({ bookingId, total, labels, locale, currency, onChange }: {
   bookingId: string;
+  /** Called after a payment is taken. */
+  onChange?: () => void;
   total: number;
   labels: DeskLabels;
   locale: string;
@@ -55,6 +57,7 @@ export function FolioPayments({ bookingId, total, labels, locale, currency }: {
       await deskApi.pay({ bookingId, amount: round2(n), method });
       setOpen(false);
       load();
+      onChange?.();
     } catch (e) {
       setError(errorText(labels, (e as { code?: string }).code));
     } finally {
