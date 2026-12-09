@@ -7,7 +7,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 // Direct imports, not the rooms barrel: the barrel also exports client components.
 import { fetchRoomData } from '@/modules/rooms/fetch-rooms';
 import { fetchRetreatOccupancy } from '@/modules/rooms/retreat-occupancy';
-import { BOOKING_ADDON_SLUGS, DEFAULT_DEPOSIT_PCT, type BookingType } from '@/config/booking';
+import { BOOKING_ADDON_SLUGS, DEFAULT_DEPOSIT_PCT, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE, type BookingType } from '@/config/booking';
 import {
   roomOptions, anyDoubleFree, hasRoomTiers, roomKind, allowedPlans, earlyBird, crToday,
   type RoomShape, type Tier, type Party, type Option, type RoomKind, type Plan,
@@ -31,6 +31,7 @@ export interface BookingFeed {
   rooms: BookingRoom[];
   addons: Array<{ slug: string; name: string; description: string; price: number }>;
   plans: Plan[];
+  planRules: { parts: number; finalDaysBefore: number };
   earlyBird: { pct: number; label: string } | null;
   today: string;
 }
@@ -123,6 +124,7 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
       description: stripHtml((a.short_description as string) || (a.description as string)), price: Number(a.base_price),
     })),
     plans: allowedPlans(start),
+    planRules: { parts: PLAN_PARTS, finalDaysBefore: PLAN_FINAL_DAYS_BEFORE },
     earlyBird: eb ? { pct: eb.pct, label: eb.label } : null,
     today: crToday(),
   };
