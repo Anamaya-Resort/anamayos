@@ -107,15 +107,15 @@ export const mainNavItems: NavItem[] = [
   },
   {
     labelKey: 'nav.experience',
-    href: '/dashboard/experience/desk',
+    href: '/dashboard/folio/desk',
     icon: 'CalendarRange',
     minAccessLevel: ACCESS_LEVELS.staff,
     children: [
-      { labelKey: 'nav.experienceDesk', href: '/dashboard/experience/desk' },
-      { labelKey: 'nav.experiencePlanner', href: '/dashboard/experience/planner' },
-      { labelKey: 'nav.experienceSpa', href: '/dashboard/experience/spa' },
-      { labelKey: 'nav.experienceExcursions', href: '/dashboard/experience/excursions' },
-      { labelKey: 'nav.experienceGifts', href: '/dashboard/experience/gifts' },
+      { labelKey: 'nav.experienceDesk', href: '/dashboard/folio/desk' },
+      { labelKey: 'nav.experiencePlanner', href: '/dashboard/folio/planner' },
+      { labelKey: 'nav.experienceSpa', href: '/dashboard/folio/spa' },
+      { labelKey: 'nav.experienceExcursions', href: '/dashboard/folio/excursions' },
+      { labelKey: 'nav.experienceGifts', href: '/dashboard/folio/gifts' },
     ],
   },
   {

@@ -1,14 +1,18 @@
-# Reception Desk + Spa day sheet
+# Sales App (was Reception Desk) + Spa day sheet
+
+Renamed 2026-Dec-08: the menu section "Experience" is now "Folio" (URLs
+/dashboard/folio/...; old /dashboard/experience/... links redirect) and
+"Reception Desk" is now "Sales App". Code still lives in `src/modules/desk/`.
 
 Module: `src/modules/desk/` (settings in `config.ts`: spa hours 08:00-20:30,
 15-min slots, 30-min gap between sessions per room/therapist, tip presets).
 
 ## Screens
-- **Experience > Reception Desk** (`/dashboard/experience/desk`): guest list
+- **Folio > Sales App** (`/dashboard/folio/desk`): guest list
   (staying now + arriving within 60 days), tiles Spa / Excursions / Gift Shop
   / Snacks & Bar, guest folio with cancel. Phone = one step at a time; lg+ =
   guest list on the left.
-- **Experience > Spa** (`/dashboard/experience/spa`): digital version of the
+- **Folio > Spa** (`/dashboard/folio/spa`): digital version of the
   paper "Spa Services Bookings" sheet. Rooms across (facilities of type
   spa_room), 15-min rows, therapist hours (staff_availability, per day, split
   shifts allowed) as lanes + "On duty" chips, day note (spa_day_notes). Tap an
@@ -45,7 +49,7 @@ Migrations 00070 (folio completion) and 00071 (rooms, day notes, therapists).
   Seeded: excursions and transfers at 50%. No rule = no commission. A % rule
   on an item with no supplier cost gives no commission (cost unknown).
 - **Guests**: a trigger gives every booked person the `guest` role.
-- **Gift shop**: Experience > Gifts lists every shop item (category `retail`)
+- **Gift shop**: Folio > Gifts lists every shop item (category `retail`)
   with price, cost (`net_price`), owner (`products.ownership`: house or
   consignment) and maker (`supplier_id`, suppliers with kind gift_shop). Gift
   shop makers are hidden from the Excursions directory. Seven sales history:
