@@ -3,19 +3,38 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { ImageUploadButtons } from '@/components/shared/image-upload-buttons';
+import type { Frame } from '@/components/shared/image-framer';
+import { getDictionary } from '@/i18n';
+import { useAuth } from '@/modules/auth/auth-provider';
+import type { RetreatData } from '../retreat-editor';
+import { FramedSlot } from './framed-slot';
+import { VideoUrlsField } from './video-urls-field';
+import { RetreatSitePreviews } from './retreat-site-previews';
+import type { PreviewPhoto } from './site-preview';
 
 interface MediaItem {
   id: string;
   url: string;
+  source_url?: string | null;
+  crop?: Frame | null;
   purpose: string;
   caption: string | null;
   alt_text: string | null;
   sort_order: number;
 }
 
-interface Props { retreatId: string; }
+interface Props {
+  retreatId: string;
+  /** The editor's form, for the site previews */
+  retreat: RetreatData;
+  /** Write a retreat field through the editor (keeps its autosave from overwriting it) */
+  onFieldChange: (partial: Record<string, unknown>) => void;
+}
 
-export function MediaPanel({ retreatId }: Props) {
+export function MediaPanel({ retreatId, retreat, onFieldChange }: Props) {
+  const { locale } = useAuth();
+  const tm = getDictionary(locale).retreatMedia;
+  const [primaryLive, setPrimaryLive] = useState<PreviewPhoto | null>(null);
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -27,7 +46,8 @@ export function MediaPanel({ retreatId }: Props) {
     setLoading(false);
   }, [retreatId]);
 
-  useEffect(() => { loadMedia(); }, [loadMedia]);
+  // Data fetch on mount: state is set after the request resolves
+  useEffect(() => { loadMedia(); }, [loadMedia]); // eslint-disable-line react-hooks/set-state-in-effect
 
   const uploadImage = async (file: File, purpose: string) => {
     if (!file.type.startsWith('image/')) return;
@@ -55,40 +75,19 @@ export function MediaPanel({ retreatId }: Props) {
 
   if (loading) return <div className="py-4 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
 
-  const hero = media.find((m) => m.purpose === 'hero');
+  const primary = media.find((m) => m.purpose === 'primary') ?? null;
+  const hero = media.find((m) => m.purpose === 'hero') ?? null;
   const gallery = media.filter((m) => m.purpose === 'gallery').sort((a, b) => a.sort_order - b.sort_order);
 
   return (
     <div className="space-y-5">
-      {/* Hero Image */}
-      <div>
-        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Hero Image</label>
-        <p className="text-[10px] text-muted-foreground mb-2">This appears as the main banner on the retreat page and in cards.</p>
-        {hero ? (
-          <div className="space-y-2">
-            <div className="relative inline-block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hero.url} alt="Hero" className="rounded border max-h-60 object-cover" />
-              <button onClick={() => deleteMedia(hero.id)}
-                className="absolute -top-2 -right-2 rounded-full bg-destructive text-white p-0.5 hover:bg-destructive/80">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <ImageUploadButtons onFile={(f) => uploadImage(f, 'hero')} uploading={uploading === 'hero'} label="Replace Hero" />
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-center border-2 border-dashed rounded-lg bg-muted/30 py-10 cursor-pointer hover:bg-muted/50"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) uploadImage(f, 'hero'); }}>
-              {uploading === 'hero' ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : (
-                <p className="text-xs text-muted-foreground">Drag an image here or use the buttons below</p>
-              )}
-            </div>
-            <ImageUploadButtons onFile={(f) => uploadImage(f, 'hero')} uploading={uploading === 'hero'} label="Upload Hero" />
-          </div>
-        )}
-      </div>
+      <FramedSlot label={tm.primaryImage} aspect={1.5} row={primary} retreatId={retreatId} tm={tm}
+        onRow={(r) => { setMedia((m) => [...m.filter((x) => x.purpose !== 'primary'), r]); if (r.crop) onFieldChange({ feature_image_url: r.url }); }}
+        onLiveFrame={setPrimaryLive} />
+      <FramedSlot label={tm.heroBanner} aspect={4} row={hero} retreatId={retreatId} tm={tm}
+        onRow={(r) => { setMedia((m) => [...m.filter((x) => x.purpose !== 'hero'), r]); if (r.crop) onFieldChange({ banner_image_url: r.url }); }} />
+
+      <RetreatSitePreviews retreat={retreat} photo={primaryLive ?? (primary ? { src: primary.source_url ?? primary.url, frame: primary.crop ?? null } : null)} tm={tm} />
 
       {/* Gallery */}
       <div>
@@ -109,16 +108,13 @@ export function MediaPanel({ retreatId }: Props) {
         <ImageUploadButtons onFile={(f) => uploadImage(f, 'gallery')} uploading={uploading === 'gallery'} label="Add Gallery Image" />
       </div>
 
-      {/* Video URL */}
-      <div>
-        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Video URL</label>
-        <p className="text-[10px] text-muted-foreground">YouTube or Vimeo link</p>
-      </div>
+      <VideoUrlsField urls={(retreat.video_urls as string[] | null) ?? []} tm={tm}
+        onChange={(video_urls) => onFieldChange({ video_urls, video_url: video_urls[0] ?? null })} />
     </div>
   );
 }
 
-function compressImage(file: File, maxWidth: number, quality: number): Promise<File> {
+export function compressImage(file: File, maxWidth: number, quality: number): Promise<File> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {

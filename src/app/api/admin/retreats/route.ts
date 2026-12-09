@@ -105,7 +105,7 @@ export async function PUT(request: Request) {
     'is_private_retreat', 'curve_start_price', 'curve_end_price',
     'addons_enabled', 'registration_status', 'waitlist_enabled',
     'requires_application', 'certificate_offered', 'ryt_hours',
-    'location_name', 'nearest_airport', 'notes', 'video_url',
+    'location_name', 'nearest_airport', 'notes', 'video_url', 'video_urls',
   ];
 
   // Admin-only fields

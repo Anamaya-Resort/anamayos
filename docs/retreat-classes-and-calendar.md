@@ -112,3 +112,11 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - Changing a paired bed's type keeps the pair in step: both halves = Queen Shared, anything else = Split King.
 - (v2.5.184 briefly removed Queen Half from the pickers; Geoff wanted to set it directly, so it's back.)
 - (v2.5.186) Occupancy Type labels read bed first: Queen Single, Queen Double, King Single, King Double (stored values unchanged). Ganesh GN1+GN2 set to Queen Shared. Every bed type is selectable; nothing blocks a choice.
+
+### Edit Retreat: Media panel (2026-Dec-09)
+- Media now sits under Rooms Allotment. Description & Content text boxes start at 3 lines and grow to show all their text.
+- **Primary Image (3:2)** and **Hero Banner (4:1)**: upload the original (kept untouched, `retreat_media.source_url`), then drag / +- / scroll-wheel it into the frame (`src/components/shared/image-framer.tsx`). About a second after the last move the frame (`retreat_media.crop`) is sent to `/api/admin/retreat-media/frame`, which cuts it out of the original with sharp as **WebP** (1800x1200 / 2400x600) and stores it as `retreats.feature_image_url` / `retreats.banner_image_url`.
+- Gallery uploads are converted to WebP on upload.
+- **Video URLs**: list on the retreat (`retreats.video_urls`; the first is also kept in `video_url`).
+- Public feed `/api/public/upcoming-retreats` now returns `banner_image` and `videos`, and uses an AO-framed Primary Image ahead of Retreat Guru's picture.
+- Previews below the images draw the /calendar2 row and the /retreat3 week card from the form as typed (`site-preview.tsx`, palette in `site-preview-theme.ts`), laid out at the site's width and scaled to fit.

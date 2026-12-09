@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from 'react';
 import { Button } from '@/components/ui/button';
 import { Plus, Trash2 } from 'lucide-react';
 import type { RetreatData } from '../retreat-editor';
@@ -13,18 +13,18 @@ export function ContentPanel({ retreat, onChange }: Props) {
   return (
     <div className="space-y-3">
         <Field label="Excerpt (short blurb for cards)">
-          <textarea value={(retreat.excerpt as string) ?? ''} onChange={(e) => onChange({ excerpt: e.target.value })}
-            placeholder="A brief summary shown on retreat cards..." rows={3}
+          <AutoTextarea value={(retreat.excerpt as string) ?? ''} onChange={(e) => onChange({ excerpt: e.target.value })}
+            placeholder="A brief summary shown on retreat cards..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
         <Field label="Full Description">
-          <textarea value={(retreat.description as string) ?? ''} onChange={(e) => onChange({ description: e.target.value })}
-            placeholder="Main retreat description..." rows={8}
+          <AutoTextarea value={(retreat.description as string) ?? ''} onChange={(e) => onChange({ description: e.target.value })}
+            placeholder="Main retreat description..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
         <Field label="What to Expect">
-          <textarea value={(retreat.what_to_expect as string) ?? ''} onChange={(e) => onChange({ what_to_expect: e.target.value })}
-            placeholder="Detailed section about the retreat experience..." rows={6}
+          <AutoTextarea value={(retreat.what_to_expect as string) ?? ''} onChange={(e) => onChange({ what_to_expect: e.target.value })}
+            placeholder="Detailed section about the retreat experience..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
 
@@ -36,18 +36,18 @@ export function ContentPanel({ retreat, onChange }: Props) {
           onChange={(what_is_not_included) => onChange({ what_is_not_included })} placeholder="e.g. Flights, travel insurance..." />
 
         <Field label="Prerequisites">
-          <textarea value={(retreat.prerequisites as string) ?? ''} onChange={(e) => onChange({ prerequisites: e.target.value })}
-            placeholder="Any requirements to attend..." rows={3}
+          <AutoTextarea value={(retreat.prerequisites as string) ?? ''} onChange={(e) => onChange({ prerequisites: e.target.value })}
+            placeholder="Any requirements to attend..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
         <Field label="What to Bring">
-          <textarea value={(retreat.what_to_bring as string) ?? ''} onChange={(e) => onChange({ what_to_bring: e.target.value })}
-            placeholder="Packing list..." rows={3}
+          <AutoTextarea value={(retreat.what_to_bring as string) ?? ''} onChange={(e) => onChange({ what_to_bring: e.target.value })}
+            placeholder="Packing list..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
         <Field label="Welcome Message (shown to confirmed guests)">
-          <textarea value={(retreat.welcome_message as string) ?? ''} onChange={(e) => onChange({ welcome_message: e.target.value })}
-            placeholder="A personal welcome for confirmed guests..." rows={4}
+          <AutoTextarea value={(retreat.welcome_message as string) ?? ''} onChange={(e) => onChange({ welcome_message: e.target.value })}
+            placeholder="A personal welcome for confirmed guests..."
             className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
         </Field>
         <CancellationPolicyField
@@ -69,9 +69,9 @@ export function ContentPanel({ retreat, onChange }: Props) {
                     <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                   </Button>
                 </div>
-                <textarea value={faq.answer} onChange={(e) => {
+                <AutoTextarea value={faq.answer} onChange={(e) => {
                   const next = [...faqs]; next[i] = { ...faq, answer: e.target.value }; onChange({ faqs: next });
-                }} placeholder="Answer" rows={2}
+                }} placeholder="Answer"
                   className="w-full rounded border bg-background px-2.5 py-1.5 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
               </div>
             ))}
@@ -158,10 +158,25 @@ function CancellationPolicyField({ value, onChange }: { value: string; onChange:
           ))}
           <option value="custom">Custom (write your own)</option>
         </select>
-        <textarea value={value} onChange={(e) => { onChange(e.target.value); setSelectedPreset('custom'); }}
+        <AutoTextarea value={value} onChange={(e) => { onChange(e.target.value); setSelectedPreset('custom'); }}
           placeholder="Your cancellation policy will appear here. Choose a template above or write your own..."
-          rows={4} className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
+          className="w-full rounded border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-y" />
       </div>
     </Field>
   );
+}
+
+/**
+ * Text box that's at least 3 lines tall and grows to show everything in it (Geoff, 2026-Dec-09).
+ * It can still be dragged taller.
+ */
+function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + (el.offsetHeight - el.clientHeight)}px`;
+  }, [props.value]);
+  return <textarea ref={ref} rows={3} {...props} />;
 }

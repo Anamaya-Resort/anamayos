@@ -33,6 +33,8 @@ interface Row {
   registration_link: string | null;
   registration_status: string | null;
   feature_image_url: string | null;
+  banner_image_url: string | null;
+  video_urls: string[] | null;
   images: Record<string, { url?: string }> | null;
   is_sold_out: boolean | null;
   rg_has_capacity: boolean | null;
@@ -74,7 +76,7 @@ export async function GET(request: Request) {
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('retreats')
-    .select('rg_id, name, start_date, end_date, tagline, excerpt, external_link, website_slug, registration_link, registration_status, feature_image_url, images, is_sold_out, rg_has_capacity, lodging_availability, availability_checked_at')
+    .select('rg_id, name, start_date, end_date, tagline, excerpt, external_link, website_slug, registration_link, registration_status, feature_image_url, banner_image_url, video_urls, images, is_sold_out, rg_has_capacity, lodging_availability, availability_checked_at')
     .eq('is_public', true)
     .eq('is_active', true)
     .or('is_private_retreat.is.null,is_private_retreat.eq.false')
@@ -101,7 +103,11 @@ export async function GET(request: Request) {
         end_date: r.end_date,
         nights,
         tagline: r.tagline ? decode(r.tagline) : null,
-        image: r.images?.large?.url ?? r.images?.full?.url ?? r.feature_image_url ?? null,
+        // A Primary Image framed in AO (stored in our retreat-media bucket) wins over Retreat Guru's
+        image: (r.feature_image_url?.includes('/retreat-media/') ? r.feature_image_url : null)
+          ?? r.images?.large?.url ?? r.images?.full?.url ?? r.feature_image_url ?? null,
+        banner_image: r.banner_image_url,
+        videos: r.video_urls ?? [],
         url: pageUrl(r),
         booking_url: r.registration_link,
         rooms_open: open?.map((l) => ({ name: l.name, price: l.price })) ?? null,

@@ -195,6 +195,14 @@ export function RetreatEditor({ retreatId, sessionAccessLevel, sessionPersonId }
         {rid && <RoomAllotmentPanel retreatId={rid} />}
       </CollapsiblePanel>
 
+      <CollapsiblePanel title="Media">
+        {rid ? (
+          <MediaPanel retreatId={rid} retreat={retreat} onFieldChange={updateField} />
+        ) : (
+          <PendingHint />
+        )}
+      </CollapsiblePanel>
+
       <CollapsiblePanel title="Itinerary">
         <ItineraryPanel retreat={retreat} onChange={updateField} />
       </CollapsiblePanel>
@@ -246,14 +254,6 @@ export function RetreatEditor({ retreatId, sessionAccessLevel, sessionPersonId }
           <FormBuilderPanel retreatId={rid} formType="intake"
             title="Intake Form" description="Collect intake info after booking"
             topMessage="Remember, your guests probably don't like filling in forms, so it's good to keep data collection to the minimum if you can." />
-        ) : (
-          <PendingHint />
-        )}
-      </CollapsiblePanel>
-
-      <CollapsiblePanel title="Media">
-        {rid ? (
-          <MediaPanel retreatId={rid} />
         ) : (
           <PendingHint />
         )}

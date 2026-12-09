@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { getSession } from '@/lib/session';
 import { createServiceClient } from '@/lib/supabase/server';
 
@@ -56,15 +57,22 @@ export async function POST(request: Request) {
     return Response.json({ error: 'File too large (max 10MB)' }, { status: 400 });
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+  // Stored as WebP (Geoff, 2026-Dec-09); animated GIFs are kept as they are
+  const raw = Buffer.from(await file.arrayBuffer());
+  let body: Buffer = raw;
+  let contentType = file.type;
+  let ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+  if (file.type !== 'image/gif' && file.type !== 'image/webp') {
+    try { body = await sharp(raw).rotate().webp({ quality: 82 }).toBuffer(); contentType = 'image/webp'; ext = 'webp'; }
+    catch { /* keep the original if it can't be read */ }
+  }
   const path = `${retreatId}/${purpose}-${Date.now()}.${ext}`;
 
   const supabase = createServiceClient();
-  const arrayBuffer = await file.arrayBuffer();
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
-    .upload(path, arrayBuffer, { contentType: file.type, upsert: false });
+    .upload(path, body, { contentType, upsert: false });
 
   if (uploadError) return Response.json({ error: uploadError.message }, { status: 500 });
 
@@ -90,7 +98,7 @@ export async function POST(request: Request) {
       caption: (formData.get('caption') as string) || null,
       alt_text: (formData.get('alt_text') as string) || null,
       sort_order: nextOrder,
-      file_size: file.size,
+      file_size: body.length,
     })
     .select()
     .single();
