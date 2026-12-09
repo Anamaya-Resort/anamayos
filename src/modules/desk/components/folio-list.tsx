@@ -33,7 +33,7 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
     <div className={cn('flex items-start gap-3 py-2.5', child && 'py-1.5 pl-4 text-sm text-muted-foreground')}>
       <div className="min-w-0 flex-1">
         <p className={cn('truncate', !child && 'font-medium')}>
-          {c.quantity > 1 && `${c.quantity} × `}{c.name}
+          {c.name}{c.quantity > 1 && ` x ${c.quantity}`}
         </p>
         {!child && (c.start || c.providerName) && (
           <p className="truncate text-xs text-muted-foreground">
