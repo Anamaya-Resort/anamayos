@@ -82,7 +82,7 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
         className={cn('lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:self-start', guest && 'hidden lg:flex')}
       />
 
-      <div className="@container min-w-0 max-w-3xl">
+      <div className="@container min-w-0">
         {!guest ? (
           // Nothing hidden: the sales points show greyed out until a guest is chosen.
           <div className="space-y-5">
