@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatDay } from '@/components/shared/date-picker';
 import { cn } from '@/lib/utils';
 import type { DeskCharge } from '../types';
@@ -47,19 +46,14 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
         {c.tip > 0 && <p className="text-xs text-muted-foreground">+ {money(c.tip, currency)} {labels.tip.toLowerCase()}</p>}
       </div>
       {!child && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={labels.chargeActions}
-            className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <MoreHorizontal className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirm(c)}>
-              {labels.cancelCharge}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <button
+          type="button"
+          aria-label={labels.cancelCharge}
+          onClick={() => setConfirm(c)}
+          className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Trash2 className="size-4" />
+        </button>
       )}
     </div>
   );
