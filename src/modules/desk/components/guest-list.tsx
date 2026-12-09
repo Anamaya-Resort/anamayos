@@ -23,6 +23,22 @@ export function GuestAvatar({ guest, size = 'md' }: { guest: DeskGuest; size?: '
   );
 }
 
+/** "Dec 12-19" in one month, "Dec 26 - Jan 3" across months. */
+function stayRange(checkIn: string, checkOut: string, locale: string) {
+  const month = (d: string) => formatDay(d, locale, { month: 'short' });
+  const day = (d: string) => Number(d.slice(8, 10));
+  return checkIn.slice(0, 7) === checkOut.slice(0, 7)
+    ? `${month(checkIn)} ${day(checkIn)}-${day(checkOut)}`
+    : `${month(checkIn)} ${day(checkIn)} - ${month(checkOut)} ${day(checkOut)}`;
+}
+
+/** "2026", or "2026-2027" when the stay crosses New Year. */
+function stayYears(checkIn: string, checkOut: string) {
+  const a = checkIn.slice(0, 4);
+  const b = checkOut.slice(0, 4);
+  return a === b ? a : `${a}-${b}`;
+}
+
 export function GuestList({ labels, locale, selectedId, onSelect, action, className }: {
   labels: DeskLabels;
   locale: string;
@@ -80,8 +96,8 @@ export function GuestList({ labels, locale, selectedId, onSelect, action, classN
                 </span>
               </span>
               <span className="shrink-0 text-right text-xs text-muted-foreground">
-                {labels.checkOut}
-                <span className="block font-medium text-foreground">{formatDay(g.checkOut, locale, { day: 'numeric', month: 'short' })}</span>
+                <span className="block font-medium text-foreground">{stayRange(g.checkIn, g.checkOut, locale)}</span>
+                {stayYears(g.checkIn, g.checkOut)}
               </span>
             </button>
           </li>
