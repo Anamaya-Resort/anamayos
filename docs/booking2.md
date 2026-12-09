@@ -61,3 +61,9 @@ source /Users/geoffreymccabe/anamaya-booking2). Everything it shows comes from A
 ## Gotchas
 - The feed sends `Access-Control-Allow-Origin: *`. A per-origin header was lost in Vercel's shared cache and the page could not read it.
 - `me` and `checkout` are never cached and send the per-origin header with credentials.
+
+## Room details modal: full diagram (2026-Dec-09)
+- The modal on /booking2 shows the photo slideshow on top, details bottom left, and the full room diagram bottom right.
+- The diagram is the public AnamayOS page /embed/room/<roomId>?retreat=<id>&bed=<placeId> (src/app/embed/room/[roomId]/), shown in a frame. It uses the Room Builder's LayoutViewer, so walls, labels, view arrows and furniture match the admin diagram. Taken beds say OCCUPIED; guest names never leave the server.
+- Clicking a free bed posts { type: 'ao-bed', roomId, bedId, label } to the booking page, which selects that room and remembers the bed (sent to checkout as bedId; not stored yet, comes with writing paid bookings into AnamayOS).
+- /embed is in the public route list (src/lib/supabase/middleware.ts); the screensaver is off on /embed pages.
