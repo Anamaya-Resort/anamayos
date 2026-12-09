@@ -24,6 +24,10 @@ export const DEFAULT_DEPOSIT_PCT = 50;
 
 /** Products offered in step 3 (Optional Items), by product slug. Price comes from the product row. */
 export const BOOKING_ADDON_SLUGS = ['yoga-10-pack'];
+/** Add-ons shown against buying the same thing one at a time (prices both come live from products). */
+export const BOOKING_ADDON_COMPARE: Record<string, { slug: string; qty: number }> = {
+  'yoga-10-pack': { slug: 'yoga-drop-in', qty: 10 },
+};
 
 /**
  * Real WeTravel payment links are only created when this env var is "live".

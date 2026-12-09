@@ -8,7 +8,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { fetchRoomData } from '@/modules/rooms/fetch-rooms';
 import { fetchRetreatOccupancy } from '@/modules/rooms/retreat-occupancy';
 import { placesOf, bedSummary } from '@/modules/rooms/places';
-import { BOOKING_ADDON_SLUGS, DEFAULT_DEPOSIT_PCT, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE, type BookingType } from '@/config/booking';
+import { BOOKING_ADDON_SLUGS, BOOKING_ADDON_COMPARE, DEFAULT_DEPOSIT_PCT, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE, type BookingType } from '@/config/booking';
 import {
   roomOptions, anyDoubleFree, roomKind, allowedPlans, earlyBird, crToday, retreatPremium, ratesFor, season,
   type RoomShape, type Rates, type Party, type Option, type RoomKind, type Plan,
@@ -32,7 +32,7 @@ export interface BookingFeed {
   premium: number | null;
   season: 'low' | 'high';
   rooms: BookingRoom[];
-  addons: Array<{ slug: string; name: string; description: string; details: string; image: string | null; price: number }>;
+  addons: Array<{ slug: string; name: string; description: string; details: string; image: string | null; price: number; compare: { each: number; qty: number } | null }>;
   plans: Plan[];
   planRules: { parts: number; finalDaysBefore: number };
   earlyBird: { pct: number; label: string } | null;
@@ -61,6 +61,13 @@ async function findRetreat(key: { id?: string; rg?: number }) {
   return data?.[0] ?? null;
 }
 
+/** The same thing bought one at a time, e.g. 10 drop-in classes vs the 10-pack. */
+function compareOf(slug: string, rows: Array<{ slug: unknown; base_price: unknown }>) {
+  const c = BOOKING_ADDON_COMPARE[slug];
+  const each = c ? Number(rows.find((r) => r.slug === c.slug)?.base_price) : 0;
+  return c && each > 0 ? { each, qty: c.qty } : null;
+}
+
 export async function loadBookingFeed(key: { id?: string; rg?: number }): Promise<BookingFeed | null> {
   const r = await findRetreat(key);
   if (!r || !r.is_active || r.is_private_retreat || r.is_public === false) return null;
@@ -72,7 +79,7 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
       : Promise.resolve({ data: null }),
     fetchRoomData(),
     fetchRetreatOccupancy(r.id),
-    sb.from('products').select('slug, name, short_description, description, base_price, images').in('slug', BOOKING_ADDON_SLUGS).eq('is_active', true),
+    sb.from('products').select('slug, name, short_description, description, base_price, images').in('slug', [...BOOKING_ADDON_SLUGS, ...Object.values(BOOKING_ADDON_COMPARE).map((c) => c.slug)]).eq('is_active', true),
   ]);
   const start = r.start_date as string, end = (r.end_date as string) ?? start;
   // Retreat Guru's room prices for this retreat, synced into AnamayOS: only used to read its premium.
@@ -126,11 +133,12 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
       suggestedType: suggestType(r.name as string, cats, !!leader), categories: cats,
     },
     rates, premium, season: season(start), rooms: out,
-    addons: (addonRes.data ?? []).filter((a) => Number(a.base_price) > 0).map((a) => ({
+    addons: (addonRes.data ?? []).filter((a) => BOOKING_ADDON_SLUGS.includes(a.slug as string) && Number(a.base_price) > 0).map((a) => ({
       slug: a.slug as string, name: a.name as string,
       description: stripHtml((a.short_description as string) || (a.description as string)),
       details: a.short_description ? stripHtml(a.description as string) : '',
       image: ((a.images as { url?: string } | null)?.url) ?? null, price: Number(a.base_price),
+      compare: compareOf(a.slug as string, addonRes.data ?? []),
     })),
     plans: allowedPlans(start),
     planRules: { parts: PLAN_PARTS, finalDaysBefore: PLAN_FINAL_DAYS_BEFORE },
