@@ -32,7 +32,7 @@ export interface BookingFeed {
   premium: number | null;
   season: 'low' | 'high';
   rooms: BookingRoom[];
-  addons: Array<{ slug: string; name: string; description: string; price: number }>;
+  addons: Array<{ slug: string; name: string; description: string; details: string; image: string | null; price: number }>;
   plans: Plan[];
   planRules: { parts: number; finalDaysBefore: number };
   earlyBird: { pct: number; label: string } | null;
@@ -72,7 +72,7 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
       : Promise.resolve({ data: null }),
     fetchRoomData(),
     fetchRetreatOccupancy(r.id),
-    sb.from('products').select('slug, name, short_description, description, base_price').in('slug', BOOKING_ADDON_SLUGS).eq('is_active', true),
+    sb.from('products').select('slug, name, short_description, description, base_price, images').in('slug', BOOKING_ADDON_SLUGS).eq('is_active', true),
   ]);
   const start = r.start_date as string, end = (r.end_date as string) ?? start;
   // Retreat Guru's room prices for this retreat, synced into AnamayOS: only used to read its premium.
@@ -128,7 +128,9 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
     rates, premium, season: season(start), rooms: out,
     addons: (addonRes.data ?? []).filter((a) => Number(a.base_price) > 0).map((a) => ({
       slug: a.slug as string, name: a.name as string,
-      description: stripHtml((a.short_description as string) || (a.description as string)), price: Number(a.base_price),
+      description: stripHtml((a.short_description as string) || (a.description as string)),
+      details: a.short_description ? stripHtml(a.description as string) : '',
+      image: ((a.images as { url?: string } | null)?.url) ?? null, price: Number(a.base_price),
     })),
     plans: allowedPlans(start),
     planRules: { parts: PLAN_PARTS, finalDaysBefore: PLAN_FINAL_DAYS_BEFORE },
