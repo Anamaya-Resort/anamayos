@@ -57,7 +57,7 @@ export function MiscItemButton({ bookingId, labels, onDone }: { bookingId: strin
               {label(labels.description)}
               <Input value={description} onChange={(e) => setDescription(e.target.value)} className="h-11 text-base md:text-sm" />
             </label>
-            <label className="block space-y-1.5">
+            <label className="flex flex-col gap-1.5">
               {label(labels.price)}
               <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ''))} className="h-11 w-40 text-base tabular-nums md:text-sm" />
             </label>
