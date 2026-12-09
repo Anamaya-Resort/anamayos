@@ -165,7 +165,7 @@ export function PlannerView({ dict, locale = 'en', retreat }: PlannerViewProps) 
   return (
     <div className="space-y-4">
       {retreat ? (
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
           <div>
             <h2 className="text-lg font-semibold">{t(dict, 'experience.planner.retreatScheduleTitle')}</h2>
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -173,22 +173,6 @@ export function PlannerView({ dict, locale = 'en', retreat }: PlannerViewProps) 
               {store.saveState === 'saved' && <><Check className="h-3 w-3" />{t(dict, 'experience.planner.saved')}</>}
               {store.saveState === 'error' && <span className="text-destructive">{t(dict, 'experience.planner.saveFailed')}</span>}
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={() => setLoadOpen(true)}>
-              <FolderOpen className="h-3.5 w-3.5" />
-              {t(dict, 'experience.planner.loadTpl')}
-            </Button>
-            {accessLevel >= 5 && (
-              <Button variant="outline" size="sm" onClick={() => setSaveAsOpen(true)}>
-                <Save className="h-3.5 w-3.5" />
-                {t(dict, 'experience.planner.saveAsTpl')}
-              </Button>
-            )}
-            <Button size="sm" onClick={() => openCreate(anchor, 9 * 60)}>
-              <Plus className="h-4 w-4" />
-              {t(dict, 'experience.planner.add')}
-            </Button>
           </div>
         </div>
       ) : (<>
@@ -242,6 +226,26 @@ export function PlannerView({ dict, locale = 'en', retreat }: PlannerViewProps) 
         <span className="text-sm font-semibold text-foreground">
           {rangeLabel(dict, view, anchor)}
         </span>
+
+        {/* Retreat page: template + add buttons on the date row (Geoff, 2026-Dec-08) */}
+        {retreat && (
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => setLoadOpen(true)}>
+              <FolderOpen className="h-3.5 w-3.5" />
+              {t(dict, 'experience.planner.loadTpl')}
+            </Button>
+            {accessLevel >= 5 && (
+              <Button variant="outline" size="sm" onClick={() => setSaveAsOpen(true)}>
+                <Save className="h-3.5 w-3.5" />
+                {t(dict, 'experience.planner.saveAsTpl')}
+              </Button>
+            )}
+            <Button size="sm" onClick={() => openCreate(anchor, 9 * 60)}>
+              <Plus className="h-4 w-4" />
+              {t(dict, 'experience.planner.add')}
+            </Button>
+          </div>
+        )}
       </div>
 
       {view === 'month' ? (
