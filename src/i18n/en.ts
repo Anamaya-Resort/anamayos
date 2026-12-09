@@ -464,7 +464,7 @@ const en = {
     pushTogetherNow: 'Push together: King',
     pushTogetherIfFree: 'King if still free at start',
     bedType_queen_half: 'Queen Half',
-    bedType_bali_sofa: 'Bali Sofa',
+    bedType_bali_sofa: 'Bali Day Bed',
     bedName: 'Bed Name',
     sharing: 'Sharing',
     splitKing: 'Split King',

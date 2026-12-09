@@ -458,7 +458,7 @@ const es: TranslationKeys = {
     pushTogetherNow: 'Juntar: King',
     pushTogetherIfFree: 'King si sigue libre al inicio',
     bedType_queen_half: 'Media Queen',
-    bedType_bali_sofa: 'Sofá Bali',
+    bedType_bali_sofa: 'Cama de día Bali',
     bedName: 'Nombre de cama',
     sharing: 'Compartir',
     splitKing: 'King dividida',
