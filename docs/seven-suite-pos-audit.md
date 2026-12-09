@@ -13,6 +13,35 @@ people's heads. Seven only records the sale at the end and posts it to the guest
 
 That is the gap AnamayOS should fill: the booking and scheduling side, which Seven has but nobody uses.
 
+## Geoff's requirements (2026-Dec-08)
+1. Keep the same 6 categories: 01 Restaurante, 02 Gift Shop, 03 Transportation, 04 Spa & Treatment, 05 Tours,
+   06 In House Activities.
+2. **The ring-up screen must be easy and fully responsive: phone, tablet and computer.** Big tap targets, no
+   on-screen keyboard (Seven draws its own), no tiny jqGrid tables, one column on a phone.
+3. Staff keep their Seven PIN (they set it themselves the first time; see desk_staff).
+4. Wherever Seven manages data badly, simplify it (list below).
+
+## How guests actually pay (2026 payments report)
+Every POS payment in 2026 went to **Room Charge** or **Folio Cuenta Casa** (the house folio). No card, cash or
+bank-transfer payment was taken at any sales point; guests settle at checkout in Front Desk. Tips were recorded
+only at the spa. So the new desk's main job is: pick the guest's stay, add the service, post it to their bill
+(plus a tip at the spa). Card/cash at the desk can come later.
+
+## Bad data management in Seven, and the simpler AnamayOS version
+| Seven today | AnamayOS |
+|---|---|
+| Every service copied once per provider (96 spa treatments became 271 items; routes copied per driver) | One service, many providers |
+| Group size as separate items ("1 pax", "2 pax", "3 pax", "Group") | One service with a pax field and price tiers |
+| A therapist is recorded 3 times: as the item's subfamily, as a "sales agent", and as an item note ("Therapist" note category) | One provider record, picked once on the booking |
+| Two staff systems: 17 cashier logins and 9 waiter PINs, with different names and codes | One desk staff list, one PIN each (desk_staff) |
+| Cost of every item is 0.00, so payouts are worked out outside Seven | Provider cost per service, payouts automatic |
+| Bookings module unused; sale re-keyed at the till | The booking becomes the charge when the service is delivered |
+| Only 5 of 19 providers have contact details | Providers live in AnamayOS suppliers with contacts |
+| Restaurant meal periods ("Servicio": Restaurant/Lunch/Dinner/All day) forced onto spa and tours | No meal periods outside the restaurant |
+| Discounts are 6 fixed codes (10/15/20/30/40/50%) | Discount % or amount with a reason |
+| Line voids: 2 reasons (customer return, typing error) | Same two plus free text, always logged with who |
+| 990 active items, of which only 327 sold anything in 2026 | Start from what sold, archive the rest |
+
 ## Suite map
 Seven Suite modules on the account ("Anamaya Internacional"): Management, Front Desk (hotel, separate login),
 Point of Sales, Payroll, Digital Invoices (Costa Rica e-invoicing, "Seven DICR"), Helpdesk, Academy.
@@ -89,6 +118,39 @@ service, date or date-time range. Group by family, sales point or waiter. Report
 item, item/note, date, date/item, house account, waiter, cashier, service, income account, customer, sales
 agent. Best/worst sellers. Output is a paged report viewer with print.
 The report by subfamily is effectively a **per-provider sales report**, which is how payouts can be worked out.
+
+### Item notes and add-ons (Observaciones a Artículos)
+13 note categories pinned to items, some adding a price: cheese, dressings, eggs, protein, remove, sauce,
+breakfast sides, lunch sides, smoothie ingredients (26), smoothie base, sugar, toppings (19), and **Therapist**
+(the spa therapists again, as a note). AnamayOS: restaurant add-ons as item options; therapist is the provider.
+
+### Payment setup
+Payment types: Amex, Cash colones, Cash USD, House account, Discover, House folio, External folio, Mastercard,
+Room Charge, Visa (no card commission set). Forms of payment Seven knows: cash, credit account, card, room
+credit, internal credit, external front desk, bank transfer, club credit, SINPE, digital platforms.
+Currencies USD and colones. Tax: 13% IVA on everything; 10% service charge only in the restaurant.
+
+### Shifts and close-out
+Every sales point opens and closes shifts (cashier, start, end, first and last invoice). Closing offers about 25
+printed reports (sales by item, collections summary, cash summary, voids, discounts, pending tables, by waiter,
+by family, card payments, deposits). Over-built for a desk that only posts to room bills: AnamayOS needs a
+daily summary per department and per provider, not shifts.
+
+### Invoices (Facturas)
+Searchable by sales point, item, currency, shift, payment type, close date, folio number, void reason, company
+profile, room (58 rooms and bed units from Front Desk: ANAHATA, ANAHATA_1..3, ANANDA...). Actions: export PDF,
+void invoice, email invoice. Costa Rica e-invoicing runs through Seven DICR (company profiles hold the tax ID,
+activity code and address for electronic receipts).
+
+### Other screens (exist, not needed for spa and excursions)
+Recipes and stock (Ficha Técnica, Inventarios with sections Accommodation, Admin, F&B, Gift Shop, Maintenance),
+tables and floor plans (Tipo de Elementos, Distribución), kitchens and ticket timing (Comandas), printers,
+email accounts, POS groups, internal credits, vouchers, cards, guarantee deposits (all empty or unused),
+per-sales-point item permissions (Autorizaciones), statistics by nationality, hour, plan or item.
+
+### Not reachable without a staff PIN
+The ring-up screens themselves (POS.aspx table map, Facturacion.aspx billing, Front Desk guest lookup,
+operational reports, card close-out, reopen invoice). Seven's online manual (mysevenmanuales.jimdo.com) is dead.
 
 ## What AnamayOS should copy, and what to drop
 Keep (these are what reception actually needs):
