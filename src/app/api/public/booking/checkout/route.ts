@@ -91,8 +91,9 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({
       ...summary, live: true, test, testAmount: test ? b.testAmount : undefined, payUrl: link.url, wtId: test ? link.uuid : undefined,
-      // WeTravel's embeddable checkout page for this link (unverified, see docs/booking2.md).
-      embedUrl: `https://www.wetravel.com/checkout_embed?uuid=${encodeURIComponent(link.uuid)}`,
+      // The pay URL itself redirects to WeTravel's embeddable checkout and allows framing
+      // (frame-ancestors *), checked on the first test link 2026-Dec-09.
+      embedUrl: link.url,
     }, { headers });
   } catch (e) {
     console.error('[booking2] WeTravel payment link failed', e);

@@ -38,8 +38,8 @@ source /Users/geoffreymccabe/anamaya-booking2). Everything it shows comes from A
 - Booking code (code.ts): `AN-YYMMDD-TYPE-ROOM-GUESTS-PLAN-XXXX`, sent to WeTravel as trip_id and in the title.
 
 ## Open
-- WeTravel iframe: the page frames `https://www.wetravel.com/checkout_embed?uuid=<uuid>` with a link to the hosted page
-  as fallback. That embed URL is from WeTravel's widget, not their API docs: unverified until the first live link.
+- WeTravel iframe WORKS (tested 2026-Dec-09 with a $5 staff test link): the pay URL (booking.anamaya.com/trips/...)
+  redirects to /checkout_embed and allows framing. WeTravel's checkout still asks for traveler info again (no prefill).
 - Paid bookings are not yet written into AnamayOS bookings; WeTravel's import sees the code in trip_id.
 - AnamayOS tiers disagree with the card + RG on every priced week (list sent to Geoff 2026-Dec-09). RG also prices
   Dharma as a king room and sells Garuda, Hanuman and Ananda to one guest at the King Single price; the card does not.
