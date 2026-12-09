@@ -18,7 +18,7 @@ import { stripHtml, paragraphs, splitName } from './text';
 
 export interface BookingRoom {
   id: string; name: string; kind: RoomKind; description: string; details: string; tags: string[];
-  photo: string | null; bedsTotal: number; bedsFree: number; bedSummary: string; snapshot: string | null;
+  photo: string | null; gallery: string[]; features: string[]; bedsTotal: number; bedsFree: number; bedSummary: string; snapshot: string | null;
   options: Record<Party, Option>;
 }
 export interface BookingFeed {
@@ -103,7 +103,8 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
     return {
       id: x.id, name: x.name, kind: roomKind(x.name),
       description: stripHtml(x.description), details: stripHtml(x.longDescription), tags: x.tags,
-      photo: x.heroImage, bedsTotal: places.length, bedsFree: places.filter((p) => !s.occupied.has(p.id)).length,
+      photo: x.heroImage, gallery: [...new Set([x.heroImage, ...x.galleryImages].filter(Boolean) as string[])], features: x.features ?? [],
+      bedsTotal: places.length, bedsFree: places.filter((p) => !s.occupied.has(p.id)).length,
       bedSummary: bedSummary(x),
       snapshot: roomSnapshotSvg(x.layoutJson as LayoutLite | null, places, s.occupied),
       options: roomOptions(s, rates, doublesLeft),
