@@ -35,3 +35,9 @@ source /Users/geoffreymccabe/anamaya-booking2). Everything it shows comes from A
 - AnamayOS tiers and Retreat Guru prices disagree for some weeks (e.g. Winter Escape: AO Dorm $1,295, RG $1,595).
 - Queen vs king price difference ($300 on the rate card) is not applied; all private rooms use the Single/Double tier.
 - Security check (step 5) needs a Turnstile widget + `TURNSTILE_SECRET`.
+- Discount codes (the "Discount code / Apply" box in the Retreat Guru flow) are not built yet; AnamayOS has an empty promo-code table.
+- Booking code format is new: an earlier "code system" was mentioned but not found in code or docs. Swap it in code.ts.
+
+## Gotchas
+- The feed sends `Access-Control-Allow-Origin: *`. A per-origin header was lost in Vercel's shared cache and the page could not read it.
+- `me` and `checkout` are never cached and send the per-origin header with credentials.
