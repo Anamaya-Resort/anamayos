@@ -9,6 +9,7 @@ import type { DeskCharge } from '../types';
 import { daySessions, listRooms, listTherapists } from './day';
 import { effectivePrices } from './prices';
 import { deskCommission } from './commission';
+import { categoryTileMap } from './tiles';
 
 export class DeskError extends Error {
   constructor(public code: 'not_found' | 'provider_busy' | 'guest_busy' | 'room_busy' | 'outside_hours' | 'not_offered' | 'invalid', message?: string) {
@@ -22,11 +23,12 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const MISC_SLUG = 'desk-misc-item';
 
 export async function listCharges(bookingId: string): Promise<DeskCharge[]> {
+  const tileOf = await categoryTileMap();
   const { data, error } = await createServiceClient()
     .from('booking_line_items')
     .select(`id, quantity, unit_price, discount_amount, tax_amount, total_amount, tip_amount, status,
       scheduled_date, scheduled_start, scheduled_end, parent_line_item_id, created_at, notes, staff_notes,
-      products:product_id ( name, slug ), provider:provider_id ( full_name )`)
+      products:product_id ( name, slug, service_catalog_id, product_category_map ( category_id ) ), provider:provider_id ( full_name )`)
     .eq('booking_id', bookingId)
     .neq('status', 'cancelled')
     .order('scheduled_date', { ascending: true, nullsFirst: false })
@@ -34,11 +36,13 @@ export async function listCharges(bookingId: string): Promise<DeskCharge[]> {
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => {
-    const prod = r.products as unknown as { name: string; slug: string } | null;
+    const prod = r.products as unknown as { name: string; slug: string; service_catalog_id: string | null; product_category_map: { category_id: string }[] } | null;
     const misc = prod?.slug === MISC_SLUG;
+    const kind: DeskCharge['kind'] = misc ? 'misc' : prod?.service_catalog_id ? 'spa'
+      : (prod?.product_category_map ?? []).map((m) => tileOf(m.category_id)).find(Boolean) ?? null;
     const prov = r.provider as unknown as { full_name: string | null } | null;
     return {
-      id: r.id, name: (misc && r.notes) || prod?.name || '', note: misc ? r.staff_notes : null, date: r.scheduled_date,
+      id: r.id, kind, name: (misc && r.notes) || prod?.name || '', note: misc ? r.staff_notes : null, date: r.scheduled_date,
       start: r.scheduled_start?.slice(0, 5) ?? null, end: r.scheduled_end?.slice(0, 5) ?? null,
       providerName: prov?.full_name ?? null, quantity: r.quantity,
       net: round2(Number(r.total_amount) - Number(r.tax_amount)), tax: Number(r.tax_amount),

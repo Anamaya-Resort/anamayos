@@ -70,6 +70,8 @@ export interface DeskCatalog {
 
 export interface DeskCharge {
   id: string;
+  /** Sales point the item belongs to, 'misc' for typed-in items. */
+  kind: import('./config').DeskTile | 'misc' | null;
   name: string;
   /** Misc items: the description typed at the desk. */
   note: string | null;

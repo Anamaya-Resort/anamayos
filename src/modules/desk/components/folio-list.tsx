@@ -8,6 +8,7 @@ import { formatDay } from '@/components/shared/date-picker';
 import { cn } from '@/lib/utils';
 import type { DeskCharge } from '../types';
 import { clock, money } from './api';
+import { TILES } from './guest-workspace';
 import type { DeskLabels } from './labels';
 
 export function FolioList({ charges, labels, locale, currency, highlightId, onCancel, headerAction }: {
@@ -31,9 +32,19 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
   const tips = sum((c) => c.tip);
   const tax = sum((c) => c.tax);
 
+  const kindLabel = (c: DeskCharge) => {
+    if (c.kind === 'misc') return labels.miscItem;
+    const t = TILES.find((x) => x.key === c.kind);
+    return t ? labels[t.label] : '';
+  };
+
+  // Columns: type of item | name (+ note / time) | price | trash. All vertically centred.
   const row = (c: DeskCharge, child = false) => (
-    <div className={cn('flex items-start gap-3 py-2.5', child && 'py-1.5 pl-4 text-sm text-muted-foreground')}>
-      <div className="min-w-0 flex-1">
+    <div className={cn('flex items-center gap-3 py-2.5', child && 'py-1.5 text-sm text-muted-foreground')}>
+      <span className="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:w-36">
+        {!child && kindLabel(c)}
+      </span>
+      <div className={cn('min-w-0 flex-1', child && 'pl-4')}>
         <p className={cn('truncate', !child && 'font-medium')}>
           {c.name}{c.quantity > 1 && ` x ${c.quantity}`}
         </p>
@@ -48,7 +59,7 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
         <p>{money(c.net, currency)}</p>
         {c.tip > 0 && <p className="text-xs text-muted-foreground">+ {money(c.tip, currency)} {labels.tip.toLowerCase()}</p>}
       </div>
-      {!child && (
+      {child ? <span aria-hidden className="-mr-1 size-9 shrink-0" /> : (
         <button
           type="button"
           aria-label={labels.cancelCharge}
