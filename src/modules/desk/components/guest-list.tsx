@@ -51,11 +51,13 @@ export function GuestList({ labels, locale, selectedId, onSelect, action, classN
   const inHouse = guests?.filter((g) => g.inHouse) ?? [];
   const upcoming = guests?.filter((g) => !g.inHouse) ?? [];
 
-  const section = (title: string, list: DeskGuest[]) => list.length > 0 && (
+  const section = (title: string | null, list: DeskGuest[]) => list.length > 0 && (
     <div className="space-y-1">
-      <h3 className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title} <span className="font-normal">· {list.length}</span>
-      </h3>
+      {title && (
+        <h3 className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {title} <span className="font-normal">· {list.length}</span>
+        </h3>
+      )}
       <ul className="space-y-1">
         {list.map((g) => (
           <li key={g.bookingId}>
@@ -103,7 +105,8 @@ export function GuestList({ labels, locale, selectedId, onSelect, action, classN
       </div>
       {action}
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
-        {section(labels.inHouse, inHouse)}
+        <h2 className="px-1 pt-2 text-2xl font-semibold">{labels.chooseGuest}</h2>
+        {section(null, inHouse)}
         {section(labels.upcoming, upcoming)}
         {guests && !guests.length && !loading && (
           <p className="px-1 py-8 text-center text-sm text-muted-foreground">{labels.noGuests}</p>

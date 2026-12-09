@@ -75,10 +75,15 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
         className={cn('lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:self-start', guest && 'hidden lg:flex')}
       />
 
-      <div className={cn('@container min-w-0', !guest && 'hidden lg:block')}>
+      <div className="@container min-w-0">
         {!guest ? (
-          <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground">
-            {labels.pickGuest}
+          // Nothing hidden: the sales points show greyed out until a guest is chosen.
+          <div className="space-y-5">
+            <TileGrid labels={labels} catalog={todayCatalog} disabled onPick={() => {}} />
+            <section className="rounded-lg border border-border bg-card opacity-60">
+              <h3 className="border-b border-border px-4 py-3 text-sm font-semibold">{labels.folio}</h3>
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{labels.pickGuest}</p>
+            </section>
           </div>
         ) : (
           <div className="space-y-5">

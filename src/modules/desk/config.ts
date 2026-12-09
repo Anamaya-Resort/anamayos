@@ -25,6 +25,7 @@ export const DESK_CONFIG = {
     shop: ['retail', 'gifts'],
     snacks: ['food-beverage'],
     transport: ['transfers'],
+    activities: ['classes', 'yoga', 'events', 'rental'],
   },
 } as const;
 
