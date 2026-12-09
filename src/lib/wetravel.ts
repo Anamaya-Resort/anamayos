@@ -176,3 +176,40 @@ export async function fetchWTPaymentLinks(): Promise<WTPaymentLink[]> {
   const res = await wtGet<Record<string, unknown>>('/payment_links');
   return Array.isArray(res) ? res as WTPaymentLink[] : ((res as { data?: WTPaymentLink[] }).data ?? []);
 }
+
+// ============================================================
+// Payment links (public booking flow, /booking2)
+// ============================================================
+
+export interface CreatePaymentLinkInput {
+  title: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  /** Our booking code; the only reference field WeTravel keeps. */
+  tripId: string;
+  price: number;
+  /** Which WeTravel fees the guest pays: credit_card | service | all | none. */
+  participantFees: string;
+  /** Omit to charge the full price at once. */
+  plan?: { deposit: number; installments: Array<{ price: number; days_before_departure: number }> };
+}
+
+/** POST /payment_links. Returns WeTravel's id (trip.uuid) and the hosted pay page (trip.url). */
+export async function createWTPaymentLink(p: CreatePaymentLinkInput): Promise<{ uuid: string; url: string }> {
+  const pricing: Record<string, unknown> = { price: p.price };
+  if (p.plan) {
+    pricing.payment_plan = {
+      deposit: p.plan.deposit, allow_auto_payment: false, allow_partial_payment: false, installments: p.plan.installments,
+    };
+  }
+  const res = await wtPost<{ data?: { trip?: { uuid?: string; url?: string } } }>('/payment_links', {
+    data: {
+      trip: { title: p.title, start_date: p.startDate, end_date: p.endDate, currency: p.currency, participant_fees: p.participantFees, trip_id: p.tripId },
+      pricing,
+    },
+  });
+  const trip = res.data?.trip;
+  if (!trip?.uuid || !trip.url) throw new Error('WeTravel payment link: no uuid/url in response');
+  return { uuid: String(trip.uuid), url: trip.url };
+}
