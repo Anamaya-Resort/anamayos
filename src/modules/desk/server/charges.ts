@@ -8,6 +8,7 @@ import { fromMinutes, todayIn, toMinutes } from '../time';
 import type { DeskCharge } from '../types';
 import { daySessions, listRooms, listTherapists } from './day';
 import { effectivePrices } from './prices';
+import { deskCommission } from './commission';
 
 export class DeskError extends Error {
   constructor(public code: 'not_found' | 'provider_busy' | 'guest_busy' | 'room_busy' | 'outside_hours' | 'not_offered' | 'invalid', message?: string) {
@@ -55,6 +56,8 @@ async function taxContext(productId: string) {
 interface LineInput {
   bookingId: string; personId: string; productId: string; variantId?: string | null; providerId: string | null; facilityId?: string | null;
   unitPrice: number; quantity: number; tip: number; commission: number | null;
+  /** Supplier cost per unit (excursions, transport, consignment). */
+  netPrice?: number | null;
   date: string | null; start: string | null; end: string | null;
   parentId: string | null; bookedBy: string | null; status: 'scheduled' | 'completed';
 }
@@ -63,13 +66,17 @@ async function insertLine(v: LineInput): Promise<string> {
   const supabase = createServiceClient();
   const { rates, slugs } = await taxContext(v.productId);
   const pricing = calculateLineItemPrice({ unitPrice: v.unitPrice, quantity: v.quantity, taxRates: rates, productCategorySlugs: slugs });
+  // What Anamaya keeps on this line: price minus practitioner payout or supplier cost.
+  const gross = v.unitPrice * v.quantity;
+  const house = v.commission != null ? gross - v.commission * v.quantity : v.netPrice != null ? gross - v.netPrice * v.quantity : null;
+  const deskCommissionAmount = v.bookedBy ? await deskCommission(v.productId, v.quantity, house) : null;
   const { data, error } = await supabase.from('booking_line_items').insert({
     booking_id: v.bookingId, product_id: v.productId, variant_id: v.variantId ?? null, person_id: v.personId, provider_id: v.providerId, facility_id: v.facilityId ?? null,
     quantity: v.quantity, unit_price: v.unitPrice, discount_amount: 0, discount_percent: 0,
     tax_amount: pricing.totalTax, total_amount: pricing.total, tip_amount: round2(v.tip),
     commission_amount: v.commission == null ? null : round2(v.commission * v.quantity),
     currency: 'USD', status: v.status, scheduled_date: v.date, scheduled_start: v.start, scheduled_end: v.end,
-    parent_line_item_id: v.parentId, booked_by_person_id: v.bookedBy,
+    parent_line_item_id: v.parentId, booked_by_person_id: v.bookedBy, desk_commission_amount: deskCommissionAmount,
   }).select('id').single();
   if (error || !data) throw new Error(error?.message ?? 'insert failed');
   if (pricing.taxes.length) {
@@ -93,12 +100,14 @@ async function loadBooking(bookingId: string) {
 export async function bookSpa(input: {
   bookingId: string; serviceId: string; providerId: string | null; roomId: string | null; date: string; start: string;
   addonServiceIds: string[]; tip: number; bookedBy: string | null;
+  /** Typed prices for open-price services, by service id. */
+  openPrices?: Record<string, number>;
 }): Promise<string> {
   const supabase = createServiceClient();
   const booking = await loadBooking(input.bookingId);
   const ids = [input.serviceId, ...input.addonServiceIds];
   const { data: services } = await supabase
-    .from('service_catalog').select('id, duration_minutes, price, commission_amount, is_addon, is_active').in('id', ids);
+    .from('service_catalog').select('id, duration_minutes, price, commission_amount, is_addon, is_active, is_open_price').in('id', ids);
   const main = services?.find((s) => s.id === input.serviceId);
   const addons = (services ?? []).filter((s) => input.addonServiceIds.includes(s.id) && s.is_addon && s.is_active);
   if (!main?.is_active || main.is_addon || addons.length !== input.addonServiceIds.length) throw new DeskError('invalid');
@@ -118,7 +127,16 @@ export async function bookSpa(input: {
   const clash = findConflict(sessions, { start, end, therapistId: input.providerId, roomId, personId: booking.personId });
   if (clash) throw new DeskError(clash);
 
-  const prices = await effectivePrices(services ?? [], input.date);
+  const effective = await effectivePrices(services ?? [], input.date);
+  const priceOf = (s: { id: string; is_open_price: boolean }) => {
+    if (!s.is_open_price) return effective.get(s.id)!;
+    const typed = input.openPrices?.[s.id];
+    if (!typed || typed <= 0) throw new DeskError('invalid');
+    return { price: round2(typed), commission: round2(typed * DESK_CONFIG.openPriceShare) };
+  };
+  // Price everything before writing, so a missing typed price can't leave half a booking.
+  const mainPrice = priceOf(main);
+  const addonPrices = new Map(addons.map((a) => [a.id, priceOf(a)]));
   const { data: products } = await supabase.from('products').select('id, service_catalog_id').in('service_catalog_id', ids);
   const productOf = (sid: string) => {
     const p = products?.find((x) => x.service_catalog_id === sid);
@@ -127,12 +145,12 @@ export async function bookSpa(input: {
   };
   const base = { bookingId: booking.id, personId: booking.personId, providerId: input.providerId, facilityId: roomId, quantity: 1, bookedBy: input.bookedBy, status: 'scheduled' as const };
   const parentId = await insertLine({
-    ...base, productId: productOf(main.id), unitPrice: prices.get(main.id)!.price, commission: prices.get(main.id)!.commission,
+    ...base, productId: productOf(main.id), unitPrice: mainPrice.price, commission: mainPrice.commission,
     tip: input.tip, date: input.date, start: fromMinutes(start), end: fromMinutes(end), parentId: null,
   });
   for (const a of addons) {
     await insertLine({
-      ...base, productId: productOf(a.id), unitPrice: prices.get(a.id)!.price, commission: prices.get(a.id)!.commission,
+      ...base, productId: productOf(a.id), unitPrice: addonPrices.get(a.id)!.price, commission: addonPrices.get(a.id)!.commission,
       tip: 0, date: input.date, start: null, end: null, parentId,
     });
   }
@@ -142,18 +160,20 @@ export async function bookSpa(input: {
 export async function chargeItem(input: { bookingId: string; productId: string; variantId?: string | null; quantity: number; tip: number; bookedBy: string | null }): Promise<string> {
   const booking = await loadBooking(input.bookingId);
   const supabase = createServiceClient();
-  const { data: p } = await supabase.from('products').select('id, base_price, price_on_request, is_active, service_catalog_id').eq('id', input.productId).maybeSingle();
+  const { data: p } = await supabase.from('products').select('id, base_price, net_price, price_on_request, is_active, service_catalog_id').eq('id', input.productId).maybeSingle();
   if (!p?.is_active || p.service_catalog_id) throw new DeskError('invalid');
   let unitPrice = p.base_price == null || p.price_on_request ? null : Number(p.base_price);
+  let netPrice = p.net_price == null ? null : Number(p.net_price);
   if (input.variantId) {
-    const { data: v } = await supabase.from('product_variants').select('price, is_active').eq('id', input.variantId).eq('product_id', p.id).maybeSingle();
+    const { data: v } = await supabase.from('product_variants').select('price, net_price, is_active').eq('id', input.variantId).eq('product_id', p.id).maybeSingle();
     if (!v?.is_active) throw new DeskError('invalid');
     unitPrice = Number(v.price);
+    netPrice = v.net_price == null ? netPrice : Number(v.net_price);
   }
   if (unitPrice == null) throw new DeskError('invalid');
   return insertLine({
     bookingId: booking.id, personId: booking.personId, productId: p.id, variantId: input.variantId ?? null, providerId: null,
-    unitPrice, quantity: input.quantity, tip: input.tip, commission: null,
+    unitPrice, quantity: input.quantity, tip: input.tip, commission: null, netPrice,
     date: todayIn(DESK_CONFIG.timezone), start: null, end: null, parentId: null, bookedBy: input.bookedBy, status: 'completed',
   });
 }

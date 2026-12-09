@@ -11,6 +11,7 @@ interface ServiceRow {
   duration_minutes: number;
   price: number;
   commission_amount: number | null;
+  is_open_price: boolean;
   currency: string;
   is_addon: boolean;
   sort_order: number;
@@ -27,7 +28,7 @@ async function spaTreatments(date: string) {
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('service_catalog')
-    .select(`id, name, duration_minutes, price, commission_amount, currency, is_addon, sort_order,
+    .select(`id, name, duration_minutes, price, commission_amount, is_open_price, currency, is_addon, sort_order,
       spa_categories:category_id ( name, sort_order ),
       service_providers ( person_id, is_active, persons:person_id ( full_name ) )`)
     .eq('domain', 'spa')
@@ -51,7 +52,7 @@ async function spaTreatments(date: string) {
       order: (r.spa_categories?.sort_order ?? 0) * 1000 + r.sort_order,
       options: [], providers: [],
     };
-    t.options.push({ serviceId: r.id, productId, minutes: r.duration_minutes, price: prices.get(r.id)?.price ?? Number(r.price) });
+    t.options.push({ serviceId: r.id, productId, minutes: r.duration_minutes, price: prices.get(r.id)?.price ?? Number(r.price), openPrice: r.is_open_price });
     for (const p of r.service_providers) {
       if (p.is_active && !t.providers.some((x) => x.personId === p.person_id)) {
         t.providers.push({ personId: p.person_id, name: p.persons?.full_name ?? '' });

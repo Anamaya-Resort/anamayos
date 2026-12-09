@@ -35,7 +35,7 @@ export function TreatmentList({ treatments, currency, labels, onPick }: {
                   {t.options.map((o) => (
                     <Chip key={o.serviceId} onClick={() => onPick(t, o)} className="flex-1 basis-24">
                       <span className="block text-xs font-normal opacity-80">{o.minutes} {labels.min}</span>
-                      <span className="block tabular-nums">{money(o.price, currency)}</span>
+                      <span className="block tabular-nums">{o.openPrice ? labels.price : money(o.price, currency)}</span>
                     </Chip>
                   ))}
                 </div>

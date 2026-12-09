@@ -72,3 +72,37 @@ export async function listDeskGuests(query: string): Promise<DeskGuest[]> {
   const guests = ((data ?? []) as unknown as Row[]).map((r) => toGuest(r, today)).filter(Boolean) as DeskGuest[];
   return guests.sort((a, b) => Number(b.inHouse) - Number(a.inHouse) || a.name.localeCompare(b.name));
 }
+
+/**
+ * Walk-in: someone not staying with us. Reuses the person when the email
+ * is already known; otherwise creates one (placeholder email if none, like
+ * other unclaimed people) and a one-day booking that acts as their folio.
+ */
+export async function createWalkIn(input: { name: string; email: string | null; phone: string | null }): Promise<DeskGuest> {
+  const supabase = createServiceClient();
+  const today = todayIn(DESK_CONFIG.timezone);
+  const email = input.email?.trim().toLowerCase() || null;
+
+  let personId: string | null = null;
+  if (email) {
+    const { data } = await supabase.from('persons').select('id').ilike('email', email).maybeSingle();
+    personId = data?.id ?? null;
+  }
+  if (!personId) {
+    const { data, error } = await supabase.from('persons').insert({
+      full_name: input.name.trim(),
+      email: email ?? `walkin-${crypto.randomUUID().slice(0, 8)}@placeholder.local`,
+      phone: input.phone?.trim() || null,
+      notes: 'Walk-in created at the reception desk',
+    }).select('id').single();
+    if (error || !data) throw new Error(error?.message ?? 'person insert failed');
+    personId = data.id as string;
+  }
+
+  const { data: booking, error } = await supabase.from('bookings').insert({
+    person_id: personId, status: 'checked_in', check_in: today, check_out: today, num_guests: 1,
+    booking_type: 'Walk-in', guest_type: 'walk_in',
+  }).select(SELECT).single();
+  if (error || !booking) throw new Error(error?.message ?? 'booking insert failed');
+  return toGuest(booking as unknown as Row, today)!;
+}

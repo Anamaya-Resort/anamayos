@@ -13,6 +13,8 @@ export const DESK_CONFIG = {
   bufferMinutes: 30,
   /** Day sheet: height of one 15-minute row, in rem. */
   sheetRowRem: 1.75,
+  /** Open-price treatments: share of the typed price paid to the practitioner. */
+  openPriceShare: 0.5,
   /** Tip buttons, as % of the item price. */
   tipPresets: [10, 15, 20] as const,
   /** Booking statuses that count as "staying with us". */

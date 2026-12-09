@@ -1,5 +1,6 @@
 export { requireDeskStaff } from './auth';
-export { listDeskGuests } from './guests';
+export { listDeskGuests, createWalkIn } from './guests';
+export { listPayments, takePayment } from './payments';
 export { getDeskCatalog } from './catalog';
 export { listCharges, bookSpa, chargeItem, cancelCharge, DeskError } from './charges';
 export { getSpaDay, setDayNote, addShift, updateShift, deleteShift } from './day';

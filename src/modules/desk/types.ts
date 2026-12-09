@@ -24,6 +24,8 @@ export interface SpaOption {
   productId: string;
   minutes: number;
   price: number;
+  /** Price is typed at the desk (e.g. Special Massage). */
+  openPrice: boolean;
 }
 
 export interface SpaTreatment {
@@ -107,4 +109,14 @@ export interface SpaDay {
   note: string;
   sessions: SpaSession[];
   shifts: TherapistShift[];
+}
+
+export type PaymentMethod = 'cash_usd' | 'card';
+
+/** A payment taken at the desk (walk-ins paying on the spot). */
+export interface DeskPayment {
+  id: string;
+  at: string;
+  amount: number;
+  method: PaymentMethod;
 }

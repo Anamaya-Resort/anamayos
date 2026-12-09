@@ -8,6 +8,7 @@ import { todayIn } from '../time';
 import type { DeskCatalog, DeskCharge, DeskGuest, SpaTreatment } from '../types';
 import { deskApi } from './api';
 import { FolioList } from './folio-list';
+import { FolioPayments } from './folio-payments';
 import { GuestList } from './guest-list';
 import { GuestHeader, TileGrid, TILES } from './guest-workspace';
 import type { DeskLabels } from './labels';
@@ -15,6 +16,7 @@ import { ShopItems } from './shop-items';
 import { SpaBooking } from './spa-booking';
 import { TreatmentList } from './treatment-list';
 import { useCatalogCache } from './use-catalog';
+import { WalkInButton } from './walk-in-dialog';
 
 /**
  * Reception Desk: pick a guest, pick Spa / Excursions / Gift Shop / Snacks,
@@ -69,6 +71,7 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
         locale={locale}
         selectedId={guest?.bookingId ?? null}
         onSelect={selectGuest}
+        action={<WalkInButton labels={labels} onCreated={selectGuest} />}
         className={cn('lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:self-start', guest && 'hidden lg:flex')}
       />
 
@@ -104,6 +107,15 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
                   highlightId={highlight}
                   onCancel={async (id) => { await deskApi.cancel(id); loadCharges(guest.bookingId); }}
                 />
+                {charges && (
+                  <FolioPayments
+                    bookingId={guest.bookingId}
+                    total={charges.reduce((n, c) => n + c.net + c.tip + c.tax, 0)}
+                    labels={labels}
+                    locale={locale}
+                    currency={currency}
+                  />
+                )}
               </>
             )}
 

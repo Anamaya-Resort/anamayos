@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/shared/date-picker';
 import { DESK_CONFIG } from '../config';
 import { findConflict, freeRoom } from '../conflicts';
 import { fromMinutes, nowMinutesIn, todayIn, toMinutes } from '../time';
-import type { DeskCatalog, DeskGuest, SpaDay, SpaTreatment } from '../types';
+import type { DeskCatalog, DeskGuest, SpaDay, SpaOption, SpaTreatment } from '../types';
 import { Chip } from './chip';
 import { TipPicker } from './tip-picker';
 import { clock, deskApi, money } from './api';
@@ -42,6 +43,8 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
   const [roomId, setRoomId] = useState<string | null>(initialRoomId ?? null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [tip, setTip] = useState(0);
+  // Typed prices for open-price services (Special Massage, Massage Upgrade), as typed.
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [catalog, setCatalog] = useState<DeskCatalog | null>(null);
   const [day, setDay] = useState<SpaDay | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,7 +68,10 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
   const addons = (catalog?.addons ?? []).flatMap((a) => a.options.map((o) => ({ ...o, name: a.name })));
   const chosenAddons = addons.filter((a) => addonIds.includes(a.serviceId));
   const minutes = option.minutes + chosenAddons.reduce((n, a) => n + a.minutes, 0);
-  const subtotal = option.price + chosenAddons.reduce((n, a) => n + a.price, 0);
+  const priceOf = (o: SpaOption) => (o.openPrice ? Number(typed[o.serviceId]) || 0 : o.price);
+  const openOptions = [option, ...chosenAddons].filter((o) => o.openPrice);
+  const pricesReady = openOptions.every((o) => priceOf(o) > 0);
+  const subtotal = priceOf(option) + chosenAddons.reduce((n, a) => n + priceOf(a), 0);
   const currency = catalog?.currency ?? 'USD';
   const iva = Math.round(subtotal * (catalog?.ivaRate ?? 0) * 100) / 100;
 
@@ -96,6 +102,7 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
       const { id } = await deskApi.create({
         kind: 'spa', bookingId: guest.bookingId, serviceId: option.serviceId, providerId, roomId,
         date, start, addonServiceIds: addonIds, tip,
+        openPrices: Object.fromEntries(openOptions.map((o) => [o.serviceId, priceOf(o)])),
       });
       onDone(id);
     } catch (e) {
@@ -113,7 +120,7 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
         <div className="mt-2 flex flex-wrap gap-2">
           {current.options.map((o) => (
             <Chip key={o.serviceId} selected={o.serviceId === option.serviceId} onClick={() => setServiceId(o.serviceId)}>
-              {o.minutes} {labels.min} · <span className="tabular-nums">{money(o.price, currency)}</span>
+              {o.minutes} {labels.min}{!o.openPrice && <> · <span className="tabular-nums">{money(o.price, currency)}</span></>}
             </Chip>
           ))}
         </div>
@@ -179,12 +186,27 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
                 selected={addonIds.includes(a.serviceId)}
                 onClick={() => setAddonIds((ids) => (ids.includes(a.serviceId) ? ids.filter((x) => x !== a.serviceId) : [...ids, a.serviceId]))}
               >
-                {a.name} <span className="font-normal tabular-nums opacity-80">+{money(a.price, currency)}</span>
+                {a.name}{!a.openPrice && <span className="font-normal tabular-nums opacity-80"> +{money(a.price, currency)}</span>}
               </Chip>
             ))}
           </div>
         </Field>
       )}
+
+      {openOptions.map((o) => (
+        <Field key={o.serviceId} label={o.serviceId === option.serviceId ? labels.price : `${(o as { name?: string }).name ?? ''} · ${labels.price}`}>
+          <Input
+            inputMode="decimal"
+            value={typed[o.serviceId] ?? ''}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^\d.]/g, '');
+              setTyped((t) => ({ ...t, [o.serviceId]: v }));
+            }}
+            aria-label={labels.price}
+            className="h-11 w-full text-base tabular-nums sm:w-40"
+          />
+        </Field>
+      ))}
 
       <Field label={labels.tip}>
         <TipPicker base={subtotal} currency={currency} labels={labels} value={tip} onChange={setTip} />
@@ -202,7 +224,7 @@ export function SpaBooking({ guest, treatment, initialServiceId, initialDate, in
             </div>
             <div className="flex gap-2 text-base font-semibold"><dt>{labels.total}</dt><dd>{money(subtotal + tip + iva, currency)}</dd></div>
           </dl>
-          <Button size="lg" disabled={!start || saving || !catalog || !providerId} onClick={save} className="h-12 shrink-0 px-5 text-base">
+          <Button size="lg" disabled={!start || saving || !catalog || !providerId || !pricesReady} onClick={save} className="h-12 shrink-0 px-5 text-base">
             {saving && <Loader2 className="size-4 animate-spin" />}
             {labels.addToFolio}
           </Button>

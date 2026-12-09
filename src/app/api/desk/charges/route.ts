@@ -19,6 +19,7 @@ const createSchema = z.discriminatedUnion('kind', [
     start: z.string().regex(/^\d{2}:\d{2}$/),
     addonServiceIds: z.array(uuid).max(10),
     tip: money,
+    openPrices: z.record(uuid, z.number().positive().max(10000)).optional(),
   }),
   z.object({
     kind: z.literal('item'),

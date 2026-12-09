@@ -23,11 +23,13 @@ export function GuestAvatar({ guest, size = 'md' }: { guest: DeskGuest; size?: '
   );
 }
 
-export function GuestList({ labels, locale, selectedId, onSelect, className }: {
+export function GuestList({ labels, locale, selectedId, onSelect, action, className }: {
   labels: DeskLabels;
   locale: string;
   selectedId: string | null;
   onSelect: (g: DeskGuest) => void;
+  /** Shown under the search box (the Walk-in button). */
+  action?: React.ReactNode;
   className?: string;
 }) {
   const [q, setQ] = useState('');
@@ -99,6 +101,7 @@ export function GuestList({ labels, locale, selectedId, onSelect, className }: {
         />
         {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
       </div>
+      {action}
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
         {section(labels.inHouse, inHouse)}
         {section(labels.upcoming, upcoming)}

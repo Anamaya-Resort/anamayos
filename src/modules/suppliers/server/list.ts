@@ -14,11 +14,14 @@ interface ProductRow {
   product_category_map: { is_primary: boolean; product_categories: { name: string } | null }[];
 }
 
-/** Every supplier (listed and not listed) with their active excursions and transfers. */
+/**
+ * Every excursion / transport supplier (listed and not listed) with their
+ * active excursions and transfers. Gift shop makers live on the Gifts page.
+ */
 export async function listSuppliers(): Promise<Supplier[]> {
   const supabase = createServiceClient();
   const [{ data: suppliers, error }, { data: products, error: pErr }] = await Promise.all([
-    supabase.from('suppliers').select('*').order('sort_order'),
+    supabase.from('suppliers').select('*').not('kinds', 'cs', '{gift_shop}').order('sort_order'),
     supabase
       .from('products')
       .select(`id, name, description, supplier_id, sort_order, base_price, net_price, price_unit, price_on_request, price_notes,
@@ -27,6 +30,7 @@ export async function listSuppliers(): Promise<Supplier[]> {
         product_variants ( id, name, price, net_price, is_active, sort_order ),
         product_category_map ( is_primary, product_categories:category_id ( name ) )`)
       .not('supplier_id', 'is', null)
+      .neq('product_type', 'item')
       .eq('is_active', true)
       .order('sort_order'),
   ]);
