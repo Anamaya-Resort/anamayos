@@ -112,7 +112,6 @@ export const mainNavItems: NavItem[] = [
     minAccessLevel: ACCESS_LEVELS.staff,
     children: [
       { labelKey: 'nav.experienceDesk', href: '/dashboard/folio/desk' },
-      { labelKey: 'nav.experiencePlanner', href: '/dashboard/folio/planner' },
       { labelKey: 'nav.experienceSpa', href: '/dashboard/folio/spa' },
       { labelKey: 'nav.experienceExcursions', href: '/dashboard/folio/excursions' },
       { labelKey: 'nav.experienceGifts', href: '/dashboard/folio/gifts' },
