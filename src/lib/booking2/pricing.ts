@@ -1,113 +1,131 @@
 /**
  * Booking flow prices (/booking2). Pure functions, used by the public data feed
  * AND re-run by the checkout, so the price a guest pays is always computed on the
- * server from AnamayOS data, never taken from the browser.
+ * server, never taken from the browser.
  *
- * Source of prices: the retreat's own pricing tiers in AnamayOS (Dorm / Triple /
- * Double / Single, per person). A tier named after a room ("Lotus Cabina") prices
- * that room alone, and rooms without one are not offered that week.
+ * Source of prices: the rate card in src/config/booking.ts (anamaya.com/rates-new),
+ * plus the retreat's own premium (holiday weeks, special retreats). The premium is
+ * read from the retreat's Retreat Guru room prices, which follow the same card.
  */
-import { EARLY_BIRD, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE } from '@/config/booking';
+import {
+  EARLY_BIRD, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE, RATE_CARD, LOW_SEASON_MONTHS, ROOM_RATES, WOMEN_ONLY,
+  type RateCategory,
+} from '@/config/booking';
 
 export type Party = '1' | '2' | '3' | 'couple';
 export const PARTIES: Party[] = ['1', '2', '3', 'couple'];
 
-export type Unavailable = 'full' | 'too_small' | 'min_2' | 'not_offered' | 'no_rates' | 'hidden';
-export type Option = { total: number; each: number; asDouble?: boolean } | { unavailable: Unavailable };
+export type ChoiceKey = 'dorm' | 'triple' | 'double' | 'single';
+export interface Choice {
+  key: ChoiceKey;
+  category: RateCategory;
+  each: number;
+  total: number;
+  /** Other guests may take the room's remaining beds. */
+  shared: boolean;
+  womenOnly: boolean;
+}
+export type Unavailable = 'full' | 'too_small' | 'no_single' | 'not_offered' | 'no_rates' | 'hidden';
+export type Option = { choices: Choice[] } | { unavailable: Unavailable };
 
 export interface RoomShape {
   id: string;
   name: string;
-  isShared: boolean;
   /** Non-extra beds (the ones the booking page sells). */
   beds: Array<{ id: string; bedType: string }>;
-  pairs: Array<{ bedA: string; bedB: string }>;
   /** Every bed id with someone in it this retreat, extra beds included. */
   occupied: Set<string>;
 }
 
-export interface Tier { name: string; price: number }
+export type Rates = Record<RateCategory, number>;
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
-const firstWord = (s: string) => norm(s.split(/\s|,/)[0] ?? '');
+const firstWord = (s: string) => (s.toLowerCase().match(/[a-z]+/)?.[0] ?? '');
+export const roomRates = (name: string) => ROOM_RATES[firstWord(name)] ?? null;
 
-/** Tier price by standard name (dorm/triple/double/single), or null. */
-function std(tiers: Tier[], key: string): number | null {
-  const t = tiers.find((x) => norm(x.name).startsWith(key));
-  return t ? Number(t.price) : null;
+export const season = (start: string) => (LOW_SEASON_MONTHS.includes(Number(start.slice(5, 7))) ? 'low' : 'high');
+
+/** What one guest pays alone in this room on the card (how Retreat Guru lists room prices). */
+function soloCategory(name: string): RateCategory | null {
+  const c = roomRates(name);
+  return c?.dorm ? 'Dorm' : c?.single ?? null;
 }
 
-/** A tier named after this room (by first word, so "Bali Cabina" matches room "Bali"). */
-function roomTier(tiers: Tier[], room: string): number | null {
-  const w = firstWord(room);
-  const t = tiers.find((x) => firstWord(x.name) === w && !/^(dorm|triple|double|single)/.test(norm(x.name)));
-  return t ? Number(t.price) : null;
+/**
+ * The retreat's premium over the card, per person: the most common gap between its
+ * Retreat Guru room prices and the card (0 on a normal week, +300 on holiday weeks).
+ * null when Retreat Guru lists no comparable room.
+ */
+export function retreatPremium(rg: Array<{ name: string; price: number }>, start: string): number | null {
+  const card = RATE_CARD[season(start)];
+  const count = new Map<number, number>();
+  for (const r of rg) {
+    const cat = soloCategory(r.name);
+    if (!cat || !(r.price > 0)) continue;
+    const gap = Math.round(r.price - card[cat]);
+    count.set(gap, (count.get(gap) ?? 0) + 1);
+  }
+  if (!count.size) return null;
+  return [...count.entries()].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0];
 }
 
-export function hasRoomTiers(tiers: Tier[], rooms: Array<{ name: string }>): boolean {
-  return rooms.some((r) => roomTier(tiers, r.name) != null);
+/** The six card prices for this retreat, premium included. */
+export function ratesFor(start: string, premium: number): Rates {
+  const card = RATE_CARD[season(start)];
+  return Object.fromEntries(Object.entries(card).map(([k, v]) => [k, v + premium])) as Rates;
 }
 
 export type RoomKind = 'dorm' | 'triple' | 'private';
-
-export function roomKind(r: RoomShape): RoomKind {
-  if (r.isShared) return 'dorm';
-  return r.beds.length >= 3 ? 'triple' : 'private';
+export function roomKind(name: string): RoomKind {
+  const c = roomRates(name);
+  return c?.dorm ? 'dorm' : c?.triple ? 'triple' : 'private';
 }
 
-/** Two people can share it: a queen or split-king pair, a whole-bed queen/king, or 2+ beds. */
-export function sleepsTwo(r: RoomShape): boolean {
-  return r.pairs.length > 0 || r.beds.length >= 2 || r.beds.some((b) => /queen$|king|double/.test(b.bedType));
-}
-
-const opt = (each: number | null, n: number, asDouble = false): Option =>
-  each == null || !(each > 0) ? { unavailable: 'no_rates' } : { total: Math.round(each * n), each, asDouble };
+const choice = (key: ChoiceKey, category: RateCategory, rates: Rates, n: number, shared: boolean): Choice => ({
+  key, category, each: rates[category], total: rates[category] * n, shared, womenOnly: WOMEN_ONLY.includes(category),
+});
 
 /**
- * Every party option for one room. `doublesLeft` = whether any double room is still
- * free this week, which decides if couples are offered an empty triple at the double rate.
+ * Every party option for one room. Private choices come first, then shared beds.
+ * `doublesLeft` = whether any double room is still free this week: couples only see
+ * the triple rooms (at the king double rate) when none is.
  */
-export function roomOptions(r: RoomShape, tiers: Tier[], byRoom: boolean, doublesLeft: boolean): Record<Party, Option> {
-  const kind = roomKind(r);
+export function roomOptions(r: RoomShape, rates: Rates | null, doublesLeft: boolean): Record<Party, Option> {
+  const c = roomRates(r.name);
+  const out = {} as Record<Party, Option>;
+  if (!c) { for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'not_offered' }; return out; }
+  if (!rates) { for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'no_rates' }; return out; }
+  const total = r.beds.length;
   const free = r.beds.filter((b) => !r.occupied.has(b.id)).length;
   const empty = r.occupied.size === 0;
-  const own = roomTier(tiers, r.name);
-  const out = {} as Record<Party, Option>;
 
-  if (!tiers.length) { for (const p of PARTIES) out[p] = { unavailable: 'no_rates' }; return out; }
-  if (byRoom && own == null) {
-    for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'not_offered' };
-    return out;
+  for (const n of [1, 2, 3] as const) {
+    const list: Choice[] = [];
+    if (c.dorm && free >= n) list.push(choice('dorm', 'Dorm', rates, n, total > n));
+    if (n === 1 && c.single && empty) list.push(choice('single', c.single, rates, 1, false));
+    if (n === 2 && c.double && empty) list.push(choice('double', c.double, rates, 2, false));
+    if (c.triple && free >= n) list.push(choice('triple', 'Triple', rates, n, total > n));
+    let why: Unavailable = 'full';
+    if (!list.length) {
+      if (n === 1 && !c.single && !c.triple && !c.dorm) why = 'no_single';
+      else if (n === 3 && !c.triple && !c.dorm) why = 'too_small';
+    }
+    out[String(n) as Party] = list.length ? { choices: list } : { unavailable: why };
   }
-  const price = (key: string) => (byRoom ? own : std(tiers, key));
-
-  if (kind === 'dorm') {
-    for (const n of [1, 2, 3] as const) out[String(n) as Party] = free >= n ? opt(price('dorm'), n) : { unavailable: 'full' };
-    out.couple = { unavailable: 'hidden' };
-    return out;
-  }
-  if (!empty) {
-    for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'full' };
-    return out;
-  }
-  if (kind === 'triple') {
-    out['1'] = { unavailable: 'min_2' };
-    out['2'] = opt(price('double'), 2);
-    out['3'] = opt(price('triple'), 3);
-    // Couples: an empty triple only when no double is left, charged at the double rate.
-    out.couple = doublesLeft ? { unavailable: 'hidden' } : opt(price('double'), 2, true);
-    return out;
-  }
-  out['1'] = opt(price('single'), 1);
-  out['2'] = sleepsTwo(r) ? opt(price('double'), 2) : { unavailable: 'too_small' };
-  out['3'] = { unavailable: 'too_small' };
-  out.couple = sleepsTwo(r) ? opt(price('double'), 2) : { unavailable: 'hidden' };
+  // Couples: two-person rooms only; the triple rooms only once no double is left.
+  const coupleOk = !!c.double && empty && (!c.triple || !doublesLeft);
+  out.couple = coupleOk ? { choices: [choice('double', c.double!, rates, 2, false)] } : { unavailable: 'hidden' };
   return out;
 }
 
-/** Is any 2-person private (non-triple) room completely free? */
+/** Is any two-person room (not a triple room) completely free? */
 export function anyDoubleFree(rooms: RoomShape[]): boolean {
-  return rooms.some((r) => roomKind(r) === 'private' && sleepsTwo(r) && r.occupied.size === 0);
+  return rooms.some((r) => { const c = roomRates(r.name); return !!c?.double && !c.triple && r.occupied.size === 0; });
+}
+
+/** The guest's chosen option in a room, or null if it is not on offer. */
+export function pickChoice(o: Option | undefined, key: ChoiceKey | undefined): Choice | null {
+  if (!o || 'unavailable' in o) return null;
+  return (key ? o.choices.find((c) => c.key === key) : o.choices[0]) ?? null;
 }
 
 // ---------- payment plans ----------

@@ -43,3 +43,46 @@ export const TYPE_CODES: Record<BookingType, string> = {
 
 /** Which WeTravel fees the guest pays on a payment link (WeTravel's own default is "all"). */
 export const WT_PARTICIPANT_FEES = 'all';
+
+/**
+ * The rate card (anamaya.com/rates-new, Geoff 2026-Dec-09: "the rate card is correct").
+ * Per person, per week, before tax. Low season = retreats starting May to October.
+ * A retreat's own premium (holiday weeks, special retreats) is added on top of these;
+ * see retreatPremium() in src/lib/booking2/pricing.ts.
+ */
+export const RATE_CATEGORIES = ['Dorm', 'Triple', 'Queen Double', 'King Double', 'Queen Single', 'King Single'] as const;
+export type RateCategory = (typeof RATE_CATEGORIES)[number];
+export const RATE_CARD: Record<'low' | 'high', Record<RateCategory, number>> = {
+  low: { Dorm: 1095, Triple: 1345, 'Queen Double': 1395, 'King Double': 1695, 'Queen Single': 2095, 'King Single': 2395 },
+  high: { Dorm: 1295, Triple: 1545, 'Queen Double': 1595, 'King Double': 1895, 'Queen Single': 2295, 'King Single': 2595 },
+};
+export const LOW_SEASON_MONTHS = [5, 6, 7, 8, 9, 10];
+
+/** Dorm and triple beds are sold one bed at a time and are for women only (rate card). */
+export const WOMEN_ONLY: RateCategory[] = ['Dorm', 'Triple'];
+
+/**
+ * How each room can be sold, from the rate card. Keyed by the room name's first word.
+ * dorm/triple = by the bed; double = two guests take the whole room; single = one guest takes it.
+ * A room missing here is not sold on the booking page.
+ */
+export const ROOM_RATES: Record<string, { dorm?: true; triple?: true; double?: RateCategory; single?: RateCategory }> = {
+  gaia: { dorm: true },
+  casita: { dorm: true },
+  garuda: { triple: true, double: 'King Double' },
+  hanuman: { triple: true, double: 'King Double' },
+  anahata: { triple: true, double: 'King Double', single: 'King Single' },
+  ananda: { double: 'King Double' },
+  bali: { double: 'King Double', single: 'King Single' },
+  lotus: { double: 'King Double', single: 'King Single' },
+  jungle: { double: 'King Double', single: 'King Single' },
+  prana: { double: 'Queen Double', single: 'Queen Single' },
+  ganesh: { double: 'Queen Double', single: 'Queen Single' },
+  mantra: { double: 'Queen Double', single: 'Queen Single' },
+  dharma: { double: 'Queen Double', single: 'Queen Single' },
+  shiva: { double: 'Queen Double', single: 'Queen Single' },
+};
+
+/** Signed-in AnamayOS staff (this access level or higher) may make a small real test payment. */
+export const TEST_PAYMENT_ACCESS = 3;
+export const TEST_PAYMENT_MAX = 10;
