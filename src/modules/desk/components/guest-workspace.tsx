@@ -40,12 +40,12 @@ export function GuestHeader({ guest, labels, locale, onBack }: { guest: DeskGues
   );
 }
 
-/** Two rows of three. Greyed out (still visible) until a guest is chosen. */
+/** One row of six (three per row on phones). Greyed out (still visible) until a guest is chosen. */
 export function TileGrid({ labels, catalog, disabled, onPick }: { labels: DeskLabels; catalog: DeskCatalog | null; disabled?: boolean; onPick: (t: DeskTile) => void }) {
   const count = (t: DeskTile) =>
     !catalog ? null : t === 'spa' ? catalog.treatments.length : catalog.items.filter((i) => i.tile === t).length;
   return (
-    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
       {TILES.map(({ key, icon: Icon, label }) => {
         const n = count(key);
         return (
@@ -55,15 +55,15 @@ export function TileGrid({ labels, catalog, disabled, onPick }: { labels: DeskLa
             disabled={disabled}
             onClick={() => onPick(key)}
             className={cn(
-              'group flex aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-card p-2 text-center transition-colors sm:gap-2 sm:p-3',
+              'group flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card px-1.5 py-2.5 text-center transition-colors',
               'hover:border-brand-btn hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-card',
               n === 0 && !disabled && 'opacity-60',
             )}
           >
-            <Icon className="size-6 text-brand-btn transition-transform group-hover:scale-110 group-disabled:scale-100 sm:size-8" strokeWidth={1.5} />
-            <span className="text-sm font-medium leading-tight sm:text-base">{labels[label]}</span>
-            {n != null && <span className="text-xs tabular-nums text-muted-foreground">{n}</span>}
+            <Icon className="size-6 text-brand-btn transition-transform group-hover:scale-110 group-disabled:scale-100" strokeWidth={1.5} />
+            <span className="text-xs font-medium leading-tight sm:text-sm">{labels[label]}</span>
+            {n != null && <span className="text-sm tabular-nums text-muted-foreground">{n}</span>}
           </button>
         );
       })}
