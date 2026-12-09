@@ -3,7 +3,6 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { fetchRoomData } from '@/modules/rooms/fetch-rooms';
 import { fetchRetreatOccupancy } from '@/modules/rooms/retreat-occupancy';
 import { placesOf } from '@/modules/rooms/places';
-import { queenPairsOf } from '@/modules/rooms/room-facts';
 import { RoomDiagramEmbed } from './room-diagram-embed';
 
 /**
@@ -43,7 +42,7 @@ export default async function Page({ params, searchParams }: {
       roomId={roomId}
       layoutJson={room.layoutJson}
       beds={beds}
-      queenPairs={queenPairsOf(room)}
+      queenPairs={(room.pairs ?? []).filter((q) => q.kind === 'queen_shared').map((q) => [q.bedA, q.bedB] as [string, string])}
       occupied={occupied}
       selected={bed && places.some((p) => p.id === bed) ? bed : null}
     />
