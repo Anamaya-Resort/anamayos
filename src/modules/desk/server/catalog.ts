@@ -90,7 +90,7 @@ async function shopItems(): Promise<ShopItem[]> {
 
   const { data } = await supabase
     .from('products')
-    .select('id, name, base_price, price_on_request, duration_minutes, sort_order, product_category_map ( category_id ), product_variants ( id, name, price, is_active, sort_order )')
+    .select('id, name, base_price, price_on_request, duration_minutes, sort_order, suppliers:supplier_id ( name ), product_category_map ( category_id ), product_variants ( id, name, price, is_active, sort_order )')
     .eq('is_active', true)
     .is('service_catalog_id', null)
     .order('sort_order');
@@ -102,7 +102,8 @@ async function shopItems(): Promise<ShopItem[]> {
       const tile = tileOf(topSlug(m.category_id));
       if (!tile) continue;
       const category = (byId.get(m.category_id)?.name as string) ?? '';
-      const base = { productId: p.id, minutes: p.duration_minutes ?? null, tile, category };
+      const supplier = (p.suppliers as unknown as { name: string } | null)?.name ?? 'Anamaya';
+      const base = { productId: p.id, minutes: p.duration_minutes ?? null, tile, category, supplier };
       const variants = ((p.product_variants ?? []) as VariantRow[]).filter((v) => v.is_active).sort((a, b) => a.sort_order - b.sort_order);
       if (variants.length) {
         for (const v of variants) items.push({ ...base, key: `${p.id}:${v.id}`, variantId: v.id, name: `${p.name} · ${v.name}`, price: Number(v.price) });
@@ -113,7 +114,8 @@ async function shopItems(): Promise<ShopItem[]> {
       break;
     }
   }
-  return items;
+  // Grouped by supplier, then item, both alphabetical (Geoff, 2026-Dec-08).
+  return items.sort((a, b) => a.supplier.localeCompare(b.supplier) || a.name.localeCompare(b.name));
 }
 
 export async function getDeskCatalog(date: string): Promise<DeskCatalog> {

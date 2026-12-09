@@ -47,6 +47,8 @@ export interface ShopItem {
   minutes: number | null;
   tile: ShopTile;
   category: string;
+  /** Supplier / maker name; 'Anamaya' for our own items. */
+  supplier: string;
 }
 
 export interface SpaRoom {

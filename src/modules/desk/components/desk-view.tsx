@@ -17,6 +17,7 @@ import { SpaBooking } from './spa-booking';
 import { TreatmentList } from './treatment-list';
 import { useCatalogCache } from './use-catalog';
 import { WalkInButton } from './walk-in-dialog';
+import { LanguageCapsule } from './language-capsule';
 
 /**
  * Reception Desk: pick a guest, pick Spa / Excursions / Gift Shop / Snacks,
@@ -65,17 +66,22 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
   const currency = todayCatalog?.currency ?? 'USD';
 
   return (
-    <div ref={top} className="grid scroll-mt-20 gap-6 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
+    <div ref={top} className="grid scroll-mt-20 gap-6 lg:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
       <GuestList
         labels={labels}
         locale={locale}
         selectedId={guest?.bookingId ?? null}
         onSelect={selectGuest}
-        action={<WalkInButton labels={labels} onCreated={selectGuest} />}
+        action={(
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1"><WalkInButton labels={labels} onCreated={selectGuest} /></div>
+            <LanguageCapsule />
+          </div>
+        )}
         className={cn('lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)] lg:self-start', guest && 'hidden lg:flex')}
       />
 
-      <div className="@container min-w-0">
+      <div className="@container min-w-0 max-w-3xl">
         {!guest ? (
           // Nothing hidden: the sales points show greyed out until a guest is chosen.
           <div className="space-y-5">
