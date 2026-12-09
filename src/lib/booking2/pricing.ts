@@ -92,7 +92,8 @@ const choice = (key: ChoiceKey, category: RateCategory, rates: Rates, n: number,
 export function roomOptions(r: RoomShape, rates: Rates | null, doublesLeft: boolean): Record<Party, Option> {
   const c = roomRates(r.name);
   const out = {} as Record<Party, Option>;
-  if (!c) { for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'not_offered' }; return out; }
+  // Rooms the rate card does not sell (e.g. Temple 2) are left off the page entirely.
+  if (!c) { for (const p of PARTIES) out[p] = { unavailable: 'hidden' }; return out; }
   if (!rates) { for (const p of PARTIES) out[p] = { unavailable: p === 'couple' ? 'hidden' : 'no_rates' }; return out; }
   const total = r.beds.length;
   const free = r.beds.filter((b) => !r.occupied.has(b.id)).length;
@@ -107,7 +108,7 @@ export function roomOptions(r: RoomShape, rates: Rates | null, doublesLeft: bool
     let why: Unavailable = 'full';
     if (!list.length) {
       if (n === 1 && !c.single && !c.triple && !c.dorm) why = 'no_single';
-      else if (n === 3 && !c.triple && !c.dorm) why = 'too_small';
+      else if ((n === 3 && !c.triple && !c.dorm) || total < n) why = 'too_small';
     }
     out[String(n) as Party] = list.length ? { choices: list } : { unavailable: why };
   }
