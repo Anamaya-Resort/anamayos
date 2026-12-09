@@ -38,7 +38,8 @@ Private and Independent leaders pay through WeTravel payment links, one WeTravel
 `wetravel_trips` (migration 00093) is the ONE place saying which retreat a trip belongs to.
 - Filled at the end of every WeTravel sync by `syncWeTravelTrips` in `src/lib/wetravel-trips.ts`, over the full list.
 - New trips auto-match: same week (within 3 days), then the class named in the title, then a payer-name word in the retreat name or leader. Still unclear = `none`.
-- Payments already linked by an earlier import count as `manual`. Loan repayments are `not_retreat`.
+- Payments already linked by an earlier import keep that link as `auto` (only a pick on the WeTravel Trips screen is `manual`). Loan repayments are `not_retreat`.
+- Links paid only by company people (src/config/finance.ts COMPANY_PAYER_EMAILS, e.g. Kelsey's repayments) are always `not_retreat` with kind `loan_repayment`, whatever the title or dates say, unless staff linked them by hand. Added 2026-Dec-08 after Kelsey's "Kelsey's Wellness Retreat Payment" link, dated Dec 5-12, was filed under that week's Independent retreat.
 - Admins fix links at /dashboard/transactions/wetravel-trips. A manual pick is never overwritten by the sync.
 - Every payment of a trip gets the trip's retreat copied to `transactions.retreat_id`, plus `payment_kind` (space_fee, meal_plan, extras, security_deposit, loan_repayment, other) and `payment_stage` (deposit / balance), read from the title.
 - The retreat page lists them as Retreat Space Fee and Meal Plan (`src/modules/retreats/rental-payments.tsx`).

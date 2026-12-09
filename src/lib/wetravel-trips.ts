@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { WTTransaction } from '@/lib/wetravel';
 import { allRows } from '@/lib/supabase/all-rows';
+import { COMPANY_PAYER_EMAILS } from '@/config/finance';
 
 /**
  * WeTravel trip -> AnamayOS retreat linking (see docs/finance-data-flow.md).
@@ -101,11 +102,16 @@ export async function syncWeTravelTrips(supabase: SupabaseClient, allTrans: WTTr
     let retreatId = prev?.retreat_id ?? null;
     let method: TripMatch = prev?.match_method ?? 'none';
     const { kind: tripKind } = classifyPayment(trip.title);
+    // Paid only by company people (owner / partner repayments): never a retreat, unless staff linked it by hand
+    const company = txs.every((tx) => COMPANY_PAYER_EMAILS.includes((tx.buyer?.email ?? '').toLowerCase().trim()));
 
-    if (method !== 'manual' && method !== 'not_retreat' && !(method === 'auto' && retreatId)) {
-      // A payment already linked to a retreat by an earlier import counts as a person's pick.
+    if (company && method !== 'manual') {
+      retreatId = null; method = 'not_retreat';
+    } else if (method !== 'manual' && method !== 'not_retreat' && !(method === 'auto' && retreatId)) {
+      // A payment already linked to a retreat by an earlier import keeps that link, but as an
+      // automatic one: only a pick on the WeTravel Trips screen counts as a person's decision.
       const legacy = txs.map((tx) => txByWt.get(tx.uuid)?.retreat_id).find(Boolean) ?? null;
-      if (legacy) { retreatId = legacy; method = 'manual'; }
+      if (legacy) { retreatId = legacy; method = 'auto'; }
       else if (tripKind === 'loan_repayment') { retreatId = null; method = 'not_retreat'; }
       else {
         const payers = txs.map((tx) => `${tx.buyer?.first_name ?? ''} ${tx.buyer?.last_name ?? ''}`);
@@ -123,7 +129,7 @@ export async function syncWeTravelTrips(supabase: SupabaseClient, allTrans: WTTr
     for (const tx of txs) {
       const have = txByWt.get(tx.uuid);
       if (!have) continue;
-      const { kind, stage } = classifyPayment(trip.title, tx.packages?.map((p) => p.name) ?? []);
+      const { kind, stage } = company ? { kind: 'loan_repayment' as const, stage: null } : classifyPayment(trip.title, tx.packages?.map((p) => p.name) ?? []);
       if (have.retreat_id !== retreatId || have.wt_trip_uuid !== uuid || have.payment_kind !== kind || have.payment_stage !== stage) {
         const { error } = await supabase.from('transactions').update({ retreat_id: retreatId, wt_trip_uuid: uuid, payment_kind: kind, payment_stage: stage }).eq('id', have.id);
         if (!error) updatedPayments++;
