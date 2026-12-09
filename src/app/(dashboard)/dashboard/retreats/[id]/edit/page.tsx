@@ -14,8 +14,8 @@ export default async function EditRetreatPage({ params }: { params: Promise<{ id
   if (!UUID_RE.test(id)) notFound();
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <RetreatEditor retreatId={id} sessionAccessLevel={session.accessLevel} sessionPersonId={session.personId} />
+    <div className="ao-editor-page">
+      <div className="ao-editor-scaled"><RetreatEditor retreatId={id} sessionAccessLevel={session.accessLevel} sessionPersonId={session.personId} /></div>
     </div>
   );
 }

@@ -1354,6 +1354,7 @@ const en = {
     saved: 'Saved',
     saveFailed: "Couldn't save. Try again.",
     previewCalendar: 'On the site: Retreat Calendar',
+    previewVertical: 'On the site: Calendar of Retreats, stacked',
     previewWeek: 'On the site: Calendar of Retreats week',
   },
   retreatAllotment: {

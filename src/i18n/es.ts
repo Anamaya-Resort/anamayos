@@ -1348,6 +1348,7 @@ const es: TranslationKeys = {
     saved: 'Guardado',
     saveFailed: 'No se pudo guardar. Inténtalo de nuevo.',
     previewCalendar: 'En el sitio: Calendario de retiros',
+    previewVertical: 'En el sitio: Calendario de retiros, vertical',
     previewWeek: 'En el sitio: semana del Calendario de retiros',
   },
   retreatAllotment: {

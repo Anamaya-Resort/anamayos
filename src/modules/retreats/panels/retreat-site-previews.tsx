@@ -2,11 +2,11 @@
 
 import type { TranslationKeys } from '@/i18n/en';
 import type { RetreatData } from '../retreat-editor';
-import { CalendarRowPreview, WeekCardPreview, paragraphs, plainText, type PreviewData, type PreviewPhoto } from './site-preview';
+import { CalendarRowPreview, VerticalCardPreview, WeekCardPreview, paragraphs, plainText, type PreviewData, type PreviewPhoto } from './site-preview';
 
 /**
  * The two ways the Anamaya site shows a retreat, built from the editor's fields as they are now
- * (Geoff, 2026-Dec-09): the /calendar2 row and the /retreat3 week card.
+ * (Geoff, 2026-Dec-09): the /calendar2 row, the /retreat3 card stacked (phones, narrow columns) and the /retreat3 week card.
  * Name "Title - Teacher" splits like the site does; otherwise the first teacher is the leader.
  * Rates come from the Pricing panel's tiers.
  */
@@ -38,9 +38,15 @@ export function RetreatSitePreviews({ retreat, photo, tm }: { retreat: RetreatDa
         <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tm.previewCalendar}</label>
         <CalendarRowPreview data={data} />
       </div>
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tm.previewWeek}</label>
-        <div className="max-w-2xl"><WeekCardPreview data={data} /></div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_3fr]">
+        <div className="min-w-0 space-y-1.5">
+          <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tm.previewVertical}</label>
+          <VerticalCardPreview data={data} />
+        </div>
+        <div className="min-w-0 space-y-1.5">
+          <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tm.previewWeek}</label>
+          <WeekCardPreview data={data} />
+        </div>
       </div>
     </div>
   );

@@ -121,7 +121,15 @@
 
   /* --- GRID --- */
   --ao-grid-gap: 8px;
+
+  /* --- RETREAT EDITOR (Geoff 2026-Dec-09: panels 20% wider, text 20% larger) --- */
+  --ao-editor-scale: 1.2;
+  --ao-editor-max-width: calc(56rem * var(--ao-editor-scale));
 }
+
+/* Retreat edit/create pages: everything inside drawn 20% larger, column 20% wider. */
+.ao-editor-page { max-width: var(--ao-editor-max-width); margin-inline: auto; }
+.ao-editor-page > .ao-editor-scaled { zoom: var(--ao-editor-scale); }
 
 /* --- DARK MODE --- */
 .dark {

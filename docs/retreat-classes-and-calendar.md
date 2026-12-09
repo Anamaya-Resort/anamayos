@@ -120,3 +120,7 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 - **Video URLs**: list on the retreat (`retreats.video_urls`; the first is also kept in `video_url`).
 - Public feed `/api/public/upcoming-retreats` now returns `banner_image` and `videos`, and uses an AO-framed Primary Image ahead of Retreat Guru's picture.
 - Previews below the images draw the /calendar2 row and the /retreat3 week card from the form as typed (`site-preview.tsx`, palette in `site-preview-theme.ts`), laid out at the site's width and scaled to fit.
+
+## Retreat editor size and stacked preview (2026-Dec-09, v2.5.217)
+- The Edit and Create Retreat pages are drawn 20% larger (text, controls, spacing) in a column 20% wider. The scale lives in one place: `--ao-editor-scale` in src/styles/tokens.css (class `ao-editor-page` / `ao-editor-scaled`).
+- Media panel previews: the /calendar2 row spans the full width; below it, the /retreat3 card stacked (photo on top, details below) on the left and the /retreat3 week card on the right. On phones they stack.

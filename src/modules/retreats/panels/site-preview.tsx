@@ -156,6 +156,37 @@ export function WeekCardPreview({ data }: { data: PreviewData }) {
   );
 }
 
+/** The /retreat3 card stacked for narrow columns and phones: week box, 3:2 photo on top, details below. */
+export function VerticalCardPreview({ data }: { data: PreviewData }) {
+  const lbl: CSSProperties = { fontSize: '.57rem', fontWeight: 900, letterSpacing: '.11em', textTransform: 'uppercase', color: SITE.oliveDeep, display: 'block', marginBottom: 2 };
+  return (
+    <Scaled width={380}>
+      <div className={sans.className} style={{ background: SITE.paper, padding: 12, color: SITE.ink, fontSize: 16 }}>
+        <div style={{ background: SITE.sage, borderRadius: 8, padding: '9px 11px 11px' }}>
+          <div style={{ fontSize: 'calc(.68rem + 3px)', fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#fff', textAlign: 'center', padding: '3px 2px 9px' }}>{weekRange(data.start, data.end)}</div>
+          <div style={{ background: '#fff', border: `1px solid ${SITE.line}`, borderRadius: 12, overflow: 'hidden' }}>
+            <Photo photo={data.photo} radius="0" />
+            <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div style={{ lineHeight: 1.2 }}>
+                <span style={lbl}>Retreat Leader This Week</span>
+                <span className={serif.className} style={{ fontSize: '1.4rem', fontWeight: 600, color: SITE.terraDeep, lineHeight: 1.1 }}>{data.teacher || '—'}</span>
+              </div>
+              <div style={{ lineHeight: 1.2 }}>
+                <span style={lbl}>Specialty</span>
+                <span className={serif.className} style={{ fontSize: '1.15rem', color: SITE.ink, lineHeight: 1.1 }}>{data.title}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                <span style={{ ...ghost, fontSize: '.6rem', padding: '8px 11px' }}>More Info</span>
+                <span style={{ ...solid, fontSize: '.6rem', padding: '8px 11px' }}>Register</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Scaled>
+  );
+}
+
 /** Break a description into 1 to 2 sentence paragraphs (same rule as /calendar2). */
 export function paragraphs(text: string): string[] {
   const s = text.trim();

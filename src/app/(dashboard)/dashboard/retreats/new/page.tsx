@@ -9,8 +9,8 @@ export default async function CreateRetreatPage() {
   if (!session?.accessLevel || session.accessLevel < 3) redirect('/dashboard');
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <RetreatEditor sessionAccessLevel={session.accessLevel} sessionPersonId={session.personId} />
+    <div className="ao-editor-page">
+      <div className="ao-editor-scaled"><RetreatEditor sessionAccessLevel={session.accessLevel} sessionPersonId={session.personId} /></div>
     </div>
   );
 }
