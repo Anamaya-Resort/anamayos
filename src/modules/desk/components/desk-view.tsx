@@ -18,6 +18,7 @@ import { TreatmentList } from './treatment-list';
 import { useCatalogCache } from './use-catalog';
 import { WalkInButton } from './walk-in-dialog';
 import { LanguageCapsule } from './language-capsule';
+import { MiscItemButton } from './misc-item-dialog';
 
 /**
  * Reception Desk: pick a guest, pick Spa / Excursions / Gift Shop / Snacks,
@@ -117,6 +118,7 @@ export function DeskView({ labels, locale }: { labels: DeskLabels; locale: strin
                   currency={currency}
                   highlightId={highlight}
                   onCancel={async (id) => { await deskApi.cancel(id); loadCharges(guest.bookingId); }}
+                  headerAction={<MiscItemButton bookingId={guest.bookingId} labels={labels} onDone={done} />}
                 />
                 {charges && (
                   <FolioPayments

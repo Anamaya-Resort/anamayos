@@ -54,3 +54,5 @@ Migrations 00070 (folio completion) and 00071 (rooms, day notes, therapists).
   consignment) and maker (`supplier_id`, suppliers with kind gift_shop). Gift
   shop makers are hidden from the Excursions directory. Seven sales history:
   `desk_sales_history`.
+
+- **Misc item** (Folio header, "+ Misc item"): free-typed charge (name, description/note, price). Points at the placeholder product `desk-misc-item` (migration 00100); name in `booking_line_items.notes`, description in `staff_notes`. IVA applies like any item.

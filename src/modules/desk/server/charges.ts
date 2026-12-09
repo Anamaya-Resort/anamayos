@@ -18,12 +18,15 @@ export class DeskError extends Error {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Placeholder product for free-typed folio charges (migration 00100). */
+const MISC_SLUG = 'desk-misc-item';
+
 export async function listCharges(bookingId: string): Promise<DeskCharge[]> {
   const { data, error } = await createServiceClient()
     .from('booking_line_items')
     .select(`id, quantity, unit_price, discount_amount, tax_amount, total_amount, tip_amount, status,
-      scheduled_date, scheduled_start, scheduled_end, parent_line_item_id, created_at,
-      products:product_id ( name ), provider:provider_id ( full_name )`)
+      scheduled_date, scheduled_start, scheduled_end, parent_line_item_id, created_at, notes, staff_notes,
+      products:product_id ( name, slug ), provider:provider_id ( full_name )`)
     .eq('booking_id', bookingId)
     .neq('status', 'cancelled')
     .order('scheduled_date', { ascending: true, nullsFirst: false })
@@ -31,10 +34,11 @@ export async function listCharges(bookingId: string): Promise<DeskCharge[]> {
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => {
-    const prod = r.products as unknown as { name: string } | null;
+    const prod = r.products as unknown as { name: string; slug: string } | null;
+    const misc = prod?.slug === MISC_SLUG;
     const prov = r.provider as unknown as { full_name: string | null } | null;
     return {
-      id: r.id, name: prod?.name ?? '', date: r.scheduled_date,
+      id: r.id, name: (misc && r.notes) || prod?.name || '', note: misc ? r.staff_notes : null, date: r.scheduled_date,
       start: r.scheduled_start?.slice(0, 5) ?? null, end: r.scheduled_end?.slice(0, 5) ?? null,
       providerName: prov?.full_name ?? null, quantity: r.quantity,
       net: round2(Number(r.total_amount) - Number(r.tax_amount)), tax: Number(r.tax_amount),
@@ -60,6 +64,7 @@ interface LineInput {
   netPrice?: number | null;
   date: string | null; start: string | null; end: string | null;
   parentId: string | null; bookedBy: string | null; status: 'scheduled' | 'completed';
+  notes?: string | null; staffNotes?: string | null;
 }
 
 async function insertLine(v: LineInput): Promise<string> {
@@ -77,6 +82,7 @@ async function insertLine(v: LineInput): Promise<string> {
     commission_amount: v.commission == null ? null : round2(v.commission * v.quantity),
     currency: 'USD', status: v.status, scheduled_date: v.date, scheduled_start: v.start, scheduled_end: v.end,
     parent_line_item_id: v.parentId, booked_by_person_id: v.bookedBy, desk_commission_amount: deskCommissionAmount,
+    notes: v.notes ?? null, staff_notes: v.staffNotes ?? null,
   }).select('id').single();
   if (error || !data) throw new Error(error?.message ?? 'insert failed');
   if (pricing.taxes.length) {
@@ -175,6 +181,19 @@ export async function chargeItem(input: { bookingId: string; productId: string; 
     bookingId: booking.id, personId: booking.personId, productId: p.id, variantId: input.variantId ?? null, providerId: null,
     unitPrice, quantity: input.quantity, tip: input.tip, commission: null, netPrice,
     date: todayIn(DESK_CONFIG.timezone), start: null, end: null, parentId: null, bookedBy: input.bookedBy, status: 'completed',
+  });
+}
+
+/** A charge typed in at the desk for something not in the catalog. */
+export async function chargeMisc(input: { bookingId: string; name: string; description: string | null; price: number; quantity: number; bookedBy: string | null }): Promise<string> {
+  const booking = await loadBooking(input.bookingId);
+  const { data: p } = await createServiceClient().from('products').select('id').eq('slug', MISC_SLUG).maybeSingle();
+  if (!p) throw new DeskError('invalid');
+  return insertLine({
+    bookingId: booking.id, personId: booking.personId, productId: p.id, providerId: null,
+    unitPrice: round2(input.price), quantity: input.quantity, tip: 0, commission: null,
+    date: todayIn(DESK_CONFIG.timezone), start: null, end: null, parentId: null, bookedBy: input.bookedBy, status: 'completed',
+    notes: input.name, staffNotes: input.description,
   });
 }
 

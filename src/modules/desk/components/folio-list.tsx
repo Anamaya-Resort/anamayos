@@ -10,13 +10,15 @@ import type { DeskCharge } from '../types';
 import { clock, money } from './api';
 import type { DeskLabels } from './labels';
 
-export function FolioList({ charges, labels, locale, currency, highlightId, onCancel }: {
+export function FolioList({ charges, labels, locale, currency, highlightId, onCancel, headerAction }: {
   charges: DeskCharge[] | null;
   labels: DeskLabels;
   locale: string;
   currency: string;
   highlightId: string | null;
   onCancel: (id: string) => Promise<void>;
+  /** Right side of the Folio header (the + Misc item button). */
+  headerAction?: React.ReactNode;
 }) {
   const [confirm, setConfirm] = useState<DeskCharge | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
         <p className={cn('truncate', !child && 'font-medium')}>
           {c.name}{c.quantity > 1 && ` x ${c.quantity}`}
         </p>
+        {!child && c.note && <p className="truncate text-xs text-muted-foreground">{c.note}</p>}
         {!child && (c.start || c.providerName) && (
           <p className="truncate text-xs text-muted-foreground">
             {[c.date && formatDay(c.date, locale), c.start && clock(c.start, locale), c.providerName].filter(Boolean).join(' · ')}
@@ -60,7 +63,10 @@ export function FolioList({ charges, labels, locale, currency, highlightId, onCa
 
   return (
     <section className="rounded-lg border border-border bg-card">
-      <h3 className="border-b border-border px-4 py-3 text-sm font-semibold">{labels.folio}</h3>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <h3 className="text-sm font-semibold">{labels.folio}</h3>
+        {headerAction}
+      </div>
       {charges && !parents.length && (
         <p className="px-4 py-6 text-center text-sm text-muted-foreground">{labels.noCharges}</p>
       )}

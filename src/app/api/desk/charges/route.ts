@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { bookSpa, cancelCharge, chargeItem, DeskError, listCharges, requireDeskStaff } from '@/modules/desk/server';
+import { bookSpa, cancelCharge, chargeItem, chargeMisc, DeskError, listCharges, requireDeskStaff } from '@/modules/desk/server';
 import { serverError, validationError } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,14 @@ const createSchema = z.discriminatedUnion('kind', [
     variantId: uuid.nullable().default(null),
     quantity: z.number().int().min(1).max(99),
     tip: money,
+  }),
+  z.object({
+    kind: z.literal('misc'),
+    bookingId: uuid,
+    name: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(500).nullable().default(null).transform((s) => s || null),
+    price: z.number().positive().max(10000),
+    quantity: z.number().int().min(1).max(99).default(1),
   }),
 ]);
 
@@ -61,7 +69,9 @@ export async function POST(request: Request) {
     const v = parsed.data;
     const id = v.kind === 'spa'
       ? await bookSpa({ ...v, bookedBy })
-      : await chargeItem({ ...v, bookedBy });
+      : v.kind === 'misc'
+        ? await chargeMisc({ ...v, bookedBy })
+        : await chargeItem({ ...v, bookedBy });
     return NextResponse.json({ id });
   } catch (e) {
     if (e instanceof DeskError) return NextResponse.json({ error: e.code }, { status: STATUS[e.code] });

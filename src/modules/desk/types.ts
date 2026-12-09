@@ -71,6 +71,8 @@ export interface DeskCatalog {
 export interface DeskCharge {
   id: string;
   name: string;
+  /** Misc items: the description typed at the desk. */
+  note: string | null;
   date: string | null;
   start: string | null;
   end: string | null;
