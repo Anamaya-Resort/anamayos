@@ -1,6 +1,7 @@
 /**
  * Small SVG floor plan for a room card on the public booking page: room outlines
- * plus every bookable bed, each marked free or taken for that retreat.
+ * plus every bookable place, each marked free or taken for that retreat. A queen is drawn as
+ * ONE bed with two pillows (never two halves), taken if either half is (src/modules/rooms/places.ts).
  * Built from the same saved layout the Room Builder draws (room_layouts.layout_json),
  * simplified: straight walls only, no text, arrows or furniture.
  * Colours are NOT set here: elements carry classes (bk-area, bk-deck, bk-bed,
@@ -49,10 +50,14 @@ export function roomSnapshotSvg(
     corners(p.x, p.y, w, l, p.rotation ?? 0).forEach((q) => pts.push(q));
     const cx = f(p.x + w / 2), cy = f(p.y + l / 2);
     const state = occupied.has(b.id) ? 'is-taken' : 'is-free';
-    const pw = w * 0.7, ph = Math.min(0.32, l * 0.16);
+    const n = BED_PRESETS.find((x) => x.type === b.bedType)?.pillows ?? 1;
+    const gap = 0.08, pw = n > 1 ? (w - gap * (n + 1)) / n : w * 0.7, ph = Math.min(0.32, l * 0.16);
+    const pillows = Array.from({ length: n }, (_, i) => {
+      const px = n > 1 ? p.x + gap + i * (pw + gap) : p.x + (w - pw) / 2;
+      return `<rect class="bk-pillow" x="${f(px)}" y="${f(p.y + 0.1)}" width="${f(pw)}" height="${f(ph)}" rx="0.06"/>`;
+    }).join('');
     return `<g class="bk-bed ${state}" transform="rotate(${p.rotation ?? 0} ${cx} ${cy})">`
-      + `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(w)}" height="${f(l)}" rx="0.1"/>`
-      + `<rect class="bk-pillow" x="${f(p.x + (w - pw) / 2)}" y="${f(p.y + 0.1)}" width="${f(pw)}" height="${f(ph)}" rx="0.06"/></g>`;
+      + `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(w)}" height="${f(l)}" rx="0.1"/>${pillows}</g>`;
   });
 
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);

@@ -28,7 +28,7 @@ export async function fetchRetreatOccupancy(retreatId: string): Promise<Map<stri
     supabase.from('booking_bed_assignments').select('booking_id, bed_id, status').in('booking_id', ids),
     supabase.from('booking_participants').select('booking_id, dietary_requirements').in('booking_id', ids).eq('is_primary', true),
     supabase.from('beds').select('id, room_id, code, is_extra, is_active, sort_order').in('room_id', roomIds),
-    supabase.from('bed_pairs').select('room_id, bed_a, bed_b').in('room_id', roomIds),
+    supabase.from('bed_pairs').select('room_id, kind, bed_a, bed_b').in('room_id', roomIds),
   ]);
   const assigned = new Map<string, string>();
   for (const a of assignRes.data ?? []) if (a.status !== 'cancelled' && a.status !== 'rejected') assigned.set(a.booking_id, a.bed_id);
@@ -103,10 +103,16 @@ export async function fetchRetreatOccupancy(retreatId: string): Promise<Map<stri
       if (!pair) continue;
       [pair.bed_a, pair.bed_b].forEach((bedId, i) => { taken.add(bedId); placed.add(group[i].id as string); occ.push({ bedId, estimated: true, guest: guestOf(group[i]) }); });
     }
-    // 3. Everyone else: next free bed (regular first, then Extra)
+    // 3. Everyone else: next free bed (regular first, then Extra). A queen is one bed: a guest on
+    //    their own never goes on a queen half whose other half is taken (no strangers sharing a
+    //    queen), and the first guest in a room with a queen gets it (Geoff, 2026-Dec-09).
+    const partner = new Map<string, string>();
+    for (const p of pairs) if (p.kind === 'queen_shared') { partner.set(p.bed_a, p.bed_b); partner.set(p.bed_b, p.bed_a); }
+    const queenFirst = new Set(pairs.filter((p) => p.kind === 'queen_shared').map((p) => p.bed_a));
+    const solo = [...roomBeds].sort((x, y) => Number(x.is_extra) - Number(y.is_extra) || Number(queenFirst.has(y.id)) - Number(queenFirst.has(x.id)));
     for (const b of waiting) {
       if (placed.has(b.id as string)) continue;
-      const bed = roomBeds.find((x) => !taken.has(x.id));
+      const bed = solo.find((x) => !taken.has(x.id) && !(partner.has(x.id) && taken.has(partner.get(x.id)!)));
       if (!bed) continue;
       taken.add(bed.id); occ.push({ bedId: bed.id, estimated: true, guest: guestOf(b) });
     }

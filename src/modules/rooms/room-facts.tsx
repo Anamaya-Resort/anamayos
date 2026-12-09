@@ -114,13 +114,25 @@ export function queenPairsOf(room: RoomData): Array<[string, string]> {
   return (room.pairs ?? []).filter((p) => p.kind === 'queen_shared').map((p) => [p.bedA, p.bedB] as [string, string]);
 }
 
-/** Diagram occupancy: a Queen Shared pair shows taken (first bed) if either half is taken. */
+/**
+ * Diagram occupancy. A Queen Shared pair is drawn as one queen (its first bed): one guest = the
+ * whole queen with their name; two guests (a Queen Double) = the queen split down the middle with
+ * each name on its own side (first bed = left half), so everyone can see where they sleep
+ * (Geoff, 2026-Dec-09). A King Double is two real beds, so each name already sits on its own bed.
+ */
 export function diagramOccupancy(room: RoomData, occupants: Occupant[] | undefined) {
   const qp = queenPairsOf(room);
-  const map = new Map<string, string[]>();
+  const map = new Map<string, { names: string[]; halves: [string, string] }>();
   for (const o of occupants ?? []) {
-    const id = qp.find(([, b]) => b === o.bedId)?.[0] ?? o.bedId;
-    map.set(id, [...(map.get(id) ?? []), o.guest.name]);
+    const pair = qp.find(([a, b]) => a === o.bedId || b === o.bedId);
+    const id = pair?.[0] ?? o.bedId;
+    const e = map.get(id) ?? { names: [], halves: ['', ''] as [string, string] };
+    e.names.push(o.guest.name);
+    if (pair) e.halves[pair[0] === o.bedId ? 0 : 1] = o.guest.name;
+    map.set(id, e);
   }
-  return [...map].map(([bedId, names]) => ({ bedId, guestName: names.join(' + ') }));
+  return [...map].map(([bedId, e]) => ({
+    bedId, guestName: e.names.join(' + '),
+    halves: e.halves[0] && e.halves[1] ? e.halves : undefined,
+  }));
 }

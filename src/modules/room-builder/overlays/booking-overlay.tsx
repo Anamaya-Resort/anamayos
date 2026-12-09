@@ -9,6 +9,8 @@ import { playButtonSound } from '@/lib/button-effects';
 export interface BedOccupancy {
   bedId: string;
   guestName?: string;
+  /** A queen shared by two guests: [left name, right name], drawn as two halves. */
+  halves?: [string, string];
 }
 
 interface BookingOverlayProps {
@@ -45,6 +47,7 @@ export function BookingOverlay({
 }: BookingOverlayProps) {
   const allBeds = layoutJson.beds ?? [];
   const occupancyMap = new Map(occupancy.map((o) => [o.bedId, o.guestName]));
+  const halvesMap = new Map(occupancy.filter((o) => o.halves).map((o) => [o.bedId, o.halves!]));
   const [hoveredBedId, setHoveredBedId] = useState<string | null>(null);
 
   return (
@@ -112,7 +115,25 @@ export function BookingOverlay({
             {isOccupied && occupiedTone === 'brand' && (
               <Rect width={w} height={h} fill={OCCUPIED_BRAND_FILL} opacity={0.92} cornerRadius={2} stroke={OCCUPIED_BRAND_TEXT} strokeWidth={0.5} />
             )}
-            {isOccupied && occupiedTone === 'brand' && showOccupiedText && (() => {
+            {isOccupied && occupiedTone === 'brand' && halvesMap.has(bp.bedId) && (
+              <Rect x={w / 2 - 0.5} y={h * 0.06} width={1} height={h * 0.88} fill={OCCUPIED_BRAND_TEXT} opacity={0.6} />
+            )}
+            {isOccupied && occupiedTone === 'brand' && showOccupiedText && halvesMap.has(bp.bedId) && (() => {
+              // Queen Double: each guest's name on their own half.
+              const fs = Math.max(6, Math.min(10, w * 0.07)) * (bp.labelScale ?? 1);
+              const code = (bed as { code?: string | null }).code;
+              const [left, right] = halvesMap.get(bp.bedId)!;
+              return (
+                <>
+                  <Text x={0} y={h * 0.2} width={w} align="center" text={[bed.label, code ?? ''].filter(Boolean).join(' ')} fontSize={fs * 0.9} fill={OCCUPIED_BRAND_TEXT} />
+                  {[left, right].map((n, i) => (
+                    <Text key={i} x={i * (w / 2) + 2} y={h * 0.5} width={w / 2 - 4} align="center" text={n} wrap="word"
+                      fontSize={fs} fontStyle="bold" fill={OCCUPIED_BRAND_TEXT} />
+                  ))}
+                </>
+              );
+            })()}
+            {isOccupied && occupiedTone === 'brand' && showOccupiedText && !halvesMap.has(bp.bedId) && (() => {
               const fs = Math.max(7, Math.min(11, w * 0.1)) * (bp.labelScale ?? 1);
               const code = (bed as { code?: string | null }).code;
               const lines = [bed.label, code ?? '', guestName ?? ''].filter(Boolean);
@@ -132,7 +153,14 @@ export function BookingOverlay({
                 <Text x={0} y={h * 0.35} width={w} text="OCCUPIED"
                   fontSize={Math.max(7, Math.min(10, w * 0.09))} fill={OCCUPIED_TEXT}
                   fontStyle="bold" align="center" />
-                {guestName && (
+                {halvesMap.has(bp.bedId) && (
+                  <Rect x={w / 2 - 0.5} y={h * 0.06} width={1} height={h * 0.88} fill={OCCUPIED_TEXT} opacity={0.5} />
+                )}
+                {halvesMap.has(bp.bedId) && halvesMap.get(bp.bedId)!.map((n, i) => (
+                  <Text key={i} x={i * (w / 2) + 2} y={h * 0.52} width={w / 2 - 4} text={n}
+                    fontSize={Math.max(6, Math.min(8, w * 0.06))} fill={OCCUPIED_TEXT} fontStyle="italic" align="center" wrap="word" />
+                ))}
+                {guestName && !halvesMap.has(bp.bedId) && (
                   <Text x={0} y={h * 0.52} width={w} text={guestName}
                     fontSize={Math.max(6, Math.min(8, w * 0.07))} fill={OCCUPIED_TEXT}
                     fontStyle="italic" align="center" />

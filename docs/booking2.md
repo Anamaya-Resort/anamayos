@@ -24,6 +24,16 @@ source /Users/geoffreymccabe/anamaya-booking2). Everything it shows comes from A
 - How each room sells (`ROOM_RATES`, from the card): Gaia, Casita = dorm. Garuda, Hanuman = triple or king double.
   Anahata = triple, king double or king single. Ananda = king double only. Bali, Lotus, Jungle = king double or single.
   Prana, Ganesh, Mantra, Dharma, Shiva = queen double or single. Others (Temple 2) are not sold.
+- QUEENS ARE ONE BED (Geoff 2026-Dec-09). Stored as two Queen Half beds (a Queen Shared pair) only so two guests can
+  each be recorded on a side. Sold as Queen Single (one guest, whole bed) or Queen Double (two together), never half.
+  src/modules/rooms/places.ts turns beds into bookable places (whole queen = one place, taken if either half is);
+  the booking feed, snapshots (queen = one bed, two pillows) and bed counts all use it. The Extra half of the
+  Hanuman/Garuda queen is a hand-only place (e.g. four friends), never sold.
+- Who's-where diagrams (room plans, leader view): one guest = whole queen with their name; two guests = queen split
+  down the middle, a name on each side (room-facts.tsx diagramOccupancy + booking-overlay.tsx). King Double = two
+  real beds, each name on its own. Estimated placement never puts a solo guest on a queen half whose other half is
+  taken, and the first solo guest in a room with a queen gets it (retreat-occupancy.ts).
+- Tests: src/lib/booking2/pricing.test.ts (npm test).
 - Dorm and triple are by the bed (one guest may book one bed, others can take the rest) and women only (checkout
   refuses gender "Male"). Doubles and singles need the room completely empty.
 - A room can offer two choices for a party (e.g. 1 guest in Anahata: private King Single or a shared Triple bed); the

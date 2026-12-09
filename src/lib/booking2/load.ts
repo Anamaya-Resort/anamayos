@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 // Direct imports, not the rooms barrel: the barrel also exports client components.
 import { fetchRoomData } from '@/modules/rooms/fetch-rooms';
 import { fetchRetreatOccupancy } from '@/modules/rooms/retreat-occupancy';
+import { placesOf, bedSummary } from '@/modules/rooms/places';
 import { BOOKING_ADDON_SLUGS, DEFAULT_DEPOSIT_PCT, PLAN_PARTS, PLAN_FINAL_DAYS_BEFORE, type BookingType } from '@/config/booking';
 import {
   roomOptions, anyDoubleFree, roomKind, allowedPlans, earlyBird, crToday, retreatPremium, ratesFor, season,
@@ -17,7 +18,7 @@ import { stripHtml, paragraphs, splitName } from './text';
 
 export interface BookingRoom {
   id: string; name: string; kind: RoomKind; description: string; details: string; tags: string[];
-  photo: string | null; bedsTotal: number; bedsFree: number; snapshot: string | null;
+  photo: string | null; bedsTotal: number; bedsFree: number; bedSummary: string; snapshot: string | null;
   options: Record<Party, Option>;
 }
 export interface BookingFeed {
@@ -85,24 +86,26 @@ export async function loadBookingFeed(key: { id?: string; rg?: number }): Promis
   const half = r.resort_half as string | null;
   const mine = rooms.filter((x) => (held.length ? held.includes(x.id) : half === 'upper' || half === 'lower' ? x.roomGroup === half : true));
 
-  const shapes: RoomShape[] = mine.map((x) => {
-    const sell = x.beds.filter((b) => !b.isExtra);
+  // Sold by place: a whole queen is one place, taken if either half has someone in it.
+  const placeList = mine.map((x) => placesOf(x));
+  const shapes: RoomShape[] = mine.map((x, i) => {
+    const takenBeds = new Set((occ.get(x.id) ?? []).map((o) => o.bedId));
     return {
       id: x.id, name: x.name,
-      beds: sell.map((b) => ({ id: b.id, bedType: b.bedType })),
-      occupied: new Set((occ.get(x.id) ?? []).map((o) => o.bedId)),
+      beds: placeList[i].map((p) => ({ id: p.id, bedType: p.bedType })),
+      occupied: new Set(placeList[i].filter((p) => p.bedIds.some((b) => takenBeds.has(b))).map((p) => p.id)),
     };
   });
   const doublesLeft = anyDoubleFree(shapes);
 
   const out: BookingRoom[] = mine.map((x, i) => {
-    const s = shapes[i];
-    const sell = x.beds.filter((b) => !b.isExtra);
+    const s = shapes[i], places = placeList[i];
     return {
       id: x.id, name: x.name, kind: roomKind(x.name),
       description: stripHtml(x.description), details: stripHtml(x.longDescription), tags: x.tags,
-      photo: x.heroImage, bedsTotal: sell.length, bedsFree: sell.filter((b) => !s.occupied.has(b.id)).length,
-      snapshot: roomSnapshotSvg(x.layoutJson as LayoutLite | null, sell, s.occupied),
+      photo: x.heroImage, bedsTotal: places.length, bedsFree: places.filter((p) => !s.occupied.has(p.id)).length,
+      bedSummary: bedSummary(x),
+      snapshot: roomSnapshotSvg(x.layoutJson as LayoutLite | null, places, s.occupied),
       options: roomOptions(s, rates, doublesLeft),
     };
   });
