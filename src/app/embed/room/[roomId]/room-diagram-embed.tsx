@@ -27,7 +27,7 @@ export function RoomDiagramEmbed({ roomId, layoutJson, beds, queenPairs, occupie
   const pick = (bedId: string) => {
     setSel(bedId);
     const bed = beds.find((b) => b.id === bedId);
-    window.parent.postMessage({ type: 'ao-bed', roomId, bedId, label: bed?.label ?? '' }, '*');
+    window.parent.postMessage({ type: 'ao-bed', roomId, bedId, label: [bed?.label, bed?.code].filter(Boolean).join(' ') }, '*');
   };
 
   return (
