@@ -116,6 +116,8 @@ Kept privately (contact details, sales money and staff names; never in this repo
 - items_raw.tsv, sales_by_item_2026.tsv, settings_raw.txt (providers with contact fields, subfamilies, staff
   names and codes, families, price modifiers, payment types, services, per-sales-point settings).
 Staff PINs were deliberately not copied: staff set their PIN in AnamayOS themselves (they can reuse the same one).
+The 9 Seven staff (codes 01 to 10) are replicated in the desk_staff table (migration 00097) with empty PINs;
+Geoff purges old ones later. Code 07 "seven" looks like the vendor's support login.
 
 Shape of the catalog per category (items / sold at least once in 2026 / distinct service names / providers):
 - 01 Restaurante: 243 / 54 / 211 / 24 (subfamilies here are menu sections, not providers)
