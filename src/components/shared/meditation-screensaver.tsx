@@ -78,6 +78,8 @@ export function MeditationScreensaver() {
   }, [show]);
 
   useEffect(() => {
+    // Never on public embeds (e.g. the room diagram inside anamaya.com/booking2).
+    if (window.location.pathname.startsWith('/embed/')) return;
     function onMouseMove(e: MouseEvent) {
       const s = stateRef.current;
       if (s === 'idle' && isBottomLeftCorner(e)) {

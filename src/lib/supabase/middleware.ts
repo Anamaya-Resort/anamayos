@@ -16,7 +16,8 @@ import { renewSession, unsealSession } from '@/lib/session-edge';
  */
 // /greenair is the guest-facing flight search: public on purpose, no internal data.
 // /waiver/<token> is the guest's waiver page, opened from a private link without signing in.
-const PUBLIC_PREFIXES = ['/login', '/auth', '/api', '/greenair', '/waiver'] as const;
+// /embed/room/<id> is the full room diagram shown inside anamaya.com/booking2: free/taken only, no names.
+const PUBLIC_PREFIXES = ['/login', '/auth', '/api', '/greenair', '/waiver', '/embed'] as const;
 
 /**
  * Below staff level (guests, retreat leaders, collaborators) the dashboard is
