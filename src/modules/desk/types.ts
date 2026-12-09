@@ -11,6 +11,8 @@ export interface DeskGuest {
   checkIn: string;
   checkOut: string;
   inHouse: boolean;
+  /** +1 guests: the name of the guest whose booking they came with. */
+  plusOneOf: string | null;
 }
 
 export interface SpaProvider {

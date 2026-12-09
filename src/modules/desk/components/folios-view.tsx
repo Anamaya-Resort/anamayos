@@ -43,7 +43,7 @@ function FolioPanel({ folio, labels, locale, onChanged }: { folio: FolioSummary;
       >
         <GuestAvatar guest={guest} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{guest.name}</span>
+          <span className="block truncate font-medium">{guest.name}{guest.plusOneOf && <span className="font-normal text-muted-foreground"> ({labels.plusOneOf} {guest.plusOneOf})</span>}</span>
           <span className="block truncate text-xs text-muted-foreground">{[guest.room, guest.retreat].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="hidden shrink-0 text-right text-xs text-muted-foreground sm:block">

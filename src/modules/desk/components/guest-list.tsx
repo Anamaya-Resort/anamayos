@@ -74,7 +74,7 @@ export function GuestList({ labels, locale, selectedId, onSelect, action, classN
             >
               <GuestAvatar guest={g} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{g.name}</span>
+                <span className="block truncate font-medium">{g.name}{g.plusOneOf && <span className="font-normal text-muted-foreground"> ({labels.plusOneOf} {g.plusOneOf})</span>}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {[g.room, g.retreat].filter(Boolean).join(' · ')}
                 </span>

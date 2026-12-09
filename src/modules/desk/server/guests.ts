@@ -5,7 +5,7 @@ import { DESK_CONFIG } from '../config';
 import { addDays, todayIn } from '../time';
 import type { DeskGuest } from '../types';
 
-const SELECT = `id, check_in, check_out, person_id,
+const SELECT = `id, check_in, check_out, person_id, parent_booking_id, rg_parent_booking_id,
   persons:person_id ( id, full_name, email, avatar_url ),
   rooms:room_id ( name ),
   retreats:retreat_id ( name )`;
@@ -15,6 +15,8 @@ interface Row {
   check_in: string;
   check_out: string;
   person_id: string | null;
+  parent_booking_id: string | null;
+  rg_parent_booking_id: number | null;
   persons: { id: string; full_name: string | null; email: string | null; avatar_url: string | null } | null;
   rooms: { name: string } | null;
   retreats: { name: string } | null;
@@ -33,7 +35,33 @@ function toGuest(r: Row, today: string): DeskGuest | null {
     checkIn: r.check_in,
     checkOut: r.check_out,
     inHouse: r.check_in <= today && r.check_out >= today,
+    plusOneOf: null,
   };
+}
+
+/**
+ * +1 guests: names of the guests whose bookings they came with, keyed by
+ * booking id and by "rg:<Retreat Guru registration id>".
+ */
+async function parentNames(rows: Row[]): Promise<Map<string, string>> {
+  const ids = [...new Set(rows.map((r) => r.parent_booking_id).filter(Boolean))] as string[];
+  const rgIds = [...new Set(rows.map((r) => r.rg_parent_booking_id).filter((n) => n != null))] as number[];
+  const out = new Map<string, string>();
+  if (!ids.length && !rgIds.length) return out;
+  const supabase = createServiceClient();
+  const sel = 'id, rg_id, persons:person_id ( full_name, email )';
+  const [{ data: a }, { data: b }] = await Promise.all([
+    ids.length ? supabase.from('bookings').select(sel).in('id', ids) : Promise.resolve({ data: [] as never[] }),
+    rgIds.length ? supabase.from('bookings').select(sel).in('rg_id', rgIds) : Promise.resolve({ data: [] as never[] }),
+  ]);
+  for (const r of [...(a ?? []), ...(b ?? [])]) {
+    const p = r.persons as unknown as { full_name: string | null; email: string | null } | null;
+    const name = p?.full_name?.trim() || p?.email;
+    if (!name) continue;
+    out.set(r.id as string, name);
+    if (r.rg_id != null) out.set(`rg:${r.rg_id}`, name);
+  }
+  return out;
 }
 
 /**
@@ -69,7 +97,13 @@ export async function listDeskGuests(query: string): Promise<DeskGuest[]> {
 
   const { data, error } = await req;
   if (error) throw new Error(error.message);
-  const guests = ((data ?? []) as unknown as Row[]).map((r) => toGuest(r, today)).filter(Boolean) as DeskGuest[];
+  const rows = (data ?? []) as unknown as Row[];
+  const parents = await parentNames(rows);
+  const guests = rows.map((r) => {
+    const g = toGuest(r, today);
+    if (g) g.plusOneOf = parents.get(r.parent_booking_id ?? '') ?? parents.get(`rg:${r.rg_parent_booking_id}`) ?? null;
+    return g;
+  }).filter(Boolean) as DeskGuest[];
   return guests.sort((a, b) => Number(b.inHouse) - Number(a.inHouse) || a.name.localeCompare(b.name));
 }
 

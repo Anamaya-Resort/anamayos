@@ -1165,6 +1165,7 @@ const es: TranslationKeys = {
       tileTransport: 'Transporte',
       tileActivities: 'Actividades en Casa',
       chooseGuest: 'Elegir Huésped',
+      plusOneOf: '+1 de',
       miscItem: 'Artículo varios',
       itemName: 'Nombre del artículo',
       description: 'Descripción / nota',

@@ -1171,6 +1171,7 @@ const en = {
       tileTransport: 'Transportation',
       tileActivities: 'In House Activities',
       chooseGuest: 'Choose Guest',
+      plusOneOf: '+1 of',
       miscItem: 'Misc item',
       itemName: 'Item name',
       description: 'Description / note',

@@ -32,7 +32,7 @@ export function GuestHeader({ guest, labels, locale, onBack }: { guest: DeskGues
       </button>
       <GuestAvatar guest={guest} size="lg" />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-lg font-semibold">{guest.name}</h2>
+        <h2 className="truncate text-lg font-semibold">{guest.name}{guest.plusOneOf && <span className="font-normal text-muted-foreground"> ({labels.plusOneOf} {guest.plusOneOf})</span>}</h2>
         <p className="truncate text-sm text-muted-foreground">{[guest.room, range].filter(Boolean).join(' · ')}</p>
         {guest.retreat && <p className="truncate text-xs text-muted-foreground">{guest.retreat}</p>}
       </div>
