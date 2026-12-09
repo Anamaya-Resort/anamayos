@@ -83,6 +83,7 @@ export async function createSessionValue(
     roleSlugs,
     locale,
     expiresAt: Date.now() + SESSION_MAX_AGE_MS,
+    issuedAt: Date.now(),
   };
   return sealData(session, {
     password: getSessionPassword(),

@@ -36,4 +36,6 @@ export interface SessionData {
   roleSlugs: string[];
   locale: string;
   expiresAt: number;
+  /** When the person actually signed in (renewals keep it). Missing on older cookies. */
+  issuedAt?: number;
 }

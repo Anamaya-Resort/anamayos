@@ -29,11 +29,22 @@ export function getSSOVerifyUrl(): string {
 /** Session cookie name */
 export const SESSION_COOKIE = 'ao_session';
 
-/** Session duration: 7 days in milliseconds */
-export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Session duration: 30 days, renewed on every visit (middleware), so anyone
+ * who uses AO at least monthly is never asked to sign in again on that
+ * browser (Geoff, 2026-Dec-08). Capped at SESSION_HARD_CAP_MS from the real
+ * sign-in so roles and access level get refreshed from the database.
+ */
+export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Session duration in seconds (for cookie maxAge) */
-export const SESSION_MAX_AGE_S = 7 * 24 * 60 * 60;
+export const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60;
+
+/** Renew the cookie at most this often (avoids a Set-Cookie on every request). */
+export const SESSION_RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** A session can be renewed for at most this long after the actual sign-in. */
+export const SESSION_HARD_CAP_MS = 90 * 24 * 60 * 60 * 1000;
 
 /**
  * Validates a post-login destination. Only a same-site absolute path is

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { SESSION_COOKIE } from '@/config/sso';
-import { unsealSession } from '@/lib/session-edge';
+import { SESSION_COOKIE, SESSION_MAX_AGE_S } from '@/config/sso';
+import { renewSession, unsealSession } from '@/lib/session-edge';
 
 /**
  * Route protection based on the SSO session cookie.
@@ -49,9 +49,11 @@ export async function protectRoutes(request: NextRequest) {
 
   let accessLevel = 0;
   let roles: string[] = [];
+  let renewed: string | null = null;
   if (sessionCookie) {
     const session = await unsealSession(sessionCookie);
     isAuthenticated = !!session;
+    if (session) renewed = await renewSession(session);
     accessLevel = session?.accessLevel ?? 0;
     roles = session?.roleSlugs ?? [];
   }
@@ -88,5 +90,12 @@ export async function protectRoutes(request: NextRequest) {
   // Tell the retreat log which screen or API made a change (set here so a browser can't fake it)
   const headers = new Headers(request.headers);
   headers.set('x-ao-path', pathname.replace(/^\/(waiver|invite|api\/invite)\/[^/]+/, '/$1/…').slice(0, 200));
-  return NextResponse.next({ request: { headers } });
+  const res = NextResponse.next({ request: { headers } });
+  // Stay signed in: push the 30-day expiry forward on use (see config/sso.ts).
+  if (renewed) {
+    res.cookies.set(SESSION_COOKIE, renewed, {
+      httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: SESSION_MAX_AGE_S, path: '/',
+    });
+  }
+  return res;
 }
