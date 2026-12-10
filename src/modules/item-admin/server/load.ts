@@ -1,5 +1,6 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
+import { rowToWeb, WEB_COLUMNS } from '@/modules/experiences/server';
 import { ITEM_SECTIONS, type SectionSlug } from '../config';
 import type { AdminItem, AdminOption, ItemAdminData, Ownership } from '../types';
 import { tileCategories, toCommission } from './categories';
@@ -40,15 +41,16 @@ async function loadProducts(section: SectionSlug): Promise<ItemAdminData> {
   const ids = [...catOf.keys()];
   const [{ data: products }, side, suppliers] = await Promise.all([
     ids.length
-      ? sb().from('products').select('id, name, sku, base_price, net_price, ownership, supplier_id, is_active').in('id', ids).is('service_catalog_id', null).order('name')
+      ? sb().from('products').select(`id, name, sku, base_price, net_price, ownership, supplier_id, is_active, duration_minutes, ${WEB_COLUMNS}`).in('id', ids).is('service_catalog_id', null).order('name')
       : Promise.resolve({ data: [] as never[] }),
     sideData(ids, topIds),
     suppliersFor(cfg.supplierKind),
   ]);
   const items: AdminItem[] = (products ?? []).map((p) => ({
-    id: p.id, serviceId: null, name: p.name, sku: p.sku, price: num(p.base_price), cost: num(p.net_price), minutes: null,
+    id: p.id, serviceId: null, name: p.name, sku: p.sku, price: num(p.base_price), cost: num(p.net_price), minutes: p.duration_minutes ?? null,
     ownership: p.ownership as Ownership | null, supplierId: p.supplier_id, categoryId: catOf.get(p.id) ?? null, isActive: p.is_active,
     commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0,
+    web: section === 'giftshop' ? null : rowToWeb(p),
   }));
   return { section, items, suppliers, categories, sectionCommission: side.sectionCommission };
 }
@@ -58,17 +60,17 @@ async function loadSpa(): Promise<ItemAdminData> {
   const { topIds } = await tileCategories('spa');
   const [{ data: services, error }, { data: products }, { data: cats }] = await Promise.all([
     sb().from('service_catalog').select('id, name, price, commission_amount, duration_minutes, is_active, category_id').eq('domain', 'spa').order('name'),
-    sb().from('products').select('id, sku, service_catalog_id').not('service_catalog_id', 'is', null),
+    sb().from('products').select(`id, sku, service_catalog_id, ${WEB_COLUMNS}`).not('service_catalog_id', 'is', null),
     sb().from('spa_categories').select('id, name').order('sort_order'),
   ]);
   if (error) throw new Error(error.message);
-  const mirror = new Map((products ?? []).map((p) => [p.service_catalog_id as string, { id: p.id as string, sku: p.sku as string | null }]));
+  const mirror = new Map((products ?? []).map((p) => [p.service_catalog_id as string, { id: p.id as string, sku: p.sku as string | null, web: rowToWeb(p) }]));
   const rows = (services ?? []).map((s) => ({ s, p: mirror.get(s.id)! })).filter((r) => r.p);
   const side = await sideData(rows.map((r) => r.p.id), topIds);
   const items: AdminItem[] = rows.map(({ s, p }) => ({
     id: p.id, serviceId: s.id, name: s.name, sku: p.sku, price: num(s.price), cost: num(s.commission_amount), minutes: s.duration_minutes,
     ownership: null, supplierId: null, categoryId: s.category_id, isActive: s.is_active,
-    commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0,
+    commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0, web: p.web,
   }));
   return { section: 'spa', items, suppliers: [], categories: (cats ?? []).map((c) => ({ id: c.id, name: c.name })), sectionCommission: side.sectionCommission };
 }

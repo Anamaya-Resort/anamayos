@@ -1,5 +1,7 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
+import { isExperienceSection } from '@/modules/experiences';
+import { ensureCode, webToRow } from '@/modules/experiences/server';
 import { ITEM_SECTIONS, type SectionSlug } from '../config';
 import type { AdminItemInput, Commission } from '../types';
 import { tileCategories } from './categories';
@@ -23,6 +25,7 @@ async function saveProduct(section: SectionSlug, v: AdminItemInput): Promise<str
   const fields = {
     name: v.name, sku: v.sku, base_price: v.price, net_price: v.cost, supplier_id: cfg.supplierKind === false ? null : v.supplierId,
     ownership: cfg.ownership ? v.ownership : null, is_active: v.isActive, updated_at: new Date().toISOString(),
+    ...(v.web ? { ...webToRow(v.web), duration_minutes: v.minutes } : {}),
   };
   let id = v.id;
   if (id) {
@@ -44,7 +47,10 @@ async function saveSpa(v: AdminItemInput): Promise<string> {
     name: v.name, price: v.price ?? 0, commission_amount: v.cost, duration_minutes: v.minutes ?? 60,
     category_id: v.categoryId, is_active: v.isActive, updated_at: new Date().toISOString(),
   };
-  const mirror = { name: v.name, sku: v.sku, base_price: v.price, duration_minutes: v.minutes ?? 60, is_active: v.isActive, updated_at: svc.updated_at };
+  const mirror = {
+    name: v.name, sku: v.sku, base_price: v.price, duration_minutes: v.minutes ?? 60, is_active: v.isActive, updated_at: svc.updated_at,
+    ...(v.web ? webToRow(v.web) : {}),
+  };
   if (v.id) {
     const { data: p } = await sb().from('products').select('service_catalog_id').eq('id', v.id).single();
     if (!p?.service_catalog_id) throw new Error('not_found');
@@ -67,6 +73,7 @@ async function saveSpa(v: AdminItemInput): Promise<string> {
 export async function saveItem(section: SectionSlug, v: AdminItemInput): Promise<string> {
   const id = section === 'spa' ? await saveSpa(v) : await saveProduct(section, v);
   if (ITEM_SECTIONS[section].commission) await setRule({ product_id: id }, v.commission);
+  if (isExperienceSection(section)) await ensureCode(id, section);
   return id;
 }
 

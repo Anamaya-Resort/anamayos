@@ -1,0 +1,39 @@
+/* Website experience card. Every value comes from the [data-site-card] tokens in src/app/globals.css. */
+.card{background:var(--site-card);border:1px solid var(--site-line);border-radius:var(--site-radius);overflow:hidden;display:flex;flex-direction:column;
+  font-family:var(--site-sans);color:var(--site-ink);line-height:1.6;box-shadow:var(--site-shadow);transition:box-shadow .2s,transform .2s;text-align:left}
+.card:hover{box-shadow:var(--site-shadow-hover);transform:translateY(-3px)}
+.media{position:relative;aspect-ratio:var(--site-photo-ar);background:var(--site-photo-bg);overflow:hidden}
+.media img,.media video,.media iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.slide{opacity:0;transition:opacity var(--site-fade) ease}
+.slide.on{opacity:1}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:var(--site-nav);height:var(--site-nav);border-radius:999px;border:0;background:var(--site-tag-bg);
+  color:var(--site-ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--site-tag-shadow);opacity:0;transition:opacity .2s;z-index:2;padding:0}
+.nav svg{width:45%;height:45%;display:block}
+.media:hover .nav,.nav:focus-visible{opacity:1}
+@media (hover:none){.nav{opacity:1}}
+.prev{left:10px}.next{right:10px}
+.tag{position:absolute;top:12px;left:12px;z-index:2;background:var(--site-tag-bg);color:var(--site-terra);font-size:.66rem;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;padding:6px 11px;border-radius:999px;box-shadow:var(--site-tag-shadow);line-height:1.2}
+.body{padding:22px 22px 20px;display:flex;flex-direction:column;flex:1}
+.title{font-family:var(--site-serif);font-weight:600;font-size:1.5rem;line-height:1.08;margin:0 0 8px;color:var(--site-jungle);text-wrap:balance}
+.short{font-size:.92rem;color:var(--site-body);margin:0 0 12px}
+.more{align-self:flex-start;background:none;border:0;padding:0;margin:0 0 14px;font-family:var(--site-sans);font-size:.76rem;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--site-olive);cursor:pointer}
+.more:hover{color:var(--site-jungle)}
+.details{margin:0 0 14px;display:grid;gap:8px;font-size:.86rem;color:var(--site-body)}
+.details p{margin:0}
+.details dt{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--site-muted)}
+.details dd{margin:0}
+.spacer{flex:1}
+.foot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid var(--site-line);padding-top:13px}
+.rate{font-family:var(--site-serif);font-weight:700;font-size:1.3rem;color:var(--site-terra);line-height:1}
+.rate small,.amt small{font-family:var(--site-sans);font-weight:400;font-size:.72rem;color:var(--site-muted);letter-spacing:.02em}
+.cue{font-size:.76rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--site-olive);text-align:right}
+.plist{border-top:1px solid var(--site-line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.lbl{font-size:.84rem;color:var(--site-muted)}
+.amt{font-family:var(--site-serif);font-weight:700;font-size:1.15rem;color:var(--site-terra);line-height:1;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--site-card-min),1fr));gap:var(--site-gap)}
+.root{font-family:var(--site-sans);color:var(--site-ink)}
+.root :focus-visible{outline:2px solid var(--site-terra);outline-offset:3px}
+.frame{padding:6px 4px 22px}

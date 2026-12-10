@@ -1,3 +1,4 @@
+import type { WebFields } from '@/modules/experiences';
 import type { SectionSlug } from './config';
 
 export type Ownership = 'house' | 'consignment';
@@ -23,7 +24,7 @@ export interface AdminItem {
   price: number | null;
   /** Gift shop: what we pay. Tours / transport: the provider's price. Spa: therapist share. */
   cost: number | null;
-  /** Spa only. */
+  /** Spa: treatment length. Other sections: length shown on the website card. */
   minutes: number | null;
   ownership: Ownership | null;
   supplierId: string | null;
@@ -34,6 +35,8 @@ export interface AdminItem {
   /** Seven Suite sales history, all imported periods. */
   soldQty: number;
   soldGross: number;
+  /** Website card fields (not for the gift shop). */
+  web: WebFields | null;
 }
 
 export interface ItemAdminData {
@@ -56,4 +59,5 @@ export interface AdminItemInput {
   categoryId: string | null;
   isActive: boolean;
   commission: Commission | null;
+  web: Omit<WebFields, 'code'> | null;
 }

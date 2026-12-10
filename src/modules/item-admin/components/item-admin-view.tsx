@@ -95,6 +95,7 @@ export function ItemAdminView({ data, labels }: { data: ItemAdminData; labels: I
                     <span className="block truncate font-medium">{i.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {[
+                        i.web?.code,
                         i.minutes ? `${i.minutes} min` : i.sku,
                         cfg.commission && commissionText(i.commission) && `${labels.commission}: ${commissionText(i.commission)}`,
                         !i.isActive && labels.inactive,

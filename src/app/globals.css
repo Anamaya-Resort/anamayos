@@ -1879,3 +1879,37 @@ select.bf-input {
      --brand-muted:    #94A3B8;
    }
    ============================================================ */
+
+/* ═══════════════════════════════════════════════════════════════
+   WEBSITE EXPERIENCE CARDS — the anamaya.com look (Cormorant + Lato,
+   terra cotta prices). Used by the public embed (/embed/experiences)
+   and the Website tab preview in Incidentals. Same in light and dark:
+   it shows how the card looks on the website.
+   ═══════════════════════════════════════════════════════════════ */
+[data-site-card] {
+  --site-terra: #ae564b;
+  --site-terra-deep: #8f4238;
+  --site-olive: #7d8a2e;
+  --site-jungle: #2b3024;
+  --site-paper: #fbfaf6;
+  --site-card: #ffffff;
+  --site-ink: #2c2a26;
+  --site-body: #55504a;
+  --site-muted: #6f6960;
+  --site-line: #e6ddc9;
+  --site-photo-bg: #ece6d8;
+  --site-tag-bg: #ffffff;
+  --site-shadow: 0 1px 2px rgba(60, 50, 30, .04);
+  --site-shadow-hover: 0 14px 34px rgba(60, 50, 30, .12);
+  --site-tag-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  --site-serif: var(--font-site-serif), 'Cormorant Garamond', Georgia, serif;
+  --site-sans: var(--font-site-sans), 'Lato', system-ui, -apple-system, sans-serif;
+  --site-radius: 12px;
+  --site-card-min: 300px;
+  --site-gap: 28px;
+  --site-photo-ar: 3 / 2;
+  --site-fade: 1.2s;
+  --site-nav: 30px;
+}
+/* Embedded card frames sit on the website's own background. */
+html:has([data-site-embed]), html:has([data-site-embed]) body { background: transparent; }
