@@ -8,6 +8,8 @@ import { ExperienceEmbed } from './experience-embed';
  * /embed/experiences.js makes the frames and keeps their height right.
  */
 export const dynamic = 'force-dynamic';
+// Only ever seen inside a frame on our pages: keep it out of search results (duplicate content).
+export const metadata = { title: 'Experiences', robots: { index: false, follow: false } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { codes, section, frame } = await searchParams;

@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { isExperienceSection } from '@/modules/experiences';
 import { ensureCode, webToRow } from '@/modules/experiences/server';
 import { ITEM_SECTIONS, type SectionSlug } from '../config';
-import type { AdminItemInput, Commission } from '../types';
+import type { AdminItemInput, AdminVariant, Commission } from '../types';
 import { tileCategories } from './categories';
 
 const sb = () => createServiceClient();
@@ -17,6 +17,23 @@ async function setRule(key: { product_id: string } | { category_id: string }, c:
   if (c && (c.percent != null || c.fixed != null)) {
     fail((await sb().from('desk_commission_rules').insert({ ...key, percent_of_house: c.fixed != null ? null : c.percent, fixed_amount: c.fixed })).error);
   }
+}
+
+/** Price options: update or add the listed ones, hide the rest (old charges keep pointing at them). */
+async function saveVariants(productId: string, list: AdminVariant[]) {
+  const { data: existing } = await sb().from('product_variants').select('id').eq('product_id', productId);
+  const keep = new Set<string>();
+  for (const [i, v] of list.entries()) {
+    const row = { name: v.name, price: v.price, sort_order: i + 1, is_active: true, updated_at: new Date().toISOString() };
+    if (v.id && (existing ?? []).some((e) => e.id === v.id)) {
+      fail((await sb().from('product_variants').update(row).eq('id', v.id)).error);
+      keep.add(v.id);
+    } else {
+      fail((await sb().from('product_variants').insert({ ...row, product_id: productId, slug: `${slugify(v.name)}-${suffix()}`, currency: 'USD' })).error);
+    }
+  }
+  const hide = (existing ?? []).map((e) => e.id as string).filter((id) => !keep.has(id));
+  if (hide.length) fail((await sb().from('product_variants').update({ is_active: false }).in('id', hide)).error);
 }
 
 async function saveProduct(section: SectionSlug, v: AdminItemInput): Promise<string> {
@@ -39,13 +56,27 @@ async function saveProduct(section: SectionSlug, v: AdminItemInput): Promise<str
   const cat = categories.some((c) => c.id === v.categoryId) ? v.categoryId! : topIds[0];
   fail((await sb().from('product_category_map').delete().eq('product_id', id).in('category_id', categories.map((c) => c.id))).error);
   fail((await sb().from('product_category_map').insert({ product_id: id, category_id: cat, is_primary: true })).error);
+  await saveVariants(id, v.variants);
   return id;
+}
+
+/** Every length of a spa treatment is one card: photos, tag, note and text are shared by all of them. */
+async function shareWithOtherLengths(serviceId: string, web: NonNullable<AdminItemInput['web']>) {
+  const { data: me } = await sb().from('service_catalog').select('name').eq('id', serviceId).single();
+  if (!me) return;
+  const { data: sibs } = await sb().from('service_catalog').select('id').eq('domain', 'spa').eq('name', me.name).neq('id', serviceId);
+  const ids = (sibs ?? []).map((s) => s.id as string);
+  if (!ids.length) return;
+  const { price_unit: _u, ...shared } = webToRow(web); // eslint-disable-line @typescript-eslint/no-unused-vars
+  fail((await sb().from('service_catalog').update({ description: web.description }).in('id', ids)).error);
+  fail((await sb().from('products').update(shared).in('service_catalog_id', ids)).error);
 }
 
 async function saveSpa(v: AdminItemInput): Promise<string> {
   const svc = {
     name: v.name, price: v.price ?? 0, commission_amount: v.cost, duration_minutes: v.minutes ?? 60,
     category_id: v.categoryId, is_active: v.isActive, updated_at: new Date().toISOString(),
+    ...(v.web ? { description: v.web.description } : {}),
   };
   const mirror = {
     name: v.name, sku: v.sku, base_price: v.price, duration_minutes: v.minutes ?? 60, is_active: v.isActive, updated_at: svc.updated_at,
@@ -56,6 +87,7 @@ async function saveSpa(v: AdminItemInput): Promise<string> {
     if (!p?.service_catalog_id) throw new Error('not_found');
     fail((await sb().from('service_catalog').update(svc).eq('id', p.service_catalog_id)).error);
     fail((await sb().from('products').update(mirror).eq('id', v.id)).error);
+    if (v.web) await shareWithOtherLengths(p.service_catalog_id as string, v.web);
     return v.id;
   }
   const slug = `${slugify(v.name)}-${suffix()}`;

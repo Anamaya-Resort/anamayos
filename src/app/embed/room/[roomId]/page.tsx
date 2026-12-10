@@ -12,6 +12,8 @@ import { RoomDiagramEmbed } from './room-diagram-embed';
  * bed tells the booking page which bed the guest wants (postMessage).
  */
 export const dynamic = 'force-dynamic';
+// Only ever seen inside the booking page's frame: keep it out of search results.
+export const metadata = { title: 'Room', robots: { index: false, follow: false } };
 
 export default async function Page({ params, searchParams }: {
   params: Promise<{ roomId: string }>;

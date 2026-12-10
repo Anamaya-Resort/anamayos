@@ -58,13 +58,13 @@ function Media({ e }: { e: Experience }) {
 }
 
 function Price({ e }: { e: Experience }) {
-  if (e.priceTiers.length) {
+  if (e.priceOptions.length) {
     return (
       <div className={s.plist}>
-        {e.priceTiers.map((t) => (
+        {e.priceOptions.map((t) => (
           <div key={t.label} className={s.row}>
             <span className={s.lbl}>{t.label}</span>
-            <span className={s.amt}>{money(t.price)}{t.note ? <small> {t.note}</small> : null}</span>
+            <span className={s.amt}>{t.price === 0 ? CARD_TEXT.free : money(t.price)}</span>
           </div>
         ))}
       </div>
@@ -86,7 +86,7 @@ function Price({ e }: { e: Experience }) {
 export function ExperienceCard({ e }: { e: Experience }) {
   const [open, setOpen] = useState(false);
   const details: [string, string | null][] = [
-    [CARD_TEXT.length, e.priceTiers.length || e.note ? lengthText(e.minutes) : null],
+    [CARD_TEXT.length, e.priceOptions.length || e.note ? lengthText(e.minutes) : null],
     [CARD_TEXT.schedule, e.schedule],
     [CARD_TEXT.includes, e.includes],
     [CARD_TEXT.meetingPoint, e.meetingPoint],

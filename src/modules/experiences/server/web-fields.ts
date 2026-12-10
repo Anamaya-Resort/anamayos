@@ -1,9 +1,9 @@
 import 'server-only';
-import type { MediaItem, MediaMode, PriceTier, WebFields } from '../types';
+import type { MediaItem, MediaMode, WebFields } from '../types';
 import { featured } from '../media';
 
 /** products columns behind WebFields. */
-export const WEB_COLUMNS = 'code, web_label, web_note, short_description, description, schedule, includes, meeting_point, what_to_bring, price_unit, price_tiers, media, media_mode';
+export const WEB_COLUMNS = 'code, web_label, web_note, short_description, description, schedule, includes, meeting_point, what_to_bring, price_unit, media, media_mode';
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
@@ -14,7 +14,7 @@ export function rowToWeb(r: Row): WebFields {
     code: str(r.code), label: str(r.web_label), note: str(r.web_note), short: str(r.short_description),
     description: str(r.description), schedule: str(r.schedule), includes: str(r.includes),
     meetingPoint: str(r.meeting_point), whatToBring: str(r.what_to_bring), priceUnit: str(r.price_unit),
-    priceTiers: arr<PriceTier>(r.price_tiers), media: arr<MediaItem>(r.media),
+    media: arr<MediaItem>(r.media),
     mediaMode: (str(r.media_mode) as MediaMode | null) ?? 'image',
   };
 }
@@ -25,7 +25,7 @@ export function webToRow(w: Omit<WebFields, 'code'>) {
   return {
     web_label: w.label, web_note: w.note, short_description: w.short, description: w.description,
     schedule: w.schedule, includes: w.includes, meeting_point: w.meetingPoint, what_to_bring: w.whatToBring,
-    price_unit: w.priceUnit, price_tiers: w.priceTiers, media: w.media, media_mode: w.mediaMode,
+    price_unit: w.priceUnit, media: w.media, media_mode: w.mediaMode,
     images: photo ? { url: photo } : [],
   };
 }

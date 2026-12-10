@@ -1,8 +1,9 @@
 import 'server-only';
 import { createServiceClient } from '@/lib/supabase/server';
-import { rowToWeb, WEB_COLUMNS } from '@/modules/experiences/server';
+import { isExperienceSection } from '@/modules/experiences';
+import { ensureCode, rowToWeb, WEB_COLUMNS } from '@/modules/experiences/server';
 import { ITEM_SECTIONS, type SectionSlug } from '../config';
-import type { AdminItem, AdminOption, ItemAdminData, Ownership } from '../types';
+import type { AdminItem, AdminOption, AdminVariant, ItemAdminData, Ownership } from '../types';
 import { tileCategories, toCommission } from './categories';
 
 const num = (v: unknown) => (v == null ? null : Number(v));
@@ -39,18 +40,25 @@ async function loadProducts(section: SectionSlug): Promise<ItemAdminData> {
   const catOf = new Map<string, string>();
   for (const m of maps ?? []) if (!catOf.has(m.product_id)) catOf.set(m.product_id, m.category_id);
   const ids = [...catOf.keys()];
-  const [{ data: products }, side, suppliers] = await Promise.all([
+  const [{ data: products }, side, suppliers, { data: variantRows }] = await Promise.all([
     ids.length
       ? sb().from('products').select(`id, name, sku, base_price, net_price, ownership, supplier_id, is_active, duration_minutes, ${WEB_COLUMNS}`).in('id', ids).is('service_catalog_id', null).order('name')
       : Promise.resolve({ data: [] as never[] }),
     sideData(ids, topIds),
     suppliersFor(cfg.supplierKind),
+    ids.length ? sb().from('product_variants').select('id, product_id, name, price').in('product_id', ids).eq('is_active', true).order('sort_order') : Promise.resolve({ data: [] as never[] }),
   ]);
+  const variants = new Map<string, AdminVariant[]>();
+  for (const v of variantRows ?? []) {
+    const l = variants.get(v.product_id as string) ?? [];
+    l.push({ id: v.id as string, name: v.name as string, price: Number(v.price) });
+    variants.set(v.product_id as string, l);
+  }
   const items: AdminItem[] = (products ?? []).map((p) => ({
     id: p.id, serviceId: null, name: p.name, sku: p.sku, price: num(p.base_price), cost: num(p.net_price), minutes: p.duration_minutes ?? null,
     ownership: p.ownership as Ownership | null, supplierId: p.supplier_id, categoryId: catOf.get(p.id) ?? null, isActive: p.is_active,
     commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0,
-    web: section === 'giftshop' ? null : rowToWeb(p),
+    web: section === 'giftshop' ? null : rowToWeb(p), variants: variants.get(p.id) ?? [],
   }));
   return { section, items, suppliers, categories, sectionCommission: side.sectionCommission };
 }
@@ -59,7 +67,7 @@ async function loadProducts(section: SectionSlug): Promise<ItemAdminData> {
 async function loadSpa(): Promise<ItemAdminData> {
   const { topIds } = await tileCategories('spa');
   const [{ data: services, error }, { data: products }, { data: cats }] = await Promise.all([
-    sb().from('service_catalog').select('id, name, price, commission_amount, duration_minutes, is_active, category_id').eq('domain', 'spa').order('name'),
+    sb().from('service_catalog').select('id, name, description, price, commission_amount, duration_minutes, is_active, category_id').eq('domain', 'spa').order('name'),
     sb().from('products').select(`id, sku, service_catalog_id, ${WEB_COLUMNS}`).not('service_catalog_id', 'is', null),
     sb().from('spa_categories').select('id, name').order('sort_order'),
   ]);
@@ -70,12 +78,19 @@ async function loadSpa(): Promise<ItemAdminData> {
   const items: AdminItem[] = rows.map(({ s, p }) => ({
     id: p.id, serviceId: s.id, name: s.name, sku: p.sku, price: num(s.price), cost: num(s.commission_amount), minutes: s.duration_minutes,
     ownership: null, supplierId: null, categoryId: s.category_id, isActive: s.is_active,
-    commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0, web: p.web,
+    commission: side.rule.get(p.id) ?? null, soldQty: side.sold.get(p.id)?.q ?? 0, soldGross: side.sold.get(p.id)?.g ?? 0,
+    // Spa text lives on service_catalog (the spa page and Sales App read it there).
+    web: { ...p.web, description: s.description ?? p.web.description }, variants: [],
   }));
   return { section: 'spa', items, suppliers: [], categories: (cats ?? []).map((c) => ({ id: c.id, name: c.name })), sectionCommission: side.sectionCommission };
 }
 
 /** Every item in a section (active or hidden), with its commission and sales history. */
 export async function getItemAdmin(section: SectionSlug): Promise<ItemAdminData> {
-  return section === 'spa' ? loadSpa() : loadProducts(section);
+  const data = section === 'spa' ? await loadSpa() : await loadProducts(section);
+  // Items added elsewhere (imports, Products page) get their website code the first time they're listed here.
+  if (isExperienceSection(section)) {
+    for (const i of data.items) if (i.web && !i.web.code) i.web.code = await ensureCode(i.id, section);
+  }
+  return data;
 }

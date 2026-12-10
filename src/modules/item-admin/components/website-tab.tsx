@@ -1,17 +1,16 @@
 'use client';
 
-import { ChevronDown, Plus, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { ExperienceCard, SiteCardScope, type Experience, type ExperienceSection, type WebFields } from '@/modules/experiences';
+import { ExperienceCard, SiteCardScope, type Experience, type ExperienceSection, type PriceOption, type WebFields } from '@/modules/experiences';
 import type { ItemLabels } from './labels';
 import { MediaEditor } from './media-editor';
 
 export type WebDraft = Omit<WebFields, 'code'>;
 export const emptyWeb = (): WebDraft => ({
   label: null, note: null, short: null, description: null, schedule: null, includes: null, meetingPoint: null,
-  whatToBring: null, priceUnit: 'person', priceTiers: [], media: [], mediaMode: 'image',
+  whatToBring: null, priceUnit: 'person', media: [], mediaMode: 'image',
 });
 
 const caption = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
@@ -34,12 +33,14 @@ function TextField({ label, value, onChange, rows }: { label: string; value: str
 }
 
 /** Website card fields for one item, with a live preview of the card as it looks on anamaya.com. */
-export function WebsiteTab({ section, itemId, code, name, price, minutes, onMinutes, showLength, web, onWeb, labels }: {
+export function WebsiteTab({ section, itemId, code, name, price, priceOptions, minutes, onMinutes, showLength, web, onWeb, labels }: {
   section: ExperienceSection;
   itemId: string | null;
   code: string | null;
   name: string;
   price: number | null;
+  /** The Sales tab's price options, so the preview matches what will be sold. */
+  priceOptions: PriceOption[];
   minutes: string;
   onMinutes: (v: string) => void;
   showLength: boolean;
@@ -52,12 +53,8 @@ export function WebsiteTab({ section, itemId, code, name, price, minutes, onMinu
     [NONE]: labels.unitNone, person: labels.unitPerson, group: labels.unitGroup, boat: labels.unitBoat,
     vehicle: labels.unitVehicle, item: labels.unitItem, class: labels.unitClass,
   };
-  const tiers = web.priceTiers;
-  const setTier = (i: number, patch: Partial<WebDraft['priceTiers'][number]>) =>
-    set('priceTiers')(tiers.map((t, n) => (n === i ? { ...t, ...patch } : t)));
   const preview: Experience = {
-    ...web, code: code ?? '', section, name: name || '-', price, minutes: minutes ? Number(minutes) : null,
-    priceTiers: tiers.filter((t) => t.label.trim()),
+    ...web, code: code ?? '', section, name: name || '-', price, minutes: minutes ? Number(minutes) : null, priceOptions,
   };
 
   return (
@@ -95,23 +92,6 @@ export function WebsiteTab({ section, itemId, code, name, price, minutes, onMinu
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
-        <div className="space-y-2">
-          <span className={caption}>{labels.webTiers}</span>
-          {tiers.map((t, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_90px_minmax(0,0.8fr)_auto] gap-2">
-              <Input value={t.label} placeholder={labels.webTierLabel} aria-label={labels.webTierLabel} onChange={(e) => setTier(i, { label: e.target.value })} className="h-11 text-base md:text-sm" />
-              <Input inputMode="decimal" value={String(t.price)} aria-label={labels.price}
-                onChange={(e) => setTier(i, { price: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 })} className="h-11 text-base tabular-nums md:text-sm" />
-              <Input value={t.note ?? ''} placeholder={labels.webTierNote} aria-label={labels.webTierNote} onChange={(e) => setTier(i, { note: e.target.value || null })} className="h-11 text-base md:text-sm" />
-              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={labels.webRemove} onClick={() => set('priceTiers')(tiers.filter((_, n) => n !== i))}>
-                <X className="size-4" />
-              </Button>
-            </div>
-          ))}
-          <Button type="button" variant="outline" className="h-11" onClick={() => set('priceTiers')([...tiers, { label: '', price: price ?? 0, note: null }])}>
-            <Plus className="size-4" />{labels.webAddTier}
-          </Button>
         </div>
         <TextField label={labels.webSchedule} value={web.schedule} onChange={set('schedule')} />
         <TextField label={labels.webIncludes} value={web.includes} onChange={set('includes')} rows={2} />

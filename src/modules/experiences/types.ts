@@ -8,11 +8,10 @@ export interface MediaItem {
 }
 export type MediaMode = 'image' | 'slideshow' | 'video';
 
-export interface PriceTier {
+/** One way to buy it, e.g. "Private lesson $120". Products: their active product_variants (what the Sales App sells). Spa: each length of the treatment. */
+export interface PriceOption {
   label: string;
   price: number;
-  /** Small text after the price, e.g. "$90 each". */
-  note?: string | null;
 }
 
 /** The website fields of an Incidentals item (edited on its Website tab). */
@@ -27,7 +26,6 @@ export interface WebFields {
   meetingPoint: string | null;
   whatToBring: string | null;
   priceUnit: string | null;
-  priceTiers: PriceTier[];
   media: MediaItem[];
   mediaMode: MediaMode;
 }
@@ -37,6 +35,8 @@ export interface Experience extends Omit<WebFields, 'code'> {
   code: string;
   section: ExperienceSection;
   name: string;
+  /** null = no set price: the card says "Ask us" (no price, open price or price on request). */
   price: number | null;
+  priceOptions: PriceOption[];
   minutes: number | null;
 }

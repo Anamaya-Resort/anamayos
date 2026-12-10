@@ -13,7 +13,6 @@ const text = (max: number) => z.string().trim().max(max).nullable().transform((v
 const webSchema = z.object({
   label: text(40), note: text(40), short: text(300), description: text(4000), schedule: text(500),
   includes: text(1000), meetingPoint: text(1000), whatToBring: text(500), priceUnit: text(20),
-  priceTiers: z.array(z.object({ label: z.string().trim().min(1).max(60), price: z.number().min(0).max(100000), note: text(40).optional() })).max(12),
   media: z.array(z.object({ type: z.enum(['image', 'video', 'youtube']), url: z.url().max(600) })).max(30),
   mediaMode: z.enum(['image', 'slideshow', 'video']),
 }).nullable();
@@ -32,6 +31,7 @@ const bodySchema = z.object({
     isActive: z.boolean(),
     commission: commissionSchema,
     web: webSchema.default(null),
+    variants: z.array(z.object({ id: z.string().uuid().nullable(), name: z.string().trim().min(1).max(80), price: z.number().min(0).max(100000) })).max(30).default([]),
   }),
 });
 

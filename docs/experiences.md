@@ -19,9 +19,16 @@ and at the top of the item's Website tab. Column `products.code` (unique, any ca
   or Video (first uploaded video, autoplay muted loop; or YouTube, muted autoplay loop).
 - Tag on the photo, note beside the price, short description (card), full description and
   When / Includes / Meeting point / What to bring (behind "More details").
-- Price: the Sales tab price with "Price is per" wording, or Price options (rows of
-  label + price + note, e.g. Group class $70 / Private lesson $120 / Private for 2 $180
-  "$90 each"). No price shows "Ask us"; price 0 shows "Free".
+- Price: one source with the Sales App. Products: Sales tab price with "Price is per"
+  wording, plus **Price options** on the Sales tab = `product_variants` (what the Sales App
+  sells, e.g. Group $70 / Private $120). Removed options are hidden, not deleted (old
+  charges point at them). No price, `price_on_request` or spa open price shows "Ask us";
+  price 0 shows "Free".
+- Spa: `service_catalog` is the source (name, description, length, today's price incl.
+  scheduled `service_price_changes`, open price). Every length of the same treatment shows
+  as price options on one card ("60 min $80 / 75 min $95"). Photos, tag, note and text
+  saved on one length are copied to its other lengths. The Products page editor also
+  writes price/length/description/active through to service_catalog for spa mirrors.
 - The preview on the right is the real card component, same as the website.
 
 Never public: cost / provider price, supplier, commission, `price_notes`, `internal_notes`.
@@ -45,5 +52,8 @@ that grows to fit (postMessage `ao-experiences-height`).
 - Card colours and fonts: `[data-site-card]` tokens at the end of `src/app/globals.css`.
 - Admin: `src/modules/item-admin/components/website-tab.tsx`, `media-editor.tsx`;
   uploads `src/app/api/items/media/route.ts`.
-- Migration `supabase/migrations/00102_experience_web.sql` (code, media, media_mode,
-  price_tiers, web_label, web_note). `images.url` mirrors the featured photo for older readers.
+- Migrations `00102_experience_web.sql` (code, media, media_mode, web_label, web_note) and
+  `00103_experience_single_source.sql` (drops the duplicate price_tiers; spa mirror text =
+  service_catalog). `images.url` mirrors the featured photo for older readers, and a new
+  photo set on the Products page leads `media` too. Items missing a code get one when their
+  Incidentals section is opened.

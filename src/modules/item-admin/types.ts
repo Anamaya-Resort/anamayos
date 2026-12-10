@@ -9,6 +9,13 @@ export interface Commission {
   fixed: number | null;
 }
 
+/** A way to buy the item (product_variants): what the Sales App offers and the website card lists. */
+export interface AdminVariant {
+  id: string | null;
+  name: string;
+  price: number;
+}
+
 export interface AdminOption {
   id: string;
   name: string;
@@ -37,6 +44,8 @@ export interface AdminItem {
   soldGross: number;
   /** Website card fields (not for the gift shop). */
   web: WebFields | null;
+  /** Active price options (not spa: spa lengths are separate treatments). */
+  variants: AdminVariant[];
 }
 
 export interface ItemAdminData {
@@ -60,4 +69,5 @@ export interface AdminItemInput {
   isActive: boolean;
   commission: Commission | null;
   web: Omit<WebFields, 'code'> | null;
+  variants: AdminVariant[];
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -11,7 +11,7 @@ import { Chip } from '@/components/shared/chip';
 import { ToggleSwitch } from '@/components/shared/toggle-switch';
 import { isExperienceSection } from '@/modules/experiences';
 import { ITEM_SECTIONS, type SectionSlug } from '../config';
-import type { AdminItem, AdminOption, Commission, Ownership } from '../types';
+import type { AdminItem, AdminOption, AdminVariant, Commission, Ownership } from '../types';
 import { CommissionField } from './commission-field';
 import type { ItemLabels } from './labels';
 import { emptyWeb, WebsiteTab, type WebDraft } from './website-tab';
@@ -87,6 +87,9 @@ export function ItemDialog({ section, item, suppliers, categories, labels, onClo
     return rest;
   });
   const hasWeb = isExperienceSection(section);
+  const [variants, setVariants] = useState<AdminVariant[]>(item?.variants ?? []);
+  const setVariant = (i: number, patch: Partial<AdminVariant>) => setVariants((l) => l.map((v, n) => (n === i ? { ...v, ...patch } : v)));
+  const cleanVariants = variants.filter((v) => v.name.trim()).map((v) => ({ ...v, name: v.name.trim() }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,7 +109,7 @@ export function ItemDialog({ section, item, suppliers, categories, labels, onClo
           item: {
             id: item?.id ?? null, name: name.trim(), sku: sku.trim() || null, price: p, cost: c,
             minutes: spa || hasWeb ? toNum(minutes) : null, ownership, supplierId, categoryId, isActive: active, commission,
-            web: hasWeb ? { ...web, priceTiers: web.priceTiers.filter((t) => t.label.trim()) } : null,
+            web: hasWeb ? web : null, variants: spa ? [] : cleanVariants,
           },
         }),
       });
@@ -146,6 +149,25 @@ export function ItemDialog({ section, item, suppliers, categories, labels, onClo
         <p className="text-sm tabular-nums text-muted-foreground">
           {section === 'giftshop' ? labels.profit : labels.anamayaKeeps}: <span className="font-medium text-foreground">{money(p - c)}</span>
         </p>
+      )}
+
+      {!spa && (
+        <div className="space-y-2">
+          <span className={caption}>{labels.webTiers}</span>
+          {variants.map((v, i) => (
+            <div key={v.id ?? `new-${i}`} className="grid grid-cols-[minmax(0,1fr)_100px_auto] gap-2">
+              <Input value={v.name} placeholder={labels.webTierLabel} aria-label={labels.webTierLabel} onChange={(e) => setVariant(i, { name: e.target.value })} className="h-11 text-base md:text-sm" />
+              <Input inputMode="decimal" value={String(v.price)} aria-label={labels.price}
+                onChange={(e) => setVariant(i, { price: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 })} className="h-11 text-base tabular-nums md:text-sm" />
+              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={labels.webRemove} onClick={() => setVariants((l) => l.filter((_, n) => n !== i))}>
+                <X className="size-4" />
+              </Button>
+            </div>
+          ))}
+          <Button type="button" variant="outline" className="h-11" onClick={() => setVariants((l) => [...l, { id: null, name: '', price: p ?? 0 }])}>
+            <Plus className="size-4" />{labels.webAddTier}
+          </Button>
+        </div>
       )}
 
       {cfg.ownership && (
@@ -200,7 +222,7 @@ export function ItemDialog({ section, item, suppliers, categories, labels, onClo
             <TabsContent value="web" className="pt-2">
               <WebsiteTab
                 section={section as Parameters<typeof WebsiteTab>[0]['section']} itemId={item?.id ?? null} code={item?.web?.code ?? null}
-                name={name.trim()} price={p} minutes={minutes} onMinutes={setMinutes} showLength={!spa}
+                name={name.trim()} price={p} priceOptions={cleanVariants.map((v) => ({ label: v.name, price: v.price }))} minutes={minutes} onMinutes={setMinutes} showLength={!spa}
                 web={web} onWeb={setWeb} labels={labels}
               />
             </TabsContent>
