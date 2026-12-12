@@ -173,6 +173,7 @@ export async function graphGet<T>(
     throw new GraphError(`Network failure calling Graph: ${(e as Error).message}`);
   }
 
+  noteUsage(res.headers);
   const json = (await res.json().catch(() => ({}))) as {
     error?: { message?: string; code?: number; error_subcode?: number; fbtrace_id?: string };
   };
@@ -192,6 +193,35 @@ export async function graphGet<T>(
   }
 
   return json as T;
+}
+
+/**
+ * How much of Meta's rate limit the newest Graph answer said is used, as the highest percentage in its
+ * X-Business-Use-Case-Usage / X-App-Usage headers (0 to 100), or null when it sent neither. The Outreach
+ * Instagram lookups (/api/meta/discover) pass it on so the panel can pace itself without crowding Anamaya's
+ * own reporting.
+ */
+let usage: number | null = null;
+export function lastUsage(): number | null {
+  return usage;
+}
+function noteUsage(h: Headers): void {
+  const pcts: number[] = [];
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if (typeof x === 'number' && /call_count|cputime|total_time|acc_id_util_pct/.test(k)) pcts.push(x);
+        else walk(x);
+      }
+    }
+  };
+  for (const name of ['x-business-use-case-usage', 'x-app-usage']) {
+    const raw = h.get(name);
+    if (!raw) continue;
+    try { walk(JSON.parse(raw)); } catch { /* not JSON: ignore */ }
+  }
+  if (pcts.length) usage = Math.max(...pcts);
 }
 
 function sleep(ms: number): Promise<void> {

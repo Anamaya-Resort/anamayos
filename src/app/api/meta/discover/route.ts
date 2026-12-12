@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { getMetaCredentials, graphGet, GraphError } from '@/lib/meta/graph';
+import { getMetaCredentials, graphGet, GraphError, lastUsage } from '@/lib/meta/graph';
 import { createServiceClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export const maxDuration = 60;
  * else marketing_secrets instagram/discover_key (the panel keeps the same key in
  * its Railway var OUTREACH_IG_KEY). Without either, every request is refused. Meta allows about 200 of these an hour per
  * account, shared with the social sync, so the panel paces itself and stops
- * when `limited` comes back true.
+ * when `limited` comes back true. Every answer carries `usage`: the share of Meta's limit used (0 to 100).
  */
 
 const USERNAME = /^[A-Za-z0-9._]{1,30}$/;
@@ -69,11 +69,11 @@ export async function POST(request: Request) {
         return Response.json({ error: 'The Instagram token has expired.', results }, { status: 503 });
       }
       if (e instanceof GraphError && e.isRetryable) {
-        return Response.json({ limited: true, results });
+        return Response.json({ limited: true, results, usage: lastUsage() });
       }
       // Code 110 / "Invalid user id": no business or creator account by that name.
       results[u] = null;
     }
   }
-  return Response.json({ results });
+  return Response.json({ results, usage: lastUsage() });
 }
