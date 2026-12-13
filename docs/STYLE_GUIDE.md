@@ -26,6 +26,7 @@ No raw `<select>`, `title=` tooltip, `alert`, `confirm` or native date picker.
 | Explaining a panel or control | `HelpButton` (`src/components/shared/help-button.tsx`) — a circled `?` beside the heading that opens a small on-brand modal. Several paragraphs are fine; that is the point of it. |
 | Button | `Button` (`src/components/ui/button.tsx`) or `bg-brand-btn` for the main action |
 | On/off switch | `ToggleSwitch` (`src/components/shared/toggle-switch.tsx`), with a word on each side (e.g. Used / Extra); never a raw checkbox |
+| Photos, slideshow or video for anything shown on the site | `PresentationEditor` to build it and `PresentationPlayer` to show it (`src/modules/presentation`, docs/presentation.md). Never a second media editor. |
 
 Before calling UI done, look at it in a browser with every dropdown, menu and
 picker OPEN, in light and dark mode, and at phone width.

@@ -1,12 +1,11 @@
 import type { ExperienceSection } from './config';
 
-export type MediaType = 'image' | 'video' | 'youtube';
-export interface MediaItem {
-  type: MediaType;
-  /** Image / video file URL, or the YouTube link. */
-  url: string;
-}
-export type MediaMode = 'image' | 'slideshow' | 'video';
+import type { PresentationMode, Slide, SlideType } from '@/modules/presentation';
+
+/** Card photos/videos are a presentation (src/modules/presentation); these names are kept for existing code. */
+export type MediaType = SlideType;
+export type MediaItem = Slide;
+export type MediaMode = PresentationMode;
 
 /** One way to buy it, e.g. "Private lesson $120". Products: their active product_variants (what the Sales App sells). Spa: each length of the treatment. */
 export interface PriceOption {

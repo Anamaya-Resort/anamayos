@@ -1,61 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CARD_TEXT, SECTION_TAG, SLIDE_EVERY_MS } from '../config';
+import { useState } from 'react';
+import { PresentationPlayer } from '@/modules/presentation';
+import { CARD_TEXT, SECTION_TAG } from '../config';
 import { siteFontVars } from '../fonts';
-import { featured, firstVideo, lengthText, money, photos, unitText, youtubeId } from '../media';
+import { lengthText, money, unitText } from '../media';
 import type { Experience } from '../types';
 import s from './experience-card.module.css';
-
-const Chevron = ({ flip }: { flip?: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={flip ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
-  </svg>
-);
-
-/** The card's 3:2 picture: featured photo, crossfading slideshow, uploaded video or YouTube. */
-function Media({ e }: { e: Experience }) {
-  const pics = photos(e.media);
-  const video = e.mediaMode === 'video' ? firstVideo(e.media) : null;
-  const slideshow = e.mediaMode === 'slideshow' && pics.length > 1;
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!slideshow) return;
-    const t = setInterval(() => setI((n) => (n + 1) % pics.length), SLIDE_EVERY_MS);
-    return () => clearInterval(t);
-  }, [slideshow, pics.length, i]);
-
-  if (video?.type === 'youtube') {
-    const id = youtubeId(video.url);
-    if (id) {
-      return (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0`}
-          title={e.name} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy"
-        />
-      );
-    }
-  }
-  if (video?.type === 'video') {
-    return <video src={video.url} poster={featured(e.media) ?? undefined} autoPlay muted loop playsInline preload="metadata" />;
-  }
-  if (slideshow) {
-    const step = (d: number) => setI((n) => (n + d + pics.length) % pics.length);
-    return (
-      <>
-        {pics.map((p, n) => (
-          // eslint-disable-next-line @next/next/no-img-element -- photos live on Supabase storage at their final size
-          <img key={p.url} src={p.url} alt={n === i ? e.name : ''} className={`${s.slide} ${n === i ? s.on : ''}`} loading={n === 0 ? 'eager' : 'lazy'} />
-        ))}
-        <button type="button" className={`${s.nav} ${s.prev}`} onClick={() => step(-1)} aria-label={CARD_TEXT.previous}><Chevron /></button>
-        <button type="button" className={`${s.nav} ${s.next}`} onClick={() => step(1)} aria-label={CARD_TEXT.next}><Chevron flip /></button>
-      </>
-    );
-  }
-  const photo = featured(e.media);
-  // eslint-disable-next-line @next/next/no-img-element -- see above
-  return photo ? <img src={photo} alt={e.name} loading="lazy" /> : null;
-}
 
 function Price({ e }: { e: Experience }) {
   if (e.priceOptions.length) {
@@ -97,7 +48,7 @@ export function ExperienceCard({ e }: { e: Experience }) {
   return (
     <article className={s.card} data-code={e.code}>
       <div className={s.media}>
-        <Media e={e} />
+        <PresentationPlayer presentation={{ mode: e.mediaMode, slides: e.media }} alt={e.name} />
         <span className={s.tag}>{e.label ?? SECTION_TAG[e.section]}</span>
       </div>
       <div className={s.body}>

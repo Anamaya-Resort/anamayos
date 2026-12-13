@@ -36,11 +36,8 @@ export const PRICE_UNIT_TEXT: Record<string, string> = {
   class: 'class',
 };
 
-/** Slideshow timing on the card (ms). */
-export const SLIDE_EVERY_MS = 4500;
-
-/** Biggest video file staff can upload for a card. */
-export const MAX_VIDEO_MB = 200;
+/** Slideshow timing and video size limit live in the presentation module. */
+export { MAX_VIDEO_MB, SLIDE_EVERY_MS } from '@/modules/presentation/config';
 
 /** Words on the public card (the website is English). */
 export const CARD_TEXT = {
@@ -53,6 +50,4 @@ export const CARD_TEXT = {
   includes: 'Includes',
   meetingPoint: 'Meeting point',
   whatToBring: 'Bring',
-  previous: 'Previous photo',
-  next: 'Next photo',
 } as const;

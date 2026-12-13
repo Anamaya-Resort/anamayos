@@ -10,6 +10,7 @@ import type { RetreatData } from '../retreat-editor';
 import { FramedSlot } from './framed-slot';
 import { VideoUrlsField } from './video-urls-field';
 import { RetreatSitePreviews } from './retreat-site-previews';
+import { PresentationSection } from './presentation-section';
 import type { PreviewPhoto } from './site-preview';
 
 interface MediaItem {
@@ -88,6 +89,9 @@ export function MediaPanel({ retreatId, retreat, onFieldChange }: Props) {
         onRow={(r) => { setMedia((m) => [...m.filter((x) => x.purpose !== 'hero'), r]); if (r.crop) onFieldChange({ banner_image_url: r.url }); }} />
 
       <RetreatSitePreviews retreat={retreat} photo={primaryLive ?? (primary ? { src: primary.source_url ?? primary.url, frame: primary.crop ?? null } : null)} tm={tm} />
+
+      <PresentationSection retreatId={retreatId} value={retreat.presentation} name={String(retreat.name ?? '')} title={tm.presentation}
+        onChange={(presentation) => onFieldChange({ presentation })} />
 
       {/* Gallery */}
       <div>

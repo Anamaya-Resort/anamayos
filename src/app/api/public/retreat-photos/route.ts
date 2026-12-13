@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server';
+import { parsePresentation } from '@/modules/presentation/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export async function GET() {
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('retreats')
-    .select('rg_id, name, start_date, end_date, registration_link, feature_image_url, images')
+    .select('rg_id, name, start_date, end_date, registration_link, feature_image_url, images, presentation')
     .eq('is_public', true)
     .eq('is_active', true)
     .gte('end_date', from)
@@ -28,7 +29,7 @@ export async function GET() {
     .limit(300);
   if (error) return Response.json({ error: 'unavailable' }, { status: 503, headers: CORS });
 
-  type Row = { rg_id: number | null; name: string; start_date: string; end_date: string | null; registration_link: string | null; feature_image_url: string | null; images: Record<string, { url?: string }> | null };
+  type Row = { rg_id: number | null; name: string; start_date: string; end_date: string | null; registration_link: string | null; feature_image_url: string | null; images: Record<string, { url?: string }> | null; presentation: unknown };
   const retreats = ((data ?? []) as Row[]).map((r) => ({
     id: r.rg_id,
     name: r.name,
@@ -39,6 +40,7 @@ export async function GET() {
     image: (r.feature_image_url?.includes('/retreat-media/') ? r.feature_image_url : null)
       ?? r.images?.large?.url ?? r.images?.full?.url ?? r.feature_image_url ?? null,
     framed: !!r.feature_image_url?.includes('/retreat-media/'),
+    presentation: parsePresentation(r.presentation),
   }));
 
   return Response.json(

@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { Input } from '@/components/ui/input';
 import { ExperienceCard, SiteCardScope, type Experience, type ExperienceSection, type PriceOption, type WebFields } from '@/modules/experiences';
 import type { ItemLabels } from './labels';
-import { MediaEditor } from './media-editor';
+import { PresentationEditor, routeUploader } from '@/modules/presentation';
 
 export type WebDraft = Omit<WebFields, 'code'>;
 export const emptyWeb = (): WebDraft => ({
@@ -64,7 +64,8 @@ export function WebsiteTab({ section, itemId, code, name, price, priceOptions, m
           <span className={caption}>{labels.webCode}: </span>
           {code ? <span className="font-mono font-semibold">{code}</span> : <span className="text-muted-foreground">{labels.webCodeNew}</span>}
         </p>
-        <MediaEditor itemId={itemId} media={web.media} mode={web.mediaMode} onChange={set('media')} onMode={set('mediaMode')} labels={labels} />
+        <PresentationEditor slides={web.media} mode={web.mediaMode} onChange={set('media')} onMode={set('mediaMode')}
+          uploader={routeUploader('/api/items/media', itemId)} title={labels.webMedia} showsLabel={labels.webShows} />
         <div className="grid grid-cols-2 gap-4">
           <TextField label={labels.webLabel} value={web.label} onChange={set('label')} />
           <TextField label={labels.webNote} value={web.note} onChange={set('note')} />

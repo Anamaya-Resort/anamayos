@@ -1,5 +1,6 @@
 import { getSession } from '@/lib/session';
 import { createServiceClient } from '@/lib/supabase/server';
+import { parsePresentation } from '@/modules/presentation/media';
 
 /**
  * POST /api/admin/retreats — Create a new retreat
@@ -122,6 +123,8 @@ export async function PUT(request: Request) {
   for (const key of allowedFields) {
     if (key in body) update[key] = body[key];
   }
+  // The presentation builder's output, cleaned to its known shape (src/modules/presentation)
+  if ('presentation' in body) update.presentation = parsePresentation(body.presentation);
   if (session.accessLevel >= 5) {
     for (const key of adminFields) {
       if (key in body) update[key] = body[key];

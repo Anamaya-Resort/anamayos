@@ -1,0 +1,11 @@
+/* Presentation player. Fills its parent (which sets the shape). Values come from the [data-site-card] tokens in src/app/globals.css. */
+.stage{position:absolute;inset:0}
+.stage img,.stage video,.stage iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block}
+.slide{opacity:0;transition:opacity var(--site-fade) ease}
+.slide.on{opacity:1}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:var(--site-nav);height:var(--site-nav);border-radius:999px;border:0;background:var(--site-tag-bg);
+  color:var(--site-ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--site-tag-shadow);opacity:0;transition:opacity .2s;z-index:2;padding:0}
+.nav svg{width:45%;height:45%;display:block}
+.stage:hover .nav,.nav:focus-visible{opacity:1}
+@media (hover:none){.nav{opacity:1}}
+.prev{left:10px}.next{right:10px}

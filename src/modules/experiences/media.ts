@@ -1,16 +1,7 @@
 import { PRICE_UNIT_TEXT } from './config';
-import type { Experience, MediaItem } from './types';
+import type { Experience } from './types';
 
-/** YouTube video id from any normal YouTube link (watch, youtu.be, shorts, embed), else null. */
-export function youtubeId(url: string): string | null {
-  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
-  return m ? m[1] : null;
-}
-
-export const photos = (media: MediaItem[]) => media.filter((m) => m.type === 'image');
-/** The featured photo: the first photo in the list. */
-export const featured = (media: MediaItem[]) => photos(media)[0]?.url ?? null;
-export const firstVideo = (media: MediaItem[]) => media.find((m) => m.type === 'video' || m.type === 'youtube') ?? null;
+export { featured, firstVideo, photos, youtubeId } from '@/modules/presentation/media';
 
 export const money = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: n % 1 ? 2 : 0 }).format(n);

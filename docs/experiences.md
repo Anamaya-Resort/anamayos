@@ -50,7 +50,7 @@ that grows to fit (postMessage `ao-experiences-height`).
 - `src/modules/experiences/`: config (code prefixes, card words), types, media helpers,
   `components/experience-card.tsx` (+ `.module.css`), `server/` (load, codes, web fields).
 - Card colours and fonts: `[data-site-card]` tokens at the end of `src/app/globals.css`.
-- Admin: `src/modules/item-admin/components/website-tab.tsx`, `media-editor.tsx`;
+- Admin: `src/modules/item-admin/components/website-tab.tsx` (photos and video come from the shared presentation module, docs/presentation.md);
   uploads `src/app/api/items/media/route.ts`.
 - Migrations `00102_experience_web.sql` (code, media, media_mode, web_label, web_note) and
   `00103_experience_single_source.sql` (drops the duplicate price_tiers; spa mirror text =
