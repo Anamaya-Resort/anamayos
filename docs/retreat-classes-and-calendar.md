@@ -124,3 +124,7 @@ An Independent week normally runs alongside an In-House retreat in the other hal
 ## Retreat editor size and stacked preview (2026-Dec-09, v2.5.217)
 - The Edit and Create Retreat pages are drawn 20% larger (text, controls, spacing) in a column 20% wider. The scale lives in one place: `--ao-editor-scale` in src/styles/tokens.css (class `ao-editor-page` / `ao-editor-scaled`).
 - Media panel previews: the /calendar2 row spans the full width; below it, the /retreat3 card stacked (photo on top, details below) on the left and the /retreat3 week card on the right. On phones they stack.
+
+## Public retreat photos feed (2026-Dec-12, v2.5.234)
+- `GET /api/public/retreat-photos` lists every public, active retreat that ended no more than 2 weeks ago, with its main picture (the AO-framed Primary Image first, else Retreat Guru's), dates and booking link. No people data.
+- anamaya.com/calendar2 (worker in /Users/geoffreymccabe/anamaya-calendar2) reads it so the calendar shows the pictures set in AO's Media panel, matched by booking link, then name and start date.
