@@ -10,20 +10,19 @@ import { useAuth } from '@/modules/auth/auth-provider';
 import { cn } from '@/lib/utils';
 import { MAX_VIDEO_MB } from '../config';
 import { youtubeId } from '../media';
-import type { PresentationMode, PresentationUploader, Slide } from '../types';
+import type { Presentation, PresentationUploader, Slide } from '../types';
 
 const caption = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 
 /**
  * The one presentation builder: upload photos and videos, add YouTube links, reorder, and choose
  * what shows (photo, slideshow or video). The first photo is the featured one. Each owner passes
- * its own uploader (where files go) and saves slides + mode however it stores them.
+ * its own uploader (where files go) and saves the whole presentation (slides + mode together, so one
+ * change never overwrites the other) however it stores it.
  */
-export function PresentationEditor({ slides, mode, onChange, onMode, uploader, title, showsLabel }: {
-  slides: Slide[];
-  mode: PresentationMode;
-  onChange: (s: Slide[]) => void;
-  onMode: (m: PresentationMode) => void;
+export function PresentationEditor({ value, onChange, uploader, title, showsLabel }: {
+  value: Presentation;
+  onChange: (p: Presentation) => void;
   uploader: PresentationUploader;
   /** Heading above the slides; defaults to "Photos and video". */
   title?: string;
@@ -32,6 +31,8 @@ export function PresentationEditor({ slides, mode, onChange, onMode, uploader, t
 }) {
   const { locale } = useAuth();
   const t = getDictionary(locale).presentation;
+  const { slides, mode } = value;
+  const onMode = (m: Presentation['mode']) => onChange({ slides, mode: m });
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [yt, setYt] = useState('');
@@ -41,8 +42,8 @@ export function PresentationEditor({ slides, mode, onChange, onMode, uploader, t
   const hasVideo = slides.some((m) => m.type !== 'image');
 
   const add = (items: Slide[]) => {
-    onChange([...slides, ...items]);
-    if (items.some((i) => i.type !== 'image') && mode === 'image' && !hasVideo) onMode('video');
+    const toVideo = items.some((i) => i.type !== 'image') && mode === 'image' && !hasVideo;
+    onChange({ slides: [...slides, ...items], mode: toVideo ? 'video' : mode });
   };
 
   const onFiles = async (files: FileList | null) => {
@@ -75,13 +76,13 @@ export function PresentationEditor({ slides, mode, onChange, onMode, uploader, t
     if (j < 0 || j >= slides.length) return;
     const next = [...slides];
     [next[i], next[j]] = [next[j], next[i]];
-    onChange(next);
+    onChange({ slides: next, mode });
   };
   const remove = (i: number) => {
     const next = slides.filter((_, n) => n !== i);
-    onChange(next);
-    if (mode === 'video' && !next.some((m) => m.type !== 'image')) onMode('image');
-    if (mode === 'slideshow' && next.filter((m) => m.type === 'image').length < 2) onMode('image');
+    const noVideo = mode === 'video' && !next.some((m) => m.type !== 'image');
+    const noShow = mode === 'slideshow' && next.filter((m) => m.type === 'image').length < 2;
+    onChange({ slides: next, mode: noVideo || noShow ? 'image' : mode });
   };
 
   return (

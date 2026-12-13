@@ -16,8 +16,7 @@ export function PresentationSection({ retreatId, value, name, title, onChange }:
   const uploader = useMemo(() => routeUploader('/api/admin/retreat-media/presentation', retreatId), [retreatId]);
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <PresentationEditor slides={p.slides} mode={p.mode} uploader={uploader} title={title}
-        onChange={(slides) => onChange({ ...p, slides })} onMode={(mode) => onChange({ ...p, mode })} />
+      <PresentationEditor value={p} onChange={onChange} uploader={uploader} title={title} />
       {p.slides.length > 0 && (
         <SiteCardScope>
           <div className="relative aspect-[3/2] overflow-hidden rounded-md border border-border bg-muted">

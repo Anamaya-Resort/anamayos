@@ -24,7 +24,7 @@ Public: `/api/public/experiences` (items), `/api/public/upcoming-retreats` and `
 ## Adding it to something new
 1. Store `{ mode, slides }` (a jsonb column is simplest).
 2. Add an upload route that checks sign-in, then returns `handlePresentationUpload(request, { bucket, folder })`.
-3. Put `PresentationEditor` in the admin screen with `routeUploader('/your/route', id)`, and save through `parsePresentation`.
+3. Put `PresentationEditor` in the admin screen (`value` = the whole presentation, `onChange` gets the whole new one back) with `routeUploader("/your/route", id)`, and save through `parsePresentation`.
 4. Show it with `PresentationPlayer` inside a shaped box.
 
 ## Next: text slides (planned)
