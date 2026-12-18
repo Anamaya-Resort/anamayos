@@ -1,3 +1,4 @@
+import { syncPaymentPlans } from '@/modules/payments/server/sync';
 import { createServiceClient } from '@/lib/supabase/server';
 import { importWeTravelTransactions } from '@/lib/wetravel-import';
 
@@ -57,5 +58,13 @@ export async function GET(request: Request) {
     weTravel = { ok: false, error: (e as Error).message };
   }
 
-  return Response.json({ startedAt, finishedAt: new Date().toISOString(), retreatGuru, weTravel });
+  // Payment plans: one per booking, every new payment matched to its plan (docs/payments.md).
+  let paymentPlans: Record<string, unknown>;
+  try {
+    paymentPlans = { ok: true, ...(await syncPaymentPlans(createServiceClient())) };
+  } catch (e) {
+    paymentPlans = { ok: false, error: (e as Error).message };
+  }
+
+  return Response.json({ startedAt, finishedAt: new Date().toISOString(), retreatGuru, weTravel, paymentPlans });
 }

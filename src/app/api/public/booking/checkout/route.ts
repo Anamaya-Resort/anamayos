@@ -6,6 +6,7 @@ import { getSession } from '@/lib/session';
 import { bookingCode } from '@/lib/booking2/code';
 import { corsHeaders, preflight } from '@/lib/booking2/cors';
 import { createWTPaymentLink } from '@/lib/wetravel';
+import { planFromCheckout } from '@/modules/payments/server/from-checkout';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { BOOKING_TYPES, PAYMENTS_ENV, WT_PARTICIPANT_FEES, TEST_PAYMENT_ACCESS, TEST_PAYMENT_MAX } from '@/config/booking';
 
@@ -89,6 +90,12 @@ export async function POST(req: Request) {
       tripId: test ? `TEST-${code}` : code, price: test ? b.testAmount! : q.total, participantFees: WT_PARTICIPANT_FEES,
       plan: !test && q.later.length ? { deposit: q.dueNow, installments: q.later.map((l) => ({ price: l.amount, days_before_departure: l.daysBefore })) } : undefined,
     });
+    if (!test) {
+      await planFromCheckout({
+        code, retreatId: b.retreatId, roomId: room.id, roomName: room.name, email: b.guest.email, firstName: b.guest.firstName, lastName: b.guest.lastName,
+        currency: feed.retreat.currency, total: q.total, dueNow: q.dueNow, later: q.later, payUrl: link.url, linkUuid: link.uuid,
+      });
+    }
     return NextResponse.json({
       ...summary, live: true, test, testAmount: test ? b.testAmount : undefined, payUrl: link.url, wtId: test ? link.uuid : undefined,
       // The pay URL itself redirects to WeTravel's embeddable checkout and allows framing

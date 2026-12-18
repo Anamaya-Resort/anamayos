@@ -50,6 +50,9 @@ These weeks exist in Retreat Guru only as room blocks. After importing blocks, t
 - otherwise it creates the retreat (custom type, class tag, not public, rooms held from the block);
 - `retreat_room_blocks.retreat_id` records the link, so each block is handled once.
 
+## Payment plans (2026-Dec-17)
+Who owes what and when, per retreat, matching and reminders: see docs/payments.md. It reads money only from `payments_received`.
+
 ## Open items
 1. (Done 2026-Dec-07) WeTravel payments tied to retreats through `wetravel_trips`, see above.
 2. Of the 108 RG payments with no guest, 96 are declined card attempts (status fail, now ignored by the view). 12 completed ones (about $20,900) have no guest, registration or program in RG's API, so they can't be attached.

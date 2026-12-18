@@ -25,6 +25,8 @@ export interface Mail {
   /** Falls back to MAIL_FROM, then to a no-reply on the app's domain. */
   fromEmail?: string;
   fromName?: string;
+  /** Where replies go (e.g. reservations), when not the sender. */
+  replyTo?: string;
 }
 
 export async function sendEmail(mail: Mail): Promise<SendResult> {
@@ -50,6 +52,7 @@ export async function sendEmail(mail: Mail): Promise<SendResult> {
         to: to.map((email) => ({ email })),
         subject: mail.subject,
         htmlContent: mail.html,
+        ...(mail.replyTo ? { replyTo: { email: mail.replyTo } } : {}),
       }),
       signal: AbortSignal.timeout(20_000),
     });

@@ -18,6 +18,8 @@ import { fetchRoomData, fetchRetreatOccupancy, RetreatRoomsSection } from '@/mod
 import { getDictionary } from '@/i18n';
 import { PlannerView } from '@/modules/planner';
 import { fetchAllottedRoomIds } from '@/modules/retreats/retreat-room-allotment';
+import { PaymentsSection } from '@/modules/payments';
+import { loadRetreatFinance } from '@/modules/payments/server/load';
 
 export const metadata = { title: 'Retreat Detail — AO Platform' };
 
@@ -66,6 +68,9 @@ export default async function RetreatDetailPage({
   const isRental = cls === 'private' || cls === 'independent';
   const showRental = isRental || rentalPayments.length > 0;
   const rg = rentalGroups(rentalPayments);
+
+  // Payments: every retreat, every type: expected, received, owed and when, per payer (docs/payments.md)
+  const finance = await loadRetreatFinance(supabase, id, currency);
 
   // Optional workshops on this retreat
   const { data: workshopsRaw } = await supabase
@@ -134,6 +139,8 @@ export default async function RetreatDetailPage({
           </Link>
         )}
       </div>
+
+      <PaymentsSection retreatId={id} finance={finance} labels={getDictionary(locale).payments} locale={locale} />
 
       {showRental && <RentalPayments payments={rentalPayments} dict={getDictionary(locale)} locale={locale} currency={currency} />}
 
