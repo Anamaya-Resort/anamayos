@@ -43,7 +43,7 @@ export async function loadPlans(supabase: SupabaseClient, plans: Row[], today = 
 
   return plans.map((p) => {
     const id = p.id as string;
-    const payments = (paysOf.get(id) ?? []).filter((x): x is PlanPayment => !!x).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+    const payments = (paysOf.get(id) ?? []).filter((x): x is PlanPayment => !!x && x.amount !== 0).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
     const paid = Math.round(payments.reduce((s, x) => s + x.amount, 0) * 100) / 100;
     const total = num(p.total);
     const ps = allocate(partsOf.get(id) ?? [], paid, today);

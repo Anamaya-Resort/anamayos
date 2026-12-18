@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ToggleSwitch } from '@/components/shared/toggle-switch';
 import { formatDate } from '@/lib/format-date';
+import { REMIND_SOURCES } from '@/config/payments';
 import type { Locale } from '@/config/app';
 import type { TranslationKeys } from '@/i18n/en';
 import { PlanDialog } from './plan-dialog';
@@ -120,7 +121,7 @@ export function PaymentsSection({ retreatId, finance, labels, locale }: { retrea
                             <span className="tabular-nums">{money(x.amount, p.currency)}</span>
                           </div>
                         ))}
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                        {REMIND_SOURCES.includes(p.source as never) && <div className="flex flex-wrap items-center gap-3 pt-1">
                           <span className="text-xs font-medium text-muted-foreground">{labels.reminders}</span>
                           <ToggleSwitch checked={!p.remindersPaused} onChange={(on) => call('PATCH', { id: p.id, remindersPaused: !on })}
                             offLabel={labels.remindPaused} onLabel={labels.remindOn} onTone="success" ariaLabel={labels.reminders} />
@@ -129,7 +130,7 @@ export function PaymentsSection({ retreatId, finance, labels, locale }: { retrea
                               {labels[`rem_${p.lastReminder.status}`]} · {labels[`ch_${p.lastReminder.channel}`]} · {formatDate(p.lastReminder.send_on, locale)}
                             </span>
                           )}
-                        </div>
+                        </div>}
                       </div>
                     </div>
                   )}
